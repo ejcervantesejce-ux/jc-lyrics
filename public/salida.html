@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.C. Lyrics · Salida</title>
+<link rel="stylesheet" href="/comun.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  body.opaca { background: #000; }
+  #escena { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  .capa { position: absolute; inset: 0; transition: opacity .45s ease; }
+  .capa > * { position: absolute; inset: 0; }
+  .medio { width: 100%; height: 100%; object-fit: cover; transition: opacity .6s ease; border: 0; display: block; }
+  #capa-anuncio .medio { object-fit: contain; background: #000; }
+  #capa-negro { background: #000; opacity: 0; pointer-events: none; }
+  .jc-caja { position: absolute; }
+  .camara .jc-caja { background: rgba(12, 15, 18, .78); border-radius: 22px; padding: 26px 48px; border-left: 8px solid var(--acento, #d6b26a); }
+  .camara .jc-caja.jc-ef-caja .jc-t { background: none; padding: 0; }
+  .lienzo-diseno { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+  #cuenta { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff;
+            font-family: 'Montserrat', sans-serif; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  #cuenta .titulo { font-size: 64px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
+  #cuenta .reloj { font-size: 260px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 10px; }
+  #logo { position: absolute; inset: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); transition: opacity .5s ease; }
+  #aviso { position: fixed; left: 12px; bottom: 12px; font: 14px system-ui; color: #fff; background: rgba(180,30,30,.85);
+           padding: 6px 10px; border-radius: 6px; display: none; }
+</style>
+<script src="/render.js"></script>
+</head>
+<body>
+<div id="escena">
+  <div class="capa" id="capa-fondo"></div>
+  <div class="capa" id="capa-deco"></div>
+  <div class="capa" id="capa-diseno"></div>
+  <div class="capa" id="capa-anuncio"></div>
+  <div class="capa" id="capa-texto"></div>
+  <div class="capa" id="capa-cuenta" style="opacity:0"><div id="cuenta"><div class="titulo"></div><div class="reloj"></div></div></div>
+  <div class="capa" id="capa-logo" style="opacity:0"><img id="logo" alt=""></div>
+  <div class="capa" id="capa-negro"></div>
+</div>
+<div id="aviso">Sin conexión con J.C. Lyrics…</div>
+<script>
+(() => {
+  const partes = location.pathname.split('/').filter(Boolean);
+  const tipo = decodeURIComponent(partes[1] || 'horizontal');   // id de la salida (ver «Salidas» en el panel)
+  const q = new URLSearchParams(location.search);
+  const vista = q.get('vista') === '1';              // vista previa dentro del panel (sin sonido)
+  // Formato inicial: lo recordamos para no parpadear; si la configuración dice otro, se recarga
+  let memo = {}; try { memo = JSON.parse(localStorage.getItem('salida:' + tipo) || '{}'); } catch {}
+  const camara = q.has('camara') ? q.get('camara') === '1' : (memo.camara ?? /camara/.test(tipo));
+  const vertical = q.has('formato') ? q.get('formato') === 'vertical' : (memo.formato ? memo.formato === 'vertical' : /vertical/.test(tipo));
+  let cfg = { activa: true, capas: { fondo: !camara, medio: true, texto: true, reloj: true, logo: true } };
+  const W = vertical ? 1080 : 1920, H = vertical ? 1920 : 1080;
+  JC.asegurarCSS();
+
+  const escena = document.getElementById('escena');
+  escena.style.width = W + 'px'; escena.style.height = H + 'px';
+  if (camara) document.body.classList.add('camara'); else document.body.classList.add('opaca');
+  if (camara) escena.classList.add('camara');
+  document.title = `J.C. Lyrics · ${tipo}${camara ? ' (cámara)' : ''}`;
+
+  function escalar() {
+    const s = Math.min(innerWidth / W, innerHeight / H);
+    escena.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+  }
+  addEventListener('resize', escalar); escalar();
+
+  const $ = id => document.getElementById(id);
+  let estado = null, claveDeco = '', claveFondo = '', claveAnuncio = '', claveTexto = '', claveLogo = '', claveDiseno = '', ctlVisto = 0;
+  const pararFondo = new Map();
+
+  // Un medio: imagen, video, video de YouTube o fondo animado
+  function medio(m, conSonido) {
+    let el;
+    if (m.tipo === 'youtube') {
+      el = document.createElement('iframe');
+      const mute = (!conSonido || vista) ? 1 : 0;
+      el.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.src)}?autoplay=1&mute=${mute}&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&iv_load_policy=3&loop=${m.loop ? 1 : 0}&playlist=${encodeURIComponent(m.src)}`;
+      el.allow = 'autoplay; encrypted-media'; el.setAttribute('frameborder', '0');
+    } else if (m.tipo === 'anim') {
+      el = document.createElement('canvas');
+      const t = temaActual(estado) || {};
+      pararFondo.set(el, JC.fondoAnimado(el, m.src, { fondo: m.colorFondo || t.colorFondo, acento: m.colorRef || t.colorRef, acento2: m.colorLuz2 || t.colorLuz2 }, { ancho: W, alto: H }));
+    } else if (m.tipo === 'video') {
+      el = document.createElement('video'); el.src = m.src;
+      el.autoplay = true; el.loop = m.loop !== false; el.playsInline = true; el.muted = !conSonido || vista;
+    } else { el = document.createElement('img'); el.src = m.src; }
+    el.className = 'medio';
+    return el;
+  }
+  // Imágenes y videos que no son Full HD: completos con fondo difuminado, llenar, barras negras o estirar
+  function ajustado(m, conSonido, modo) {
+    const principal = medio(m, conSonido);
+    if (m.tipo !== 'imagen' && m.tipo !== 'video') return principal;
+    principal.style.objectFit = { llenar: 'cover', barras: 'contain', estirar: 'fill', difuminado: 'contain' }[modo] || 'contain';
+    principal.style.background = modo === 'difuminado' ? 'transparent' : '#000';
+    if (modo !== 'difuminado') return principal;
+    const caja = document.createElement('div'); caja.className = 'medio';
+    caja.style.background = '#000'; caja.style.overflow = 'hidden';
+    const fondo = medio({ ...m }, false);
+    fondo.classList.add('difuso'); fondo.muted = true;
+    Object.assign(fondo.style, { objectFit: 'cover', filter: 'blur(46px) brightness(.55) saturate(1.2)', transform: 'scale(1.15)', position: 'absolute', inset: 0 });
+    Object.assign(principal.style, { position: 'absolute', inset: 0 });
+    principal.classList.add('principal');
+    caja.append(fondo, principal);
+    caja._principal = principal;
+    return caja;
+  }
+  function cambiarMedio(capa, m, conSonido, modo) {
+    const viejos = [...capa.children];
+    if (m && m.src) {
+      const el = modo ? ajustado(m, conSonido, modo) : medio(m, conSonido);
+      el.style.opacity = 0; capa.appendChild(el);
+      const mostrar = () => requestAnimationFrame(() => (el.style.opacity = 1));
+      const real = el._principal || el;
+      if (m.tipo === 'video') real.addEventListener('loadeddata', mostrar, { once: true }); else if (m.tipo === 'imagen') real.onload = mostrar; else setTimeout(mostrar, 60);
+      setTimeout(mostrar, 900);
+    }
+    viejos.forEach(v => { v.style.opacity = 0; setTimeout(() => { const p = pararFondo.get(v); if (p) { p(); pararFondo.delete(v); } v.remove(); }, 700); });
+  }
+  // Reproducir, pausar, reiniciar o silenciar el video que está al aire (archivo o YouTube)
+  function controlMedio(ctl) {
+    let v = $('capa-anuncio').lastElementChild;
+    if (v && v._principal) v = v._principal;
+    if (!v || !ctl) return;
+    if (v.tagName === 'VIDEO') {
+      const difuso = v.parentElement && v.parentElement.querySelector('video.difuso');
+      for (const x of [v, difuso].filter(Boolean)) {
+        if (ctl.accion === 'pausa') x.pause(); else if (ctl.accion === 'play') x.play().catch(() => {});
+        else if (ctl.accion === 'reiniciar') { x.currentTime = 0; x.play().catch(() => {}); }
+      }
+      if (ctl.accion === 'silencio' && !vista) v.muted = !!ctl.valor;
+    } else if (v.tagName === 'IFRAME') {
+      const f = { pausa: 'pauseVideo', play: 'playVideo', reiniciar: 'seekTo', silencio: ctl.valor ? 'mute' : 'unMute' }[ctl.accion];
+      if (!f || (vista && f === 'unMute')) return;
+      v.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: f === 'seekTo' ? [0, true] : [] }), '*');
+      if (f === 'seekTo') v.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+    }
+  }
+
+  // Si hay un tema aparte para la Biblia, se usa mientras un versículo está al aire
+  const temaActual = e => (e && e.texto && e.texto.tipo === 'biblia' && e.temaBiblia) || (e && e.tema) || {};
+
+  function pintarTexto(e) {
+    const capa = $('capa-texto');
+    const tx = e.texto, tema = temaActual(e);
+    const est = JC.estiloDe(tema, tx && tx.estilo, tx && tx.tipo);
+    const manual = tx && tx.revelados != null;
+    const clave = JSON.stringify([tx && { ...tx, revelados: manual }, est, camara]);
+    if (clave === claveTexto) {
+      // misma diapositiva en modo «con cada toque»: solo mostrar las palabras nuevas
+      const actual = capa.lastElementChild && capa.lastElementChild.querySelector('.jc-t');
+      if (manual && actual) JC.revelar(actual, tx.revelados, est.animacion);
+      return;
+    }
+    claveTexto = clave;
+    [...capa.children].forEach(v => JC.salir(v, est.transicion));
+    if (!tx || (!tx.texto && !tx.texto2)) return;
+    const caja = JC.cajaTexto(tx, est);
+    JC.ponerZona(caja, JC.zona(est.posicion, { vertical, camara, margenX: est.margenX }), H);
+    caja.style.opacity = 0;
+    capa.appendChild(caja);
+    const max = camara ? Math.min(est.tamano, vertical ? 58 : 72) : est.tamano * (vertical ? 0.85 : 1);
+    document.fonts.ready.then(() => {
+      JC.ajustar(caja, max);
+      const t = caja.querySelector('.jc-t');
+      if (manual) JC.revelar(t, tx.revelados, est.animacion);
+      else JC.animar(t, est.animacion, est.velocidad, est.transicion === 'corte' || est.transicion === 'disolver' ? 0 : .15);
+      JC.entrar(caja, est.transicion);
+    });
+  }
+
+  // Diapositiva diseñada por capas (lienzo de 1920×1080, se ajusta a la salida)
+  function pintarDiseno(e) {
+    const capa = $('capa-diseno');
+    const d = e.diseno;
+    const clave = JSON.stringify([d, e.tema && e.tema.colorFondo]);
+    const tm = e.tema || {};
+    if (clave === claveDiseno) return;
+    claveDiseno = clave;
+    const trans = (e.tema && e.tema.transicion) || 'fundido';
+    [...capa.children].forEach(v => { if (v._parar) v._parar(); JC.salir(v, trans); });
+    if (!d || !d.pagina) return;
+    const envoltura = document.createElement('div');
+    const lienzo = document.createElement('div'); lienzo.className = 'lienzo-diseno';
+    const s = Math.min(W / 1920, H / 1080);
+    lienzo.style.transform = `translate(${(W - 1920 * s) / 2}px, ${(H - 1080 * s) / 2}px) scale(${s})`;
+    envoltura.appendChild(lienzo);
+    capa.appendChild(envoltura);
+    envoltura._parar = JC.pagina(lienzo, d.pagina, { animar: true, colorFondo: tm.colorFondo, acento: tm.colorRef, acento2: tm.colorLuz2 });
+    JC.entrar(envoltura, trans);
+  }
+
+  function pintar(e) {
+    estado = e;
+    const tema = temaActual(e);
+    const c = (e.salidas || []).find(x => x.id === tipo);
+    if (c && !vista) {
+      // Si cambiaron el formato o el modo cámara de esta salida, recargar con el nuevo tamaño
+      try { localStorage.setItem('salida:' + tipo, JSON.stringify({ formato: c.formato, camara: c.camara })); } catch {}
+      if (!q.has('camara') && !q.has('formato') && (c.camara !== camara || (c.formato === 'vertical') !== vertical)) return location.reload();
+    }
+    if (c) cfg = c;
+    const ver = k => cfg.activa !== false && (!cfg.capas || cfg.capas[k] !== false);
+    $('capa-fondo').style.display = ver('fondo') ? '' : 'none';
+    $('capa-anuncio').style.display = ver('medio') ? '' : 'none';
+    $('capa-texto').style.display = ver('texto') ? '' : 'none';
+    $('capa-diseno').style.display = ver('texto') ? '' : 'none';
+    $('capa-cuenta').style.display = ver('reloj') ? '' : 'none';
+    $('capa-logo').style.display = ver('logo') ? '' : 'none';
+    document.body.classList.toggle('opaca', !camara);
+    // Fondo: el elegido, o el del tema (imagen, video o animado «anim:nieve»)
+    const fondoCapa = $('capa-fondo');
+    let m = null;
+    if (!camara) {
+      if (e.fondo) m = e.fondo;
+      else if (e.usarFondoTema !== false) {
+        const n = (vertical && tema.fondoVertical) || tema.fondo;
+        if (n && n.startsWith('anim:')) m = { tipo: 'anim', src: n.slice(5) };
+        else if (n) m = { src: '/medios/' + encodeURIComponent(n), tipo: /\.(mp4|webm|mov|m4v)$/i.test(n) ? 'video' : 'imagen' };
+      }
+      fondoCapa.style.background = tema.colorFondo || '#000';
+    }
+    const kf = m ? JSON.stringify([m, m.tipo === 'anim' ? [tema.colorFondo, tema.colorRef, tema.colorLuz2] : 0]) : '';
+    if (kf !== claveFondo) { claveFondo = kf; cambiarMedio(fondoCapa, m, false); }
+    // Decoración del tema (viñeta, grano, marco) — solo con el fondo del tema
+    const deco = !camara && !e.fondo && e.usarFondoTema !== false ? tema.deco : null;
+    const kd = JSON.stringify([deco, tema.colorRef]);
+    if (kd !== claveDeco) { claveDeco = kd; const cd = $('capa-deco'); cd.innerHTML = ''; cd.appendChild(JC.decoracion(deco, JC.coloresTema(tema), W, H)); }
+    $('capa-deco').style.display = ver('fondo') ? '' : 'none';
+    // Imagen o video a pantalla completa (anuncios, YouTube)
+    const an = e.anuncio ? JSON.stringify([e.anuncio.src, e.anuncio.tipo, e.ajusteMedios]) : '';
+    if (an !== claveAnuncio) { claveAnuncio = an; cambiarMedio($('capa-anuncio'), e.anuncio, true, e.ajusteMedios || 'difuminado'); setTimeout(() => e.medioMudo && controlMedio({ accion: 'silencio', valor: true }), 1500); }
+    if (e.medioCtl && e.medioCtl.n !== ctlVisto) { ctlVisto = e.medioCtl.n; controlMedio(e.medioCtl); }
+    pintarDiseno(e);
+    pintarTexto(e);
+    // Logo
+    const logo = $('logo');
+    const lc = e.logoCfg || { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
+    const cl = JSON.stringify([lc, camara, vertical]);
+    if (cl !== claveLogo) {
+      claveLogo = cl;
+      const nuevoSrc = '/logos/' + encodeURIComponent(lc.nombre);
+      if (logo.getAttribute('src') !== nuevoSrc) logo.setAttribute('src', nuevoSrc);
+      const alto = Math.round(H * (lc.tamano || 12) / 100 * (vertical ? 0.62 : 1)), margen = Math.round(H * (vertical ? 0.03 : 0.05));
+      let [vert, lado] = (lc.posicion || 'abajo-izq').split('-');
+      if (camara && vert === 'abajo') vert = 'arriba'; // sobre la cámara, abajo va la barra de la letra
+      Object.assign(logo.style, { height: alto + 'px', left: 'auto', right: 'auto', top: 'auto', bottom: 'auto' });
+      logo.style[lado === 'der' ? 'right' : 'left'] = margen + 'px';
+      logo.style[vert === 'arriba' ? 'top' : 'bottom'] = margen + 'px';
+    }
+    $('capa-logo').style.opacity = e.logo ? 1 : 0;
+    // Negro (sobre la cámara: oculta todo y deja ver la cámara)
+    $('capa-negro').style.opacity = (e.negro || cfg.activa === false) && !camara ? 1 : 0;
+    escena.querySelectorAll('#capa-fondo,#capa-deco,#capa-diseno,#capa-anuncio,#capa-texto').forEach(c => { c.style.opacity = e.negro && camara ? 0 : 1; });
+    tic();
+  }
+
+  function tic() {
+    const c = estado && estado.cuenta;
+    const capa = $('capa-cuenta');
+    const activa = !!(c && c.hasta > Date.now());
+    $('capa-texto').style.visibility = activa ? 'hidden' : 'visible';
+    if (!activa) { capa.style.opacity = 0; return; }
+    const s = Math.ceil((c.hasta - Date.now()) / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    capa.querySelector('.reloj').textContent = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+    capa.querySelector('.titulo').textContent = c.titulo || '';
+    capa.querySelector('.reloj').style.fontSize = (vertical ? 220 : camara ? 180 : 260) + 'px';
+    capa.style.opacity = estado.negro ? 0 : 1;
+  }
+  setInterval(tic, 250);
+
+  function conectar() {
+    const es = new EventSource('/api/eventos');
+    es.onmessage = ev => { $('aviso').style.display = 'none'; pintar(JSON.parse(ev.data)); };
+    es.onerror = () => { $('aviso').style.display = vista ? 'none' : 'block'; };
+  }
+  conectar();
+})();
+</script>
+</body>
+</html>

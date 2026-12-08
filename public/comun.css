@@ -1,0 +1,34 @@
+@font-face { font-family: 'Lora'; src: url('/fuentes/Lora.ttf') format('truetype'); font-weight: 400 700; }
+@font-face { font-family: 'Montserrat'; src: url('/fuentes/Montserrat.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'Poppins'; src: url('/fuentes/Poppins-Medium.ttf') format('truetype'); font-weight: 500; }
+@font-face { font-family: 'Poppins'; src: url('/fuentes/Poppins-Bold.ttf') format('truetype'); font-weight: 700; }
+@font-face { font-family: 'Anton'; src: url('/fuentes/Anton.ttf') format('truetype'); font-weight: 400; }
+@font-face { font-family: 'Anonymous Pro'; src: url('/fuentes/AnonymousPro.ttf') format('truetype'); font-weight: 400 700; }
+@font-face { font-family: 'Archivo Black'; src: url('/fuentes/ArchivoBlack.ttf') format('truetype'); }
+@font-face { font-family: 'Bitter'; src: url('/fuentes/Bitter.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'Cardo'; src: url('/fuentes/Cardo.ttf') format('truetype'); font-style: normal; }
+@font-face { font-family: 'Cardo'; src: url('/fuentes/Cardo-Italic.ttf') format('truetype'); font-style: italic; }
+@font-face { font-family: 'DM Sans'; src: url('/fuentes/DMSans.ttf') format('truetype'); font-weight: 100 1000; }
+@font-face { font-family: 'Fira Sans Black'; src: url('/fuentes/FiraSans-Black.ttf') format('truetype'); }
+@font-face { font-family: 'Roboto'; src: url('/fuentes/Roboto.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'Italiana'; src: url('/fuentes/Italiana-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Gloock'; src: url('/fuentes/Gloock-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Instrument Serif'; src: url('/fuentes/InstrumentSerif-Regular.ttf') format('truetype'); font-style: normal; }
+@font-face { font-family: 'Instrument Serif'; src: url('/fuentes/InstrumentSerif-Italic.ttf') format('truetype'); font-style: italic; }
+@font-face { font-family: 'Crimson Pro'; src: url('/fuentes/CrimsonPro-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Crimson Pro'; src: url('/fuentes/CrimsonPro-Bold.ttf') format('truetype'); font-weight: 600 900; font-style: normal; }
+@font-face { font-family: 'Crimson Pro'; src: url('/fuentes/CrimsonPro-Italic.ttf') format('truetype'); font-style: italic; }
+@font-face { font-family: 'Libre Baskerville'; src: url('/fuentes/LibreBaskerville-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Young Serif'; src: url('/fuentes/YoungSerif-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Poiret One'; src: url('/fuentes/PoiretOne-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Big Shoulders'; src: url('/fuentes/BigShoulders-Bold.ttf') format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'Outfit'; src: url('/fuentes/Outfit-Regular.ttf') format('truetype'); font-weight: 100 500; }
+@font-face { font-family: 'Outfit'; src: url('/fuentes/Outfit-Bold.ttf') format('truetype'); font-weight: 600 900; }
+@font-face { font-family: 'Work Sans'; src: url('/fuentes/WorkSans-Regular.ttf') format('truetype'); font-weight: 100 500; }
+@font-face { font-family: 'Work Sans'; src: url('/fuentes/WorkSans-Bold.ttf') format('truetype'); font-weight: 600 900; }
+@font-face { font-family: 'Nothing You Could Do'; src: url('/fuentes/NothingYouCouldDo-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Erica One'; src: url('/fuentes/EricaOne-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Bricolage Grotesque'; src: url('/fuentes/BricolageGrotesque-Bold.ttf') format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'Smooch Sans'; src: url('/fuentes/SmoochSans-Medium.ttf') format('truetype'); font-weight: 400 900; }
+@font-face { font-family: 'Inter'; src: url('/fuentes/Inter-Light.otf') format('opentype'); font-weight: 100 400; }
+@font-face { font-family: 'Inter'; src: url('/fuentes/Inter-SemiBold.otf') format('opentype'); font-weight: 500 900; }

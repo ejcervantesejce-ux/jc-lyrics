@@ -1,0 +1,21 @@
+#!/bin/bash
+# J.C. Lyrics para Mac: abre la app sin la Terminal
+export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+# Si macOS movió la app a una carpeta temporal (por seguridad), buscar la carpeta de J.C. Lyrics
+if [ ! -f "$DIR/server.js" ]; then
+  for d in "$HOME/Documents/JC-Lyrics" "$HOME/Documentos/JC-Lyrics" "$HOME/Desktop/JC-Lyrics" "$HOME/Escritorio/JC-Lyrics" "$HOME/Downloads/JC-Lyrics" "$HOME/Descargas/JC-Lyrics"; do
+    if [ -f "$d/server.js" ]; then DIR="$d"; break; fi
+  done
+fi
+if [ ! -f "$DIR/server.js" ]; then
+  osascript -e 'display dialog "No encuentro la carpeta de J.C. Lyrics. Mueve la carpeta JC-Lyrics a Documentos y vuelve a abrir la app." with title "J.C. Lyrics" buttons {"OK"} default button 1'
+  exit 1
+fi
+if ! command -v node >/dev/null 2>&1; then
+  osascript -e 'display dialog "Falta instalar Node.js (es gratis) desde https://nodejs.org. Instálalo una vez y vuelve a abrir J.C. Lyrics." with title "J.C. Lyrics" buttons {"OK"} default button 1'
+  open "https://nodejs.org"
+  exit 1
+fi
+cd "$DIR"
+nohup node server.js --app > /tmp/jc-lyrics.log 2>&1 &

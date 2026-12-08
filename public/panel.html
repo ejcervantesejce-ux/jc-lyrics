@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.C. Lyrics</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/img/icono-192.png">
+<link rel="stylesheet" href="/comun.css">
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca"><span class="jc">J<i>.</i>C<i>.</i></span><span>Lyrics</span></div>
+  <button class="btn sutil perfil" id="btnPerfil" title="Perfiles: cada uno recuerda tu tema, logo, salidas y atajos"><span class="ico-perfil"></span><span id="nombrePerfil">Perfil</span></button>
+  <label class="tema-sel">Tema
+    <select id="selTema" title="Cambia el estilo de todo lo que sale en pantalla"></select>
+  </label>
+  <label class="tema-sel">Biblia
+    <select id="selTemaBiblia" title="Tema para los versículos (puede ser distinto al de las canciones)"></select>
+  </label>
+  <button class="btn sutil" id="btnTemas" title="Ver todos los temas, crear o editar">Temas</button>
+  <div class="menu-crear">
+    <button class="btn primario" id="btnCrear" title="Fondos con IA, anuncios rápidos, códigos QR y Google Drive">✦ Crear</button>
+    <div class="menu-pop" id="menuCrear" hidden>
+      <button data-crear="ia"><b>Fondo con IA</b><span>Describe el fondo y la IA lo dibuja</span></button>
+      <button data-crear="rapido"><b>Fondo rápido</b><span>Sin internet, con los colores que elijas</span></button>
+      <button data-crear="anuncio"><b>Anuncio rápido</b><span>Título, fecha y lugar: listo para proyectar</span></button>
+      <button data-crear="qr"><b>Código QR</b><span>Enlace, WhatsApp o wifi para escanear</span></button>
+      <button data-crear="drive"><b>Traer de Google Drive</b><span>Por link o desde tu carpeta de Drive</span></button>
+    </div>
+  </div>
+  <div class="separa"></div>
+  <div class="capas">
+    <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo <kbd data-acc="logo">L</kbd></button>
+    <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo <kbd data-acc="fondo">F2</kbd></button>
+    <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Quitar texto <kbd data-acc="texto">F3</kbd></button>
+    <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro <kbd data-acc="negro">B</kbd></button>
+    <button class="btn peligro" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo <kbd data-acc="limpiarTodo">Esc</kbd></button>
+  </div>
+  <div class="separa"></div>
+  <button class="btn sutil" id="btnSalidas" title="Proyector, OBS y celular">Salidas y OBS</button>
+  <button class="btn sutil" id="btnAyuda" title="Ver y cambiar los atajos de teclado">Atajos</button>
+  <div class="reloj" id="reloj"></div>
+  <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
+  <button class="btn sutil" id="btnCerrarApp" title="Cerrar J.C. Lyrics por completo">Cerrar</button>
+</header>
+
+<main class="principal">
+  <!-- Biblioteca -->
+  <section class="col izq">
+    <nav class="pestanas" id="pestanas">
+      <button data-p="canciones" class="activa">Canciones</button>
+      <button data-p="biblia">Biblia</button>
+      <button data-p="medios">Multimedia</button>
+      <button data-p="disenos">Diseños</button>
+      <button data-p="texto">Texto</button>
+      <button data-p="cuenta">Reloj</button>
+    </nav>
+
+    <div class="pestana activa" id="p-canciones">
+      <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn primario" id="btnNuevaCancion">+ Nueva</button></div>
+      <ul class="lista" id="listaCanciones"></ul>
+    </div>
+
+    <div class="pestana" id="p-biblia">
+      <div class="fila"><select id="selVersion" title="Versión principal"></select><select id="selVersion2" title="Mostrar también otra versión debajo"></select></div>
+      <div class="campo-cita">
+        <input id="citaBiblia" type="text" placeholder="Escribe: ef 2 8" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo</div>
+      <div class="selector-biblia" id="selectorBiblia"></div>
+      <details class="por-palabra"><summary>Buscar por palabra</summary>
+        <input id="buscarPalabra" type="search" placeholder="amor paciente">
+        <ul class="lista resultados" id="resultadosBiblia"></ul>
+      </details>
+      <div class="pie">
+        <button class="btn" id="btnImportarBiblia">Importar Biblia…</button>
+        <input type="file" id="archivoBiblia" accept=".xml,.json,.zip,.fsb" multiple hidden>
+        <div class="versiones" id="listaVersiones"></div>
+      </div>
+    </div>
+
+    <div class="pestana" id="p-medios">
+      <div class="fila"><input id="linkYouTube" type="url" placeholder="Pega un link de YouTube…"><button class="btn primario" id="btnYouTube">Agregar</button></div>
+      <div class="fila tres-btn"><button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button><button class="btn" data-crear="rapido">Fondo rápido</button></div>
+      <div class="soltar" id="zonaSoltar">Arrastra aquí imágenes o videos<br><small>o</small> <button class="btn" id="btnSubir">Elegir archivos…</button>
+        <input type="file" id="archivoMedio" accept="image/*,video/*" multiple hidden></div>
+      <div class="fila acciones-medios">
+        <button class="btn" id="btnVerAnuncios" disabled>Ver seleccionados como anuncios</button>
+      </div>
+      <label>Imágenes y videos que no son Full HD
+        <select id="selAjuste"><option value="difuminado">Completas, con fondo difuminado (recomendado)</option><option value="llenar">Llenar la pantalla (recorta bordes)</option><option value="barras">Completas, con barras negras</option><option value="estirar">Estirar (puede deformar)</option></select>
+      </label>
+      <div class="rejilla-medios" id="rejillaMedios"></div>
+      <h4 class="sub-tit">Fondos animados</h4>
+      <p class="pista">Usan los colores del tema. Clic para ponerlo de fondo.</p>
+      <div class="rejilla-medios" id="rejillaAnim"></div>
+    </div>
+
+    <div class="pestana" id="p-disenos">
+      <p class="pista">Diapositivas con textos, imágenes y formas que acomodas a tu gusto, por capas. Empieza con una plantilla:</p>
+      <div class="plantillas">
+        <button class="btn" data-plantilla="blanco">En blanco</button><button class="btn" data-plantilla="titulo">Título y subtítulo</button>
+        <button class="btn" data-plantilla="anuncio">Anuncio con foto</button><button class="btn" data-plantilla="bienvenida">Bienvenida con logo</button>
+        <button class="btn primario" data-crear="anuncio">✦ Anuncio rápido</button><button class="btn" data-crear="qr">Código QR</button>
+      </div>
+      <ul class="lista" id="listaDisenos"></ul>
+    </div>
+
+    <div class="pestana" id="p-texto">
+      <p class="pista">Escribe un mensaje rápido: bienvenida, avisos, el nombre de quien predica…</p>
+      <textarea id="textoRapido" rows="6" placeholder="¡Bienvenidos!&#10;Iglesia LR Petén"></textarea>
+      <input id="refRapida" placeholder="Línea pequeña opcional (ej. Pastor Juan Pérez)">
+      <div class="fila"><button class="btn vivo" id="btnTextoVivo">Al aire</button><button class="btn" id="btnTextoServicio">Agregar al servicio</button></div>
+    </div>
+
+    <div class="pestana" id="p-cuenta">
+      <p class="pista">Cuenta regresiva encima del fondo. Un clic y empieza:</p>
+      <div class="rapidos" id="cuentaRapida"><button class="btn" data-min="1">1 min</button><button class="btn" data-min="3">3 min</button><button class="btn" data-min="5">5 min</button><button class="btn" data-min="10">10 min</button><button class="btn" data-min="15">15 min</button><button class="btn" data-min="30">30 min</button></div>
+      <label>Título <input id="cuentaTitulo" value="Comenzamos en" list="titulosCuenta"></label>
+      <datalist id="titulosCuenta"><option value="Comenzamos en"><option value="El servicio inicia en"><option value="Regresamos en"><option value="Bienvenidos"></datalist>
+      <div class="dos">
+        <label>Minutos <input id="cuentaMin" type="number" min="1" max="180" value="5"></label>
+        <label>o hasta las <input id="cuentaHora" type="time"></label>
+      </div>
+      <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button></div>
+      <div class="cuenta-grande" id="cuentaRestante"></div>
+    </div>
+  </section>
+
+  <!-- Diapositivas -->
+  <section class="col centro">
+    <div class="barra-pres">
+      <div class="titulo-pres" id="tituloPres">Elige una canción, un versículo o un medio</div>
+      <div class="acciones-pres">
+        <button class="btn" id="btnEditarCancion" hidden>Editar</button>
+        <label class="carrusel" title="Pasa solas las diapositivas (útil para anuncios)"><input type="checkbox" id="chkCarrusel"> Pasar solas cada
+          <select id="selCarrusel"><option>5</option><option selected>8</option><option>12</option><option>20</option></select> s</label>
+        <button class="btn primario" id="btnAgregarServicio" disabled>Agregar al servicio</button>
+      </div>
+    </div>
+    <div class="diapos" id="diapos">
+      <div class="vacio">
+        <h2>¿Cómo se usa?</h2>
+        <ol>
+          <li>Elige algo a la izquierda: una canción, una cita de la Biblia o un medio.</li>
+          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>.</li>
+          <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
+          <li>Arma el orden del servicio a la derecha antes de empezar.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Servicio y vista previa -->
+  <section class="col der">
+    <div class="encab-servicio">
+      <input id="tituloServicio" class="titulo-editable" title="Nombre del servicio">
+      <button class="btn sutil" id="btnNuevoServicio" title="Empezar una lista nueva">Nuevo</button>
+    </div>
+    <ol class="servicio" id="listaServicio"></ol>
+    <div class="capas-panel">
+      <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
+      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos">Elegir…</button></div>
+      <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
+      <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
+      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span>
+        <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
+      <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
+    </div>
+    <div class="vista">
+      <div class="vista-encab"><span class="punto-vivo"></span> Al aire
+        <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
+      </div>
+      <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
+      <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
+    </div>
+  </section>
+</main>
+
+<!-- Ventanas -->
+<dialog id="dlgCancion" class="ventana extra">
+  <form method="dialog">
+    <h2 id="dlgCancionTitulo">Nueva canción</h2>
+    <div class="dos"><label>Título <input id="cTitulo" required></label><label>Autor (opcional) <input id="cAutor"></label></div>
+    <div class="editor-cancion">
+      <label class="crece">Letra
+        <div class="barra-partes" id="barraPartes">
+          <span class="pista">Selecciona una parte y dale estilo:</span>
+          <span class="grupo"><button type="button" data-tag="fina">Fina</button><button type="button" data-tag="gruesa">Gruesa</button><button type="button" data-tag="mano">De mano</button><button type="button" data-tag="pequena">Pequeña</button><button type="button" data-tag="grande">Grande</button><button type="button" data-tag="color">Color</button><button type="button" data-tag="contorno">Contorno</button><button type="button" data-tag="recuadro">Recuadro</button></span>
+          <span class="grupo anim"><button type="button" data-tag="ola">Ola</button><button type="button" data-tag="caer">Caer</button><button type="button" data-tag="girar">Girar</button><button type="button" data-tag="glitch">Glitch</button><button type="button" data-tag="zoom">Zoom</button><button type="button" data-tag="maquina">Máquina</button><button type="button" data-tag="humo">Humo</button></span>
+          <button type="button" class="quitar" data-tag="">Quitar estilo</button>
+        </div>
+        <textarea id="cLetra" rows="18" placeholder="[Verso 1]&#10;Primera línea&#10;Segunda línea&#10;&#10;[Coro]&#10;…"></textarea>
+      </label>
+      <div class="estilo-cancion">
+        <div class="fila"><b class="flex">Estilo de esta canción</b><select id="cPreset"></select></div>
+        <div class="previa-estilo" id="cPrevia"><div class="lienzo-previa" id="cLienzo"></div></div>
+        <div class="fila"><button type="button" class="btn mini" id="cVerOtra">▶ Ver otra vez</button><span class="pista flex" id="cPreviaTxt"></span>
+          <button type="button" class="btn mini" id="cPrevAnt">◀</button><button type="button" class="btn mini" id="cPrevSig">▶</button></div>
+        <details id="cDetalles"><summary>Ajustar letra, animación y colores</summary>
+          <div class="dos"><label>Letra <select id="eFuente"></select></label><label>Letra de las palabras resaltadas <select id="eFuenteAcento"></select></label></div>
+          <div class="dos"><label>Animación <select id="eAnimacion"></select></label><label>Ritmo <select id="eVelocidad"><option value="normal">Normal</option><option value="lenta">Lento</option><option value="rapida">Rápido</option><option value="toque">Con cada toque (tú marcas el ritmo)</option></select></label></div>
+          <div class="dos"><label>Resaltar <select id="eResaltar"><option value="marcadas">Las palabras con *asteriscos*</option><option value="ultima">La última palabra de cada frase</option><option value="ninguna">Nada</option></select></label><label>Cambio entre diapositivas <select id="eTransicion"></select></label></div>
+          <div class="tres"><label>Color del texto <input id="eColor" type="color"></label><label>Color resaltado <input id="eAcento" type="color"></label><label>Efecto <select id="eEfecto"></select></label></div>
+          <div class="tres"><label>Tamaño máx. <input id="eTamano" type="number" min="40" max="220"></label><label>Posición <select id="ePosicion"><option value="centro">Centro</option><option value="arriba">Arriba</option><option value="abajo">Abajo</option></select></label><label class="chk"><input type="checkbox" id="eMayus"> MAYÚSCULAS</label></div>
+          <div class="tres"><label>Fondo propio <select id="eFondo"></select></label><label>Color base <input id="eColorFondo" type="color"></label><label>Color de luz <input id="eColorRef" type="color"></label></div>
+          <div class="fila"><label class="chk"><input type="checkbox" id="eCortas"> Frases cortas (como lyric video)</label><span class="flex"></span><button type="button" class="btn mini" id="btnSubirFuente">Subir una fuente…</button><input type="file" id="archivoFuente" accept=".ttf,.otf,.woff,.woff2" hidden></div>
+        </details>
+      </div>
+    </div>
+    <div class="ayuda-letra">
+      <b>Cómo escribir la letra:</b> deja una <b>línea en blanco</b> para otra diapositiva · <code>[Coro]</code> o <code>[Verso 2]</code> en su propia línea para nombrar cada parte · <code>*pastor*</code> entre asteriscos para resaltar una palabra · con los botones de arriba, cada parte puede tener su propia letra y animación.
+      <span class="fila" style="display:inline-flex;margin-left:8px">Dividir: <button type="button" class="btn mini" data-dividir="2">cada 2 líneas</button><button type="button" class="btn mini" data-dividir="4">cada 4</button></span>
+      <span class="pista" id="cConteo"></span>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn peligro" id="cBorrar">Borrar canción</button>
+      <span class="flex"></span>
+      <button value="cancelar" class="btn">Cancelar</button>
+      <button type="button" class="btn primario" id="cGuardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgGaleria" class="ventana galeria">
+  <div class="gal-cab">
+    <h2>Temas</h2>
+    <div class="chips-filtro" id="galFiltros"></div>
+    <span class="flex"></span>
+    <button type="button" class="btn" id="galImportar" title="Abrir un tema que te pasaron (.jctema)">Importar tema…</button>
+    <input type="file" id="archivoTema" accept=".jctema,.json" hidden>
+    <button type="button" class="btn" id="galNuevo">+ Tema nuevo</button>
+    <button type="button" class="btn" id="galCerrar">Cerrar</button>
+  </div>
+  <div class="gal-cuerpo">
+    <div class="gal-rejilla" id="galRejilla"></div>
+    <aside class="gal-lado">
+      <div class="gal-previa" id="galPrevia"><div id="galLienzo"></div></div>
+      <div class="fila">
+        <div class="segmento" id="galMuestra"><button type="button" data-m="cancion" class="activa">Canción</button><button type="button" data-m="biblia">Biblia</button><button type="button" data-m="texto">Anuncio</button></div>
+        <span class="flex"></span>
+        <div class="segmento" id="galFormato"><button type="button" data-f="h" class="activa">16:9</button><button type="button" data-f="v">9:16</button></div>
+      </div>
+      <div id="galInfo">
+        <h3 id="galNombre"></h3>
+        <p class="pista" id="galDesc"></p>
+        <div class="gal-acc">
+          <button type="button" class="btn primario" id="galUsar">Usar para todo</button>
+          <button type="button" class="btn" id="galUsarBiblia">Usar solo en la Biblia</button>
+          <button type="button" class="btn" id="galEditar">Duplicar y editar</button>
+          <button type="button" class="btn" id="galExportar" title="Guardar el tema en un archivo para pasarlo a otra computadora">Exportar</button>
+          <button type="button" class="btn peligro" id="galBorrar">Borrar</button>
+        </div>
+      </div>
+      <div id="galEditor" class="gal-editor" hidden>
+        <input id="geNombre" class="titulo-editable" title="Nombre del tema">
+        <div class="pestanas mini" id="gePestanas"><button type="button" data-g="general" class="activa">Fondo</button><button type="button" data-g="letras">Canciones</button><button type="button" data-g="biblia">Biblia</button><button type="button" data-g="cita">Cita y subtítulo</button></div>
+        <div class="ge-campos" id="geCampos"></div>
+        <div class="botones"><button type="button" class="btn" id="geCancelar">Cancelar</button><span class="flex"></span><button type="button" class="btn" id="geSubirFuente">Subir una fuente…</button><button type="button" class="btn primario" id="geGuardar">Guardar y usar</button></div>
+      </div>
+    </aside>
+  </div>
+</dialog>
+
+<dialog id="dlgActualizar" class="ventana">
+  <form method="dialog">
+    <h2>Actualizaciones</h2>
+    <p>Tienes la versión <b id="verActual"></b>.</p>
+    <p class="pista" id="actEstado">Buscando…</p>
+    <div class="novedades" id="actNovedades" hidden></div>
+    <p class="pista">Al actualizar solo cambia la app: tus canciones, Biblias, temas, fotos, perfiles y ajustes se quedan igual. Se guarda un respaldo de la versión anterior.</p>
+    <div class="botones"><button type="button" class="btn" id="actBuscar">Buscar otra vez</button><span class="flex"></span><button class="btn" value="ok">Cerrar</button><button type="button" class="btn primario" id="actInstalar" hidden>Actualizar ahora</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgPerfiles" class="ventana">
+  <form method="dialog">
+    <h2>Perfiles</h2>
+    <p class="pista">Un perfil recuerda el <b>tema</b>, el tema de la <b>Biblia</b>, el <b>logo</b>, las <b>salidas</b>, los <b>atajos</b> y las <b>versiones</b> de la Biblia. Úsalos para cada tipo de servicio (Domingo, Jóvenes, Navidad) o para cada persona que proyecta. Lo que cambies mientras un perfil está en uso se guarda en ese perfil.</p>
+    <ul class="lista perfiles" id="listaPerfiles"></ul>
+    <div class="fila"><input id="nuevoPerfil" placeholder="Nombre del perfil: Domingo, Jóvenes, Transmisión…"><button type="button" class="btn primario" id="btnCrearPerfil">Crear con lo que tengo ahora</button></div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="ok">Listo</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgFondos" class="ventana ancha">
+  <form method="dialog">
+    <div class="fila"><h2 class="flex">Crear un fondo</h2>
+      <div class="segmento grande" id="fdModo"><button type="button" data-m="ia" class="activa">Con IA</button><button type="button" data-m="rapido">Rápido (sin internet)</button></div></div>
+    <div class="fd-cuerpo">
+      <div class="fd-opciones">
+        <div data-modo="ia">
+          <label>Describe el fondo <textarea id="iaPrompt" rows="3" placeholder="Una cruz en una colina al amanecer, con luz dorada y nubes suaves"></textarea></label>
+          <div class="ideas" id="iaIdeas"></div>
+          <div class="dos"><label>Formato <select id="iaFormato"><option value="horizontal">Horizontal (proyector, Facebook)</option><option value="vertical">Vertical (TikTok, Instagram)</option></select></label>
+            <label>Motor <span class="pista" id="iaMotorTxt"></span></label></div>
+          <div class="fila"><button type="button" class="btn primario" id="iaCrear">✦ Crear fondo</button><button type="button" class="btn sutil" id="iaAjustesBtn">Ajustes de IA</button></div>
+          <div class="ia-ajustes" id="iaAjustes" hidden>
+            <label>Motor
+              <select id="iaMotor"><option value="gratis">Gratis, sin cuenta (Pollinations)</option><option value="gemini">Gemini, con tu clave de Google AI Studio</option></select></label>
+            <label>Clave de Gemini (de aistudio.google.com → Get API key) <input id="iaClave" type="password" autocomplete="off" placeholder="Pégala aquí"></label>
+            <div class="dos"><label>Modelo de texto <input id="iaModeloTexto"></label><label>Modelo de imagen <input id="iaModeloImagen"></label></div>
+            <p class="pista">La clave se guarda solo en esta computadora. El motor gratis hace imágenes de menor resolución y pide esperar un minuto entre una y otra; se ven bien como fondo.</p>
+            <div class="fila"><span class="flex"></span><button type="button" class="btn" id="iaGuardarAjustes">Guardar ajustes</button></div>
+          </div>
+        </div>
+        <div data-modo="rapido" hidden>
+          <label>Estilo <select id="frEstilo"></select></label>
+          <div class="paletas" id="frPaletas"></div>
+          <div class="tres"><label>Color base <input type="color" id="frC1"></label><label>Luz 1 <input type="color" id="frC2"></label><label>Luz 2 <input type="color" id="frC3"></label></div>
+          <div class="dos"><label>Viñeta (bordes oscuros) <input type="range" id="frVineta" min="0" max="1" step=".05" value=".4"></label><label>Grano <input type="range" id="frGrano" min="0" max="1" step=".05" value=".2"></label></div>
+          <div class="fila"><button type="button" class="btn" id="frOtra">↻ Otra versión</button><span class="flex"></span></div>
+        </div>
+      </div>
+      <div class="fd-previa">
+        <div class="previa-estilo" id="fdPrevia"><div class="lienzo-previa" id="fdLienzo"></div><div class="cargando" id="fdCargando" hidden><span></span>Creando…</div></div>
+        <div class="fila fd-acciones">
+          <button type="button" class="btn vivo" id="fdAire">Usar de fondo ahora</button>
+          <button type="button" class="btn" id="fdGuardar">Guardar en Multimedia</button>
+          <span class="flex"></span>
+        </div>
+        <p class="pista" id="fdNota"></p>
+      </div>
+    </div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgAnuncio" class="ventana ancha">
+  <form method="dialog">
+    <h2>Anuncio rápido</h2>
+    <div class="fd-cuerpo">
+      <div class="fd-opciones">
+        <label>Cuéntale a la IA de qué es (opcional)
+          <div class="fila"><input id="anPedido" placeholder="Vigilia de jóvenes el viernes 7 pm en el templo"><button type="button" class="btn" id="anIA">✦ Escribir</button></div></label>
+        <label>Título <input id="anTitulo" value="Vigilia de jóvenes"></label>
+        <label>Subtítulo <input id="anSub" value="Una noche para buscar a Dios"></label>
+        <div class="tres"><label>Fecha <input id="anFecha" value="Viernes 12"></label><label>Hora <input id="anHora" value="7:00 p. m."></label><label>Lugar <input id="anLugar" value="Templo LR Petén"></label></div>
+        <label>Detalle <input id="anDetalle" placeholder="¡Trae a un amigo!"></label>
+        <label>Diseño <div class="chips-filtro" id="anDisenos"></div></label>
+        <div class="dos"><label>Fondo <select id="anFondo"></select></label><label>Colores y letras <select id="anTema"></select></label></div>
+        <label class="chk"><input type="checkbox" id="anLogo" checked> Poner el logo</label>
+      </div>
+      <div class="fd-previa">
+        <div class="previa-estilo" id="anPrevia"><div class="lienzo-previa" id="anLienzo"></div></div>
+        <div class="fila fd-acciones">
+          <button type="button" class="btn vivo" id="anAire">Al aire</button>
+          <button type="button" class="btn" id="anGuardar">Guardar en Diseños</button>
+          <button type="button" class="btn" id="anEditar">Abrir en el editor</button>
+        </div>
+        <p class="pista">Queda guardado en <b>Diseños</b>: lo puedes agregar al servicio, cambiar la foto o mover los textos en el editor.</p>
+      </div>
+    </div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgQR" class="ventana ancha">
+  <form method="dialog">
+    <h2>Código QR</h2>
+    <div class="fd-cuerpo">
+      <div class="fd-opciones">
+        <div class="segmento grande" id="qrTipo"><button type="button" data-t="enlace" class="activa">Enlace</button><button type="button" data-t="whatsapp">WhatsApp</button><button type="button" data-t="wifi">Wifi</button><button type="button" data-t="texto">Texto</button></div>
+        <div data-qr="enlace"><label>Enlace <input id="qrEnlace" placeholder="https://facebook.com/tu-iglesia" value=""></label></div>
+        <div data-qr="whatsapp" hidden><div class="dos"><label>Número (con código de país) <input id="qrTel" placeholder="502 5555 5555"></label><label>Mensaje <input id="qrMsj" placeholder="Hola, quiero más información"></label></div></div>
+        <div data-qr="wifi" hidden><div class="tres"><label>Nombre del wifi <input id="qrRed"></label><label>Contraseña <input id="qrClave"></label><label>Seguridad <select id="qrSeg"><option value="WPA">WPA/WPA2</option><option value="WEP">WEP</option><option value="nopass">Sin contraseña</option></select></label></div></div>
+        <div data-qr="texto" hidden><label>Texto <textarea id="qrTexto" rows="3"></textarea></label></div>
+        <label>Título para proyectar <input id="qrTitulo" placeholder="Escanea para dar tu ofrenda"></label>
+        <div class="tres"><label>Forma <select id="qrForma"><option value="cuadros">Cuadros</option><option value="redondo">Redondeado</option><option value="puntos">Puntos</option></select></label>
+          <label>Color <input type="color" id="qrColor" value="#111111"></label><label>Fondo <input type="color" id="qrFondo" value="#ffffff"></label></div>
+        <div class="dos"><label class="chk"><input type="checkbox" id="qrConLogo"> Logo en el centro</label><select id="qrLogo"></select></div>
+        <p class="pista">Tip: después de crearlo, escanéalo con tu teléfono para probarlo antes de proyectarlo.</p>
+      </div>
+      <div class="fd-previa">
+        <div class="qr-previa"><canvas id="qrCanvas" width="1080" height="1080"></canvas></div>
+        <div class="fila fd-acciones">
+          <button type="button" class="btn vivo" id="qrAire">Proyectar</button>
+          <button type="button" class="btn" id="qrGuardar">Guardar en Multimedia</button>
+          <button type="button" class="btn" id="qrDescargar">Descargar PNG</button>
+          <button type="button" class="btn" id="qrDiseno">Abrir en el editor</button>
+        </div>
+        <p class="pista" id="qrNota"></p>
+      </div>
+    </div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgDrive" class="ventana ancha">
+  <form method="dialog">
+    <h2>Google Drive</h2>
+    <div class="caja-drive">
+      <h3>Con un link</h3>
+      <p class="pista">En Drive: clic derecho en la imagen, video o carpeta → <b>Compartir</b> → acceso: <b>Cualquier persona con el enlace</b> → <b>Copiar enlace</b>. Pégalo aquí.</p>
+      <div class="fila"><input id="driveLink" placeholder="https://drive.google.com/…"><button type="button" class="btn primario" id="driveTraer">Traer a Multimedia</button><label class="chk"><input type="checkbox" id="driveAire"> y ponerlo al aire</label></div>
+    </div>
+    <div class="caja-drive">
+      <h3>Tu Drive en esta computadora</h3>
+      <p class="pista" id="driveAyuda">Si instalas <b>Google Drive para escritorio</b>, tus carpetas aparecen aquí y puedes proyectar directo, sin descargar nada a mano.</p>
+      <div class="fila"><select id="driveRaiz"></select><input id="driveRuta" placeholder="u otra carpeta: /Users/tu-nombre/Google Drive"><button type="button" class="btn" id="driveUsarRuta">Abrir</button></div>
+      <div class="drive-nav" id="driveNav"></div>
+      <div class="drive-rejilla" id="driveRejilla"></div>
+      <div class="fila"><span class="pista flex" id="driveSel"></span><button type="button" class="btn primario" id="driveImportar" disabled>Traer seleccionados</button></div>
+    </div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgSalidas" class="ventana ancha">
+  <form method="dialog">
+    <h2>Salidas</h2>
+    <p class="pista">Cada salida es una pantalla: el proyector o una fuente en OBS. Elige qué capas muestra cada una. Apaga una salida para que no muestre nada.</p>
+    <div class="tabla-salidas"><table class="salidas" id="tablaSalidas"></table></div>
+    <div class="fila"><button type="button" class="btn" id="btnNuevaSalida">+ Agregar salida</button><span class="flex"></span></div>
+    <div class="caja-obs">
+      <div>
+        <h3>Enviar todo a OBS con un botón</h3>
+        <p class="pista">En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>, activa «Habilitar servidor» y copia la contraseña aquí. Se crea una escena <b>«J.C. · …»</b> con su fuente para cada salida marcada «OBS». Después las usas dentro de tus escenas (o con «Agregar fuente existente») como quieras.</p>
+        <div class="fila"><label>Puerto <input id="obsPuerto" value="4455" size="5"></label><label class="crece">Contraseña de OBS <input id="obsClave" type="password" autocomplete="off"></label></div>
+      </div>
+      <button type="button" class="btn primario grande" id="btnEnviarOBS">Enviar todo a OBS</button>
+    </div>
+    <h3>Desde el celular (Android o iPhone)</h3>
+    <p>Conecta el teléfono al mismo wifi y abre esta dirección. Te pedirá el PIN <b class="pin" id="pinCelular"></b> la primera vez. En el teléfono, usa «Agregar a pantalla de inicio» para tenerla como app.</p>
+    <div class="qr-fila"><div id="qrCelular"></div><div id="ipsCelular"></div></div>
+    <div class="botones"><span class="flex"></span><button class="btn primario" value="ok">Listo</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgLogos" class="ventana ancha">
+  <form method="dialog">
+    <h2>Logos</h2>
+    <p class="pista">Tus logos quedan guardados aquí. Clic en uno para usarlo. Lo mejor es un PNG con fondo transparente.</p>
+    <div class="rejilla-logos" id="rejillaLogos"></div>
+    <div class="dos">
+      <label>Esquina
+        <div class="esquinas" id="esquinasLogo"><button type="button" data-pos="arriba-izq">↖</button><button type="button" data-pos="arriba-der">↗</button><button type="button" data-pos="abajo-izq">↙</button><button type="button" data-pos="abajo-der">↘</button></div>
+      </label>
+      <label>Tamaño <input type="range" id="tamLogo" min="5" max="30"></label>
+    </div>
+    <div class="botones">
+      <button type="button" class="btn" id="btnSubirLogo">Subir logo…</button><input type="file" id="archivoLogo" accept="image/*" multiple hidden>
+      <span class="flex"></span><button class="btn primario" value="ok">Listo</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAyuda" class="ventana ancha">
+  <form method="dialog">
+    <h2>Atajos de teclado</h2>
+    <p class="pista">Pulsa «Cambiar» y luego la tecla que quieras (puede llevar Ctrl, Shift o Alt). Las flechas siempre avanzan y retroceden, y los números 1 a 9 van directo a esa diapositiva.</p>
+    <div class="atajos-cols">
+      <div>
+        <h3>Acciones</h3>
+        <table class="atajos" id="tablaAcciones"></table>
+      </div>
+      <div>
+        <h3>Mis atajos</h3>
+        <table class="atajos" id="tablaPropios"></table>
+        <div class="nuevo-atajo">
+          <label>Qué hace
+            <select id="atTipo">
+              <option value="medio">Mostrar una imagen o video</option>
+              <option value="fondo">Cambiar el fondo</option>
+              <option value="cancion">Abrir una canción (y poner la primera diapositiva)</option>
+              <option value="servicio">Ir a un punto del servicio</option>
+              <option value="texto">Poner un texto</option>
+              <option value="cita">Poner un versículo</option>
+              <option value="cuenta">Iniciar cuenta regresiva</option>
+              <option value="logo">Cambiar de logo</option>
+              <option value="tema">Cambiar de tema</option>
+            </select>
+          </label>
+          <label id="atValorL">Cuál <select id="atValor"></select></label>
+          <label id="atTextoL" hidden><span id="atTextoN">Texto</span> <input id="atTexto"></label>
+          <button type="button" class="btn primario" id="btnNuevoAtajo">Elegir tecla y guardar</button>
+        </div>
+      </div>
+    </div>
+    <div class="botones"><button type="button" class="btn" id="btnAtajosDefecto">Volver a las teclas de fábrica</button><span class="flex"></span><button class="btn primario" value="ok">Listo</button></div>
+  </form>
+</dialog>
+<div class="captura" id="captura"><div><div class="grande-txt">Presiona la tecla…</div><div class="pista">Esc para cancelar · Retroceso para dejarla sin tecla</div></div></div>
+
+<dialog id="dlgDiseno" class="editor-diseno">
+  <div class="ed-barra">
+    <input id="edTitulo" class="titulo-editable" title="Nombre del diseño">
+    <div class="ed-herr">
+      <button type="button" class="btn" id="edTexto">+ Texto</button><button type="button" class="btn" id="edImagen">+ Imagen</button>
+      <button type="button" class="btn" id="edRect">■ Rectángulo</button><button type="button" class="btn" id="edCirculo">● Círculo</button><button type="button" class="btn" id="edLinea">— Línea</button>
+      <span class="separa"></span>
+      <button type="button" class="btn" id="edDeshacer" title="Deshacer (Ctrl+Z)">↶</button><button type="button" class="btn" id="edRehacer" title="Rehacer (Ctrl+Y)">↷</button>
+      <button type="button" class="btn" id="edProbar" title="Ver las animaciones">▶ Probar</button>
+    </div>
+    <span class="flex"></span>
+    <button type="button" class="btn peligro" id="edBorrarDiseno">Borrar diseño</button>
+    <button type="button" class="btn" id="edCerrar">Cerrar</button>
+    <button type="button" class="btn primario" id="edGuardar">Guardar</button>
+  </div>
+  <div class="ed-cuerpo">
+    <aside class="ed-paginas">
+      <ol id="edPaginas"></ol>
+      <div class="ed-pag-acc"><button type="button" class="btn mini" id="edPagNueva">+ Página</button><button type="button" class="btn mini" id="edPagDuplicar">Duplicar</button>
+        <button type="button" class="btn mini" id="edPagSubir">↑</button><button type="button" class="btn mini" id="edPagBajar">↓</button><button type="button" class="btn mini peligro" id="edPagBorrar">Borrar</button></div>
+    </aside>
+    <div class="ed-escenario" id="edEscenario"><div class="ed-lienzo" id="edLienzo"></div><div id="edGuias"></div><div id="edSeleccion"></div></div>
+    <aside class="ed-lado">
+      <h4>Capas</h4>
+      <ul class="ed-capas" id="edCapas"></ul>
+      <div class="ed-props" id="edProps"></div>
+    </aside>
+  </div>
+</dialog>
+
+<div class="avisos" id="avisos"></div>
+<script src="/render.js"></script>
+<script src="/temas-incluidos.js"></script>
+<script src="/qr.js"></script>
+<script src="/panel.js"></script>
+<script src="/editor.js"></script>
+<script src="/herramientas.js"></script>
+</body>
+</html>

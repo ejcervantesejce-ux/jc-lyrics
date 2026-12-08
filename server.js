@@ -1,0 +1,1020 @@
+// J.C. Lyrics — servidor local sin dependencias externas.
+// Ejecutar:  node server.js        (abre el panel en el navegador)
+//            node server.js --no-abrir
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const zlib = require('zlib');
+const { exec } = require('child_process');
+const crypto = require('crypto');
+
+const NOMBRE_APP = 'J.C. Lyrics';
+const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version; } catch { return '0.0.0'; } })();
+// De dónde se descargan las versiones nuevas (repositorio de GitHub)
+const REPO_ACTUALIZACIONES = 'ejcervantesejce-ux/jc-lyrics';
+const PUERTO = Number(process.env.PUERTO || 4000);
+const RAIZ = __dirname;
+const PUB = path.join(RAIZ, 'public');
+const DATOS = path.join(RAIZ, 'datos');
+const MEDIOS = path.join(DATOS, 'medios');
+const BIBLIAS = path.join(DATOS, 'biblias');
+const LOGOS = path.join(DATOS, 'logos');
+const FUENTES = path.join(DATOS, 'fuentes');
+
+// ---------------------------------------------------------------- Datos
+function asegurarCarpetas() {
+  for (const d of [DATOS, MEDIOS, BIBLIAS, LOGOS, FUENTES]) fs.mkdirSync(d, { recursive: true });
+  const iniLogos = path.join(RAIZ, 'datos-iniciales', 'logos');
+  if (fs.existsSync(iniLogos) && fs.readdirSync(LOGOS).length === 0) {
+    for (const f of fs.readdirSync(iniLogos)) fs.copyFileSync(path.join(iniLogos, f), path.join(LOGOS, f));
+  }
+  // Primera vez: copiar los medios de ejemplo (fondos de Navidad, etc.)
+  const ini = path.join(RAIZ, 'datos-iniciales', 'medios');
+  if (fs.existsSync(ini) && fs.readdirSync(MEDIOS).length === 0) {
+    for (const f of fs.readdirSync(ini)) fs.copyFileSync(path.join(ini, f), path.join(MEDIOS, f));
+  }
+}
+
+function leerJSON(nombre, porDefecto) {
+  try { return JSON.parse(fs.readFileSync(path.join(DATOS, nombre), 'utf8')); }
+  catch { return porDefecto; }
+}
+function guardarJSON(nombre, valor) {
+  const tmp = path.join(DATOS, nombre + '.tmp');
+  fs.writeFileSync(tmp, JSON.stringify(valor, null, 2));
+  fs.renameSync(tmp, path.join(DATOS, nombre));
+}
+
+const { TEMAS: TEMAS_INCLUIDOS } = require('./public/temas-incluidos.js');
+const TEMAS_INICIALES = [
+  { id: 'sencillo', nombre: 'Sencillo', fondo: '', fondoVertical: '', colorFondo: '#13171b', fuente: 'Montserrat',
+    color: '#ffffff', tamano: 96, mayusculas: false, sombra: true, posicion: 'centro', colorRef: '#d6b26a' },
+  { id: 'navidad', nombre: 'Navidad', fondo: 'Fondo_Navidad_horizontal.jpg', fondoVertical: 'Fondo_Navidad_vertical.jpg',
+    colorFondo: '#0b1512', fuente: 'Lora', color: '#ffffff', tamano: 96, mayusculas: false, sombra: true,
+    posicion: 'centro', colorRef: '#f0d6a0' },
+  { id: 'alabanza', nombre: 'Alabanza (letras grandes)', fondo: '', fondoVertical: '', colorFondo: '#000000', fuente: 'Anton',
+    color: '#ffffff', tamano: 120, mayusculas: true, sombra: true, posicion: 'centro', colorRef: '#bbbbbb' },
+];
+
+const CANCION_EJEMPLO = {
+  id: 'ejemplo', titulo: 'Canción de ejemplo (bórrame)', autor: '',
+  letra: '[Verso 1]\nEsta es una canción de ejemplo\npara que veas cómo funciona\n\nCada línea en blanco\ncrea una diapositiva nueva\n\n[Coro]\nEscribe [Coro] o [Verso 2]\npara ponerle nombre a cada parte\n\nAsí el equipo sabe\ndónde va la canción',
+};
+
+// Salidas: cada una es una dirección que se abre en el proyector o se agrega a OBS como «Fuente de navegador»
+const CAPAS = ['fondo', 'medio', 'texto', 'reloj', 'logo'];
+const todas = () => Object.fromEntries(CAPAS.map(c => [c, true]));
+const SALIDAS_INICIALES = [
+  { id: 'proyector', nombre: 'Proyector del templo', formato: 'horizontal', camara: false, activa: true, obs: false, capas: todas() },
+  { id: 'horizontal', nombre: 'OBS · Facebook (pantalla completa)', formato: 'horizontal', camara: false, activa: true, obs: true, capas: todas() },
+  { id: 'vertical', nombre: 'OBS · TikTok e Instagram', formato: 'vertical', camara: false, activa: true, obs: true, capas: todas() },
+  { id: 'camara', nombre: 'OBS · Letra sobre la cámara', formato: 'horizontal', camara: true, activa: true, obs: true, capas: { ...todas(), fondo: false } },
+  { id: 'camara-vertical', nombre: 'OBS · Letra sobre la cámara (vertical)', formato: 'vertical', camara: true, activa: true, obs: true, capas: { ...todas(), fondo: false } },
+];
+let canciones = [];
+let temasUsuario = [];   // temas creados o importados por el usuario
+const todosTemas = () => [...TEMAS_INCLUIDOS, ...temasUsuario];
+const buscarTema = id => todosTemas().find(t => t.id === id);
+let servicio = { titulo: 'Servicio', items: [] };
+let ajustes = {};
+let biblias = []; // [{abrev, nombre, archivo}]
+let youtube = []; // [{id, titulo}]
+let disenos = []; // diapositivas diseñadas por capas
+const cacheBiblia = new Map();
+
+function cargarTodo() {
+  canciones = leerJSON('canciones.json', [CANCION_EJEMPLO]);
+  // Instalaciones nuevas: solo los temas incluidos. Las anteriores conservan sus temas como «Mis temas».
+  temasUsuario = leerJSON('temas.json', []).filter(t => !TEMAS_INCLUIDOS.some(i => i.id === t.id));
+  servicio = leerJSON('servicio.json', { titulo: 'Servicio', items: [] });
+  youtube = leerJSON('youtube.json', []);
+  disenos = leerJSON('disenos.json', []);
+  ajustes = leerJSON('ajustes.json', { tema: 'estrella-belen', logo: false });
+  if (!buscarTema(ajustes.tema)) ajustes.tema = 'estrella-belen';
+  ajustes.perfiles ||= [];
+  ajustes.ia ||= { motor: 'gratis', clave: '', modeloTexto: 'gemini-flash-latest', modeloImagen: 'gemini-3.1-flash-image' };
+  if (!ajustes.pin) { ajustes.pin = String(crypto.randomInt(1000, 10000)); guardarJSON('ajustes.json', ajustes); }
+  ajustes.salidas ||= SALIDAS_INICIALES;
+  ajustes.logoCfg ||= { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
+  biblias = leerJSON('biblias.json', []);
+}
+
+// ---------------------------------------------------------------- Estado en vivo
+// Capas, como en ProPresenter: fondo, anuncio (medio a pantalla completa), texto, cuenta regresiva, logo, negro.
+let vivo = {
+  fondo: null,        // {src, tipo:'imagen'|'video'} o null = usa el fondo del tema
+  usarFondoTema: true,
+  anuncio: null,      // {src, tipo}
+  texto: null,        // {texto, texto2, ref, ref2, etiqueta}
+  siguiente: null,    // texto de la siguiente diapositiva (para el predicador)
+  cuenta: null,       // {hasta: ms, titulo}
+  logo: false,
+  negro: false,
+  tema: null,
+  version: 0,
+};
+
+const clientesSSE = new Set();
+let panelesAbiertos = 0;
+let estadoPanel = {};
+function difundirPanel() {
+  const msg = `event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`;
+  for (const res of clientesSSE) res.write(msg);
+}
+const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+function difundir() {
+  vivo.version++;
+  vivo.tema = buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0];
+  vivo.temaBiblia = ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null;
+  vivo.logo = !!ajustes.logo;
+  vivo.logoCfg = ajustes.logoCfg;
+  vivo.salidas = ajustes.salidas;
+  vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
+  const msg = `data: ${JSON.stringify(vivo)}\n\n`;
+  for (const res of clientesSSE) res.write(msg);
+}
+
+// ---------------------------------------------------------------- Biblia
+const LIBROS = ['Génesis', 'Éxodo', 'Levítico', 'Números', 'Deuteronomio', 'Josué', 'Jueces', 'Rut', '1 Samuel',
+  '2 Samuel', '1 Reyes', '2 Reyes', '1 Crónicas', '2 Crónicas', 'Esdras', 'Nehemías', 'Ester', 'Job', 'Salmos',
+  'Proverbios', 'Eclesiastés', 'Cantares', 'Isaías', 'Jeremías', 'Lamentaciones', 'Ezequiel', 'Daniel', 'Oseas',
+  'Joel', 'Amós', 'Abdías', 'Jonás', 'Miqueas', 'Nahúm', 'Habacuc', 'Sofonías', 'Hageo', 'Zacarías', 'Malaquías',
+  'Mateo', 'Marcos', 'Lucas', 'Juan', 'Hechos', 'Romanos', '1 Corintios', '2 Corintios', 'Gálatas', 'Efesios',
+  'Filipenses', 'Colosenses', '1 Tesalonicenses', '2 Tesalonicenses', '1 Timoteo', '2 Timoteo', 'Tito', 'Filemón',
+  'Hebreos', 'Santiago', '1 Pedro', '2 Pedro', '1 Juan', '2 Juan', '3 Juan', 'Judas', 'Apocalipsis'];
+const OSIS = ['Gen', 'Exod', 'Lev', 'Num', 'Deut', 'Josh', 'Judg', 'Ruth', '1Sam', '2Sam', '1Kgs', '2Kgs', '1Chr', '2Chr',
+  'Ezra', 'Neh', 'Esth', 'Job', 'Ps', 'Prov', 'Eccl', 'Song', 'Isa', 'Jer', 'Lam', 'Ezek', 'Dan', 'Hos', 'Joel', 'Amos',
+  'Obad', 'Jonah', 'Mic', 'Nah', 'Hab', 'Zeph', 'Hag', 'Zech', 'Mal', 'Matt', 'Mark', 'Luke', 'John', 'Acts', 'Rom',
+  '1Cor', '2Cor', 'Gal', 'Eph', 'Phil', 'Col', '1Thess', '2Thess', '1Tim', '2Tim', 'Titus', 'Phlm', 'Heb', 'Jas', '1Pet',
+  '2Pet', '1John', '2John', '3John', 'Jude', 'Rev'];
+// Abreviaturas comunes en español que no salen solo por el inicio del nombre
+const ALIAS = { gn: 1, ex: 2, lv: 3, nm: 4, dt: 5, jos: 6, jue: 7, jc: 7, rt: 8, sal: 19, sl: 19, pr: 20, prov: 20,
+  ec: 21, ct: 22, cnt: 22, is: 23, jr: 24, lm: 25, ez: 26, dn: 27, os: 28, jl: 29, am: 30, abd: 31, jon: 32, mi: 33,
+  nah: 34, hab: 35, sof: 36, hag: 37, zac: 38, mal: 39, mt: 40, mr: 41, mc: 41, lc: 42, jn: 43, hch: 44, ro: 45,
+  ga: 48, ef: 49, flp: 50, fil: 50, col: 51, tit: 56, flm: 57, heb: 58, stg: 59, sant: 59, jud: 65, ap: 66, apoc: 66 };
+
+const normal = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const LIBROS_N = LIBROS.map(normal);
+
+function buscarLibro(txt) {
+  const n = normal(txt);
+  if (!n) return 0;
+  if (ALIAS[n]) return ALIAS[n];
+  // "1jn", "2co", "1 sam"
+  const m = n.match(/^([123])(.*)$/);
+  if (m) {
+    const resto = m[2];
+    if (ALIAS[resto]) {
+      const base = LIBROS[ALIAS[resto] - 1].replace(/^\d /, '');
+      const i = LIBROS.findIndex(l => l === `${m[1]} ${base}`);
+      if (i >= 0) return i + 1;
+    }
+  }
+  const i = LIBROS_N.findIndex(l => l.startsWith(n));
+  return i >= 0 ? i + 1 : 0;
+}
+
+// "Juan 3:16-18", "jn 3 16", "1 co 13", "sal 23:1,4"
+function interpretarCita(cita) {
+  const t = String(cita).trim().replace(/\s+/g, ' ');
+  const m = t.match(/^([123]?\s?[^\d:]+?)\s*(\d+)(?:\s*[:.\s]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/);
+  if (!m) return null;
+  const libro = buscarLibro(m[1]);
+  if (!libro) return null;
+  const cap = Number(m[2]);
+  const v1 = m[3] ? Number(m[3]) : null;
+  const v2 = m[4] ? Number(m[4]) : v1;
+  return { libro, cap, v1, v2 };
+}
+
+function cargarBiblia(abrev) {
+  if (cacheBiblia.has(abrev)) return cacheBiblia.get(abrev);
+  const info = biblias.find(b => b.abrev === abrev);
+  if (!info) return null;
+  const datos = JSON.parse(fs.readFileSync(path.join(BIBLIAS, info.archivo), 'utf8'));
+  cacheBiblia.set(abrev, datos);
+  return datos;
+}
+
+function textoCita(abrev, cita) {
+  const c = interpretarCita(cita);
+  if (!c) return { error: 'No entendí la cita. Prueba así: Juan 3:16 o jn 3 16' };
+  const b = cargarBiblia(abrev);
+  if (!b) return { error: 'Primero importa una Biblia (botón «Importar Biblia»).' };
+  const libro = b.libros[c.libro];
+  if (!libro) return { error: `Esta versión no tiene ${LIBROS[c.libro - 1]}.` };
+  const capitulo = libro[c.cap];
+  if (!capitulo) return { error: `${LIBROS[c.libro - 1]} no tiene capítulo ${c.cap}.` };
+  const numeros = Object.keys(capitulo).map(Number).sort((a, b) => a - b);
+  const desde = c.v1 || numeros[0];
+  const hasta = c.v2 || (c.v1 ? c.v1 : numeros[numeros.length - 1]);
+  const versos = numeros.filter(n => n >= desde && n <= hasta).map(n => ({ n, texto: capitulo[n] }));
+  if (!versos.length) return { error: `No encontré ese versículo en ${LIBROS[c.libro - 1]} ${c.cap}.` };
+  return { libro: LIBROS[c.libro - 1], libroNum: c.libro, cap: c.cap, desde, hasta, version: abrev, versos };
+}
+
+// --- Importadores de Biblias: Zefania XML, Beblia XML, OSIS XML, JSON (FreeShow y genéricos), ZIP con cualquiera de ellos
+const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function limpiar(s) {
+  return String(s)
+    .replace(/<(note|rf|gr|STYLE)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (_, e) => e[0] === '#'
+      ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))
+      : (ENTIDADES[e.toLowerCase()] ?? `&${e};`))
+    .replace(/\s+/g, ' ').trim();
+}
+const atributo = (tag, nombre) => { const m = tag.match(new RegExp(`\\b${nombre}\\s*=\\s*["']([^"']*)["']`, 'i')); return m ? m[1] : null; };
+
+function importarXML(xml) {
+  const libros = {};
+  let nombre = (xml.match(/<\w+\b[^>]*?\b(?:biblename|translation)\s*=\s*["']([^"']+)["']/i) || [])[1]
+    || (xml.match(/<title>([^<]+)<\/title>/i) || [])[1] || '';
+  const poner = (l, c, v, t) => {
+    if (!l || !c || !v) return;
+    const txt = limpiar(t); if (!txt) return;
+    ((libros[l] ||= {})[c] ||= {})[v] = txt;
+  };
+  if (/<BIBLEBOOK/i.test(xml)) { // Zefania
+    for (const mb of xml.matchAll(/<BIBLEBOOK\b([^>]*)>([\s\S]*?)<\/BIBLEBOOK>/gi)) {
+      const l = Number(atributo(mb[1], 'bnumber'));
+      for (const mc of mb[2].matchAll(/<CHAPTER\b([^>]*)>([\s\S]*?)<\/CHAPTER>/gi)) {
+        const c = Number(atributo(mc[1], 'cnumber'));
+        for (const mv of mc[2].matchAll(/<VERS\b([^>]*)>([\s\S]*?)<\/VERS>/gi)) poner(l, c, Number(atributo(mv[1], 'vnumber')), mv[2]);
+      }
+    }
+  } else if (/osisID\s*=\s*["'][^"']+\.\d+\.\d+/i.test(xml)) { // OSIS
+    for (const mv of xml.matchAll(/<verse\b[^>]*osisID\s*=\s*["']([^"'.]+)\.(\d+)\.(\d+)["'][^>]*?(?:\/>([\s\S]*?)<verse\b[^>]*eID[^>]*\/>|>([\s\S]*?)<\/verse>)/gi)) {
+      const l = OSIS.findIndex(o => o.toLowerCase() === mv[1].toLowerCase()) + 1;
+      poner(l, Number(mv[2]), Number(mv[3]), mv[4] ?? mv[5] ?? '');
+    }
+  } else { // Beblia y similares: <book number|bnumber><chapter number><verse number>
+    let orden = 0;
+    for (const mb of xml.matchAll(/<book\b([^>]*)>([\s\S]*?)<\/book>/gi)) {
+      orden++;
+      const l = Number(atributo(mb[1], 'number') || atributo(mb[1], 'bnumber') || atributo(mb[1], 'id')) || orden;
+      for (const mc of mb[2].matchAll(/<chapter\b([^>]*)>([\s\S]*?)<\/chapter>/gi)) {
+        const c = Number(atributo(mc[1], 'number') || atributo(mc[1], 'cnumber'));
+        for (const mv of mc[2].matchAll(/<verse\b([^>]*)>([\s\S]*?)<\/verse>/gi)) poner(l, c, Number(atributo(mv[1], 'number') || atributo(mv[1], 'vnumber')), mv[2]);
+      }
+    }
+  }
+  return { nombre, libros };
+}
+
+function importarJSON(txt) {
+  let d = JSON.parse(txt.replace(/^﻿/, ''));
+  if (Array.isArray(d) && d.length === 2 && typeof d[0] === 'string') d = d[1]; // formato .fsb de FreeShow
+  const libros = {};
+  const nombre = d.name || d.nombre || d.metadata?.title || '';
+  const lista = d.books || d.libros || (Array.isArray(d) ? d : []);
+  lista.forEach((b, i) => {
+    const l = Number(b.number ?? b.numero ?? b.id) || (i + 1);
+    for (const [j, c] of (b.chapters || b.capitulos || []).entries()) {
+      const cn = Number(c.number ?? c.numero ?? c.chapter) || (j + 1);
+      for (const [k, v] of (c.verses || c.versos || c.versiculos || []).entries()) {
+        const vn = Number(v.number ?? v.numero ?? v.verse) || (k + 1);
+        const t = limpiar(typeof v === 'string' ? v : (v.text ?? v.texto ?? ''));
+        if (t) ((libros[l] ||= {})[cn] ||= {})[vn] = t;
+      }
+    }
+  });
+  return { nombre, libros };
+}
+
+function leerZIP(buf) {
+  const archivos = [];
+  let fin = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error('El ZIP parece dañado.');
+  const total = buf.readUInt16LE(fin + 10);
+  let p = buf.readUInt32LE(fin + 16);
+  for (let n = 0; n < total; n++) {
+    const metodo = buf.readUInt16LE(p + 10);
+    const comp = buf.readUInt32LE(p + 20);
+    const largoNombre = buf.readUInt16LE(p + 28), extra = buf.readUInt16LE(p + 30), coment = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const modo = buf.readUInt32LE(p + 38) >>> 16; // permisos de Unix (para que la app de Mac siga siendo ejecutable)
+    const nombre = buf.slice(p + 46, p + 46 + largoNombre).toString('utf8');
+    const ini = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const datos = buf.slice(ini, ini + comp);
+    if (!nombre.endsWith('/') && !nombre.startsWith('__MACOSX')) {
+      if (metodo === 0) archivos.push({ nombre, datos, modo });
+      else if (metodo === 8) archivos.push({ nombre, datos: zlib.inflateRawSync(datos), modo });
+    }
+    p += 46 + largoNombre + extra + coment;
+  }
+  return archivos;
+}
+
+function importarArchivoBiblia(nombreArchivo, buf) {
+  const ext = path.extname(nombreArchivo).toLowerCase();
+  if (ext === '.zip') {
+    const res = [];
+    for (const f of leerZIP(buf)) {
+      const e = path.extname(f.nombre).toLowerCase();
+      if (['.xml', '.json', '.fsb', '.zip'].includes(e)) res.push(...importarArchivoBiblia(path.basename(f.nombre), f.datos));
+    }
+    if (!res.length) throw new Error('El ZIP no trae Biblias en un formato que la app conozca (XML o JSON).');
+    return res;
+  }
+  let txt = buf.toString('utf8');
+  let datos;
+  if (ext === '.json' || ext === '.fsb' || /^\s*[\[{]/.test(txt)) datos = importarJSON(txt);
+  else datos = importarXML(txt);
+  const nLibros = Object.keys(datos.libros).length;
+  if (!nLibros) throw new Error(`No encontré versículos en «${nombreArchivo}». Ese formato todavía no está soportado.`);
+  const base = path.basename(nombreArchivo, ext);
+  const abrev = (base.match(/rv\s*-?\s*1960|rvr\s*1960|rv60|tla|nvi|ntv|dhh|lbla|rv1909|rva/i)?.[0] || base).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'BIBLIA';
+  let final = abrev, n = 2;
+  while (biblias.some(b => b.abrev === final)) final = abrev + n++;
+  const archivo = `${final}.json`;
+  fs.writeFileSync(path.join(BIBLIAS, archivo), JSON.stringify({ nombre: datos.nombre || base, libros: datos.libros }));
+  const info = { abrev: final, nombre: datos.nombre || base, archivo, libros: nLibros };
+  biblias.push(info);
+  guardarJSON('biblias.json', biblias);
+  return [info];
+}
+
+// ---------------------------------------------------------------- HTTP
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
+  '.m4v': 'video/mp4', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
+const esVideo = n => /\.(mp4|webm|mov|m4v)$/i.test(n);
+const esImagen = n => /\.(png|jpe?g|gif|webp|svg)$/i.test(n);
+
+function enviarArchivo(req, res, archivo) {
+  fs.stat(archivo, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
+    const tipo = TIPOS[path.extname(archivo).toLowerCase()] || 'application/octet-stream';
+    const rango = req.headers.range;
+    if (rango && esVideo(archivo)) { // los videos necesitan rangos para poder adelantar y repetir
+      const [a, b] = rango.replace('bytes=', '').split('-');
+      const ini = Number(a), fin = b ? Number(b) : st.size - 1;
+      res.writeHead(206, { 'Content-Type': tipo, 'Content-Range': `bytes ${ini}-${fin}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': fin - ini + 1 });
+      return fs.createReadStream(archivo, { start: ini, end: fin }).pipe(res);
+    }
+    res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
+    fs.createReadStream(archivo).pipe(res);
+  });
+}
+
+const json = (res, obj, codigo = 200) => { res.writeHead(codigo, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+function leerCuerpo(req, limite = 200 * 1024 * 1024) {
+  return new Promise((ok, mal) => {
+    const partes = []; let total = 0;
+    req.on('data', c => { total += c.length; if (total > limite) { mal(new Error('Archivo demasiado grande')); req.destroy(); } else partes.push(c); });
+    req.on('end', () => ok(Buffer.concat(partes)));
+    req.on('error', mal);
+  });
+}
+const cuerpoJSON = async req => JSON.parse((await leerCuerpo(req, 20 * 1024 * 1024)).toString('utf8') || '{}');
+const nombreSeguro = n => path.basename(decodeURIComponent(n)).replace(/[^\p{L}\p{N} ._()-]/gu, '_');
+
+function listaMedios() {
+  const archivos = fs.readdirSync(MEDIOS).filter(n => esImagen(n) || esVideo(n)).sort((a, b) => a.localeCompare(b, 'es'))
+    .map(n => ({ nombre: n, tipo: esVideo(n) ? 'video' : 'imagen', src: `/medios/${encodeURIComponent(n)}` }));
+  const yt = youtube.map(v => ({ nombre: 'yt:' + v.id, titulo: v.titulo, tipo: 'youtube', src: v.id, miniatura: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` }));
+  return [...archivos, ...yt];
+}
+
+// Videos de YouTube guardados por link
+function idYouTube(texto) {
+  const t = String(texto || '').trim();
+  const m = t.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([\w-]{11})/i) || t.match(/^([\w-]{11})$/);
+  return m ? m[1] : null;
+}
+async function tituloYouTube(id) {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`, { signal: ctl.signal });
+    clearTimeout(t);
+    if (r.ok) return (await r.json()).title || null;
+  } catch {}
+  return null;
+}
+// Fuentes que sube el usuario (.ttf, .otf, .woff, .woff2)
+const esFuente = n => /\.(ttf|otf|woff2?)$/i.test(n);
+function listaFuentes() {
+  return fs.readdirSync(FUENTES).filter(esFuente).sort().map(a => ({ archivo: a, nombre: a.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\s+(Regular|Normal)$/i, '').trim() }));
+}
+function cssFuentes() {
+  const fmt = { ttf: 'truetype', otf: 'opentype', woff: 'woff', woff2: 'woff2' };
+  return listaFuentes().map(f => `@font-face { font-family: '${f.nombre.replace(/'/g, '')}'; src: url('/fuentes-propias/${encodeURIComponent(f.archivo)}') format('${fmt[f.archivo.split('.').pop().toLowerCase()]}'); }`).join('\n') + '\n';
+}
+
+function listaLogos() {
+  return fs.readdirSync(LOGOS).filter(esImagen).sort((a, b) => a.localeCompare(b, 'es'))
+    .map(n => ({ nombre: n, src: `/logos/${encodeURIComponent(n)}` }));
+}
+
+// Guarda un archivo nuevo en Multimedia sin pisar otro con el mismo nombre. Devuelve el nombre final.
+function guardarMedioDesde(nombre, escribir) {
+  const limpio = nombreSeguro(nombre);
+  let final = limpio, n = 2;
+  while (fs.existsSync(path.join(MEDIOS, final))) final = limpio.replace(/(\.[^.]+)$/, ` (${n++})$1`);
+  escribir(path.join(MEDIOS, final));
+  return final;
+}
+
+// ---------------------------------------------------------------- Google Drive
+// 1) Carpeta de «Google Drive para escritorio» en esta computadora (se detecta sola)
+function raicesDrive() {
+  const casa = os.homedir(), res = [];
+  const agregar = (ruta, nombre) => { try { if (ruta && fs.existsSync(ruta) && fs.statSync(ruta).isDirectory() && !res.some(r => r.ruta === ruta)) res.push({ ruta, nombre }); } catch {} };
+  if (ajustes.carpetaDrive) agregar(ajustes.carpetaDrive, 'Carpeta elegida');
+  try { // Mac: ~/Library/CloudStorage/GoogleDrive-correo/Mi unidad
+    const cs = path.join(casa, 'Library', 'CloudStorage');
+    for (const d of fs.existsSync(cs) ? fs.readdirSync(cs) : []) if (/^GoogleDrive/i.test(d)) {
+      const base = path.join(cs, d);
+      for (const u of ['Mi unidad', 'My Drive']) agregar(path.join(base, u), `Google Drive (${d.replace(/^GoogleDrive-?/i, '') || 'Mac'})`);
+      agregar(base, 'Google Drive');
+    }
+  } catch {}
+  if (process.platform === 'win32') { // Windows: unidad G: (u otra letra) con «Mi unidad»
+    for (const l of 'GHIJKLMNOPDEF') for (const u of ['Mi unidad', 'My Drive']) agregar(`${l}:\\${u}`, `Google Drive (${l}:)`);
+  }
+  for (const u of ['Google Drive', 'GoogleDrive', 'Mi unidad', 'My Drive']) agregar(path.join(casa, u), 'Google Drive');
+  return res;
+}
+function rutaPermitida(ruta) {
+  if (!ruta) return null;
+  const r = path.resolve(String(ruta));
+  return raicesDrive().some(x => r === x.ruta || r.startsWith(x.ruta.endsWith(path.sep) ? x.ruta : x.ruta + path.sep)) ? r : null;
+}
+// 2) Link compartido («Cualquier persona con el enlace»): archivo o carpeta
+async function traer(url, ms = 60000, servicio = 'Google Drive') {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { return await fetch(url, { redirect: 'follow', signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0 J.C. Lyrics' } }); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? `${servicio} tardó demasiado en responder.` : `No hay conexión a internet o ${servicio} no respondió.`); }
+  finally { clearTimeout(t); }
+}
+const EXT_TIPO = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov' };
+async function bajarArchivoDrive(id, nombreSugerido) {
+  const intentos = [`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, `https://drive.google.com/uc?export=download&id=${id}`];
+  for (let u of intentos) {
+    let r = await traer(u, 10 * 60000);
+    let tipo = (r.headers.get('content-type') || '').split(';')[0];
+    if (r.ok && tipo === 'text/html') { // página de aviso (archivo grande): buscar el botón «Descargar de todos modos»
+      const html = await r.text();
+      const uuid = (html.match(/name="uuid"\s+value="([^"]+)"/) || [])[1];
+      if (!uuid) continue;
+      r = await traer(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t&uuid=${uuid}`, 10 * 60000);
+      tipo = (r.headers.get('content-type') || '').split(';')[0];
+    }
+    if (!r.ok || tipo === 'text/html') continue;
+    const cd = r.headers.get('content-disposition') || '';
+    let nombre = decodeURIComponent((cd.match(/filename\*=UTF-8''([^;]+)/i) || [])[1] || '') || (cd.match(/filename="([^"]+)"/i) || [])[1] || nombreSugerido || `Drive ${id.slice(0, 6)}`;
+    if (!esImagen(nombre) && !esVideo(nombre)) nombre += EXT_TIPO[tipo] || '';
+    if (!esImagen(nombre) && !esVideo(nombre)) throw new Error(`«${nombre}» no es una imagen ni un video.`);
+    const buf = Buffer.from(await r.arrayBuffer());
+    return guardarMedioDesde(nombre, dest => fs.writeFileSync(dest, buf));
+  }
+  throw new Error('No pude descargarlo. En Drive, pulsa «Compartir» y cambia el acceso a «Cualquier persona con el enlace».');
+}
+async function importarDeDrive(enlace) {
+  const carpeta = (enlace.match(/\/folders\/([\w-]{15,})/) || [])[1];
+  if (carpeta) {
+    const r = await traer(`https://drive.google.com/embeddedfolderview?id=${carpeta}`);
+    if (!r.ok) throw new Error('No pude abrir esa carpeta. Compártela como «Cualquier persona con el enlace».');
+    const html = await r.text();
+    const items = [];
+    for (const mm of html.matchAll(/<div class="flip-entry" id="entry-([\w-]+)"[\s\S]*?<div class="flip-entry-title">([^<]*)<\/div>/g)) items.push({ id: mm[1], nombre: mm[2].replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"') });
+    const medios = items.filter(x => esImagen(x.nombre) || esVideo(x.nombre)).slice(0, 60);
+    if (!medios.length) throw new Error(items.length ? 'Esa carpeta no tiene imágenes ni videos (las subcarpetas no se abren).' : 'La carpeta está vacía o no es pública.');
+    const nombres = [];
+    for (const x of medios) { try { nombres.push(await bajarArchivoDrive(x.id, x.nombre)); } catch {} }
+    if (!nombres.length) throw new Error('No pude descargar los archivos de esa carpeta.');
+    return nombres;
+  }
+  if (/docs\.google\.com\/(presentation|document|spreadsheets)/.test(enlace)) throw new Error('Ese link es de Google Slides, Docs o Sheets. Descárgalo como imágenes (o súbelo a Drive como JPG/PNG) y pega ese link.');
+  const id = (enlace.match(/\/d\/([\w-]{15,})/) || enlace.match(/[?&]id=([\w-]{15,})/) || [])[1];
+  if (!id) throw new Error('No reconozco ese link de Google Drive. En Drive: clic derecho → Compartir → Copiar enlace.');
+  return [await bajarArchivoDrive(id)];
+}
+
+// ---------------------------------------------------------------- Inteligencia artificial
+// Gratis y sin cuenta: Pollinations. Con clave propia de Google AI Studio: Gemini.
+const ESTILO_FONDO = 'church worship background, cinematic, soft light, high quality, no text, no letters, no words, no watermark, 16:9';
+async function geminiPedir(modelo, cuerpo) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': ajustes.ia.clave }, body: JSON.stringify(cuerpo) }).catch(() => { throw new Error('No hay conexión a internet.'); });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 400 && /API key/i.test(JSON.stringify(d)) ? 'La clave de Gemini no es válida. Revísala en «Ajustes de IA».'
+    : r.status === 404 ? `Gemini no tiene el modelo «${modelo}». Cámbialo en «Ajustes de IA».`
+    : r.status === 429 ? 'Gemini dice que llegaste al límite gratis por ahora. Prueba en un rato o usa el motor gratis.'
+    : 'Gemini respondió con un error: ' + ((d.error && d.error.message) || r.status));
+  return d;
+}
+async function imagenIA(prompt, vertical) {
+  if (!prompt.trim()) throw new Error('Describe el fondo o anuncio que quieres.');
+  const texto = `${prompt.trim()}. ${ESTILO_FONDO}`;
+  const corto = 'IA - ' + prompt.trim().replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 40).trim();
+  if (ajustes.ia.motor === 'gemini' && ajustes.ia.clave) {
+    const d = await geminiPedir(ajustes.ia.modeloImagen || 'gemini-3.1-flash-image', { contents: [{ parts: [{ text: texto }] }],
+      generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: vertical ? '9:16' : '16:9' } } });
+    const parte = ((d.candidates || [])[0]?.content?.parts || []).find(x => x.inlineData && !x.thought);
+    if (!parte) throw new Error('Gemini no devolvió ninguna imagen. Prueba con otra descripción.');
+    const ext = /png/.test(parte.inlineData.mimeType) ? '.png' : '.jpg';
+    return guardarMedioDesde(corto + ext, dest => fs.writeFileSync(dest, Buffer.from(parte.inlineData.data, 'base64')));
+  }
+  const [w, h] = vertical ? [576, 1024] : [1024, 576];
+  const r = await traer(`https://image.pollinations.ai/prompt/${encodeURIComponent(texto)}?width=${w}&height=${h}&seed=${crypto.randomInt(1, 999999)}&safe=true`, 120000, 'el servicio de imágenes');
+  if (r.status === 402 || r.status === 429) throw new Error('El servicio gratis pide esperar un minuto entre imagen e imagen. Intenta de nuevo en un momento.');
+  if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw new Error('El servicio gratis de imágenes no respondió. Intenta otra vez en un rato.');
+  const buf = Buffer.from(await r.arrayBuffer());
+  return guardarMedioDesde(corto + '.jpg', dest => fs.writeFileSync(dest, buf));
+}
+async function textoIA(pedido) {
+  if (!pedido.trim()) throw new Error('Cuéntame de qué es el anuncio.');
+  const sistema = 'Eres el encargado de anuncios de una iglesia cristiana evangélica en Guatemala. Escribe en español, con tono cálido y breve. ' +
+    'Responde SOLO un JSON con: "titulo" (máximo 5 palabras), "subtitulo" (máximo 9 palabras), "fecha" (si la mencionan), "hora" (si la mencionan), "lugar" (si lo mencionan), "detalle" (una frase corta de invitación).';
+  let txt;
+  if (ajustes.ia.motor === 'gemini' && ajustes.ia.clave) {
+    const d = await geminiPedir(ajustes.ia.modeloTexto || 'gemini-flash-latest', { systemInstruction: { parts: [{ text: sistema }] }, contents: [{ parts: [{ text: pedido }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: .8 } });
+    txt = ((d.candidates || [])[0]?.content?.parts || []).map(x => x.text || '').join('');
+  } else {
+    const r = await traer(`https://text.pollinations.ai/${encodeURIComponent(pedido)}?json=true&system=${encodeURIComponent(sistema)}&seed=${crypto.randomInt(1, 99999)}`, 60000, 'el servicio de textos');
+    if (r.status === 402 || r.status === 429) throw new Error('El servicio gratis pide esperar unos segundos. Intenta de nuevo en un momento.');
+    if (!r.ok) throw new Error('El servicio gratis de textos no respondió. Intenta otra vez en un rato.');
+    txt = await r.text();
+  }
+  const m = String(txt).match(/\{[\s\S]*\}/);
+  let o; try { o = JSON.parse(m ? m[0] : txt); } catch { throw new Error('La IA respondió algo que no entendí. Intenta otra vez.'); }
+  const limpio = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  return { titulo: limpio(o.titulo), subtitulo: limpio(o.subtitulo), fecha: limpio(o.fecha), hora: limpio(o.hora), lugar: limpio(o.lugar), detalle: limpio(o.detalle) };
+}
+
+
+// ---------------------------------------------------------------- Actualizaciones (desde GitHub, sin reinstalar)
+const compararVersion = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+const repoAct = () => (ajustes.actualizaciones && ajustes.actualizaciones.repo) || REPO_ACTUALIZACIONES;
+const ramaAct = () => (ajustes.actualizaciones && ajustes.actualizaciones.rama) || 'main';
+async function revisarActualizacion() {
+  const base = process.env.JC_ACT_RAW || `https://raw.githubusercontent.com/${repoAct()}/${ramaAct()}/`;
+  const r = await traer(base + 'package.json?t=' + Date.now(), 15000, 'GitHub');
+  if (r.status === 404) throw new Error('Todavía no hay versiones publicadas para actualizar.');
+  if (!r.ok) throw new Error('No pude revisar si hay versión nueva. Intenta más tarde.');
+  const remota = (await r.json()).version;
+  let novedades = '';
+  try { const c = await traer(base + 'CAMBIOS.md?t=' + Date.now(), 15000, 'GitHub'); if (c.ok) novedades = await c.text(); } catch {}
+  // solo lo nuevo desde mi versión
+  const partes = novedades.split(/^## /m).slice(1).filter(p => compararVersion((p.match(/^\s*v?(\d+\.\d+\.\d+)/) || [])[1] || '0', VERSION) > 0).map(p => '## ' + p.trim());
+  return { actual: VERSION, nueva: remota, hay: compararVersion(remota, VERSION) > 0, novedades: partes.join('\n\n').slice(0, 6000) };
+}
+async function instalarActualizacion() {
+  const info = await revisarActualizacion();
+  if (!info.hay) return info;
+  const r = await traer(process.env.JC_ACT_ZIP || `https://codeload.github.com/${repoAct()}/zip/refs/heads/${ramaAct()}`, 10 * 60000, 'GitHub');
+  if (!r.ok) throw new Error('No pude descargar la versión nueva.');
+  const archivos = leerZIP(Buffer.from(await r.arrayBuffer()));
+  // el ZIP de GitHub trae todo dentro de una carpeta «repo-rama/»
+  const prefijo = (archivos[0] && archivos[0].nombre.split('/')[0] + '/') || '';
+  if (!archivos.some(a => a.nombre === prefijo + 'server.js')) throw new Error('La descarga no parece ser J.C. Lyrics. No cambié nada.');
+  // respaldo de la versión actual (por si algo sale mal)
+  const respaldo = path.join(DATOS, 'respaldo-' + VERSION);
+  fs.rmSync(respaldo, { recursive: true, force: true });
+  for (const n of ['server.js', 'package.json', 'public']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
+  for (const a of archivos) {
+    const rel = a.nombre.slice(prefijo.length);
+    if (!rel || rel.startsWith('datos/') || rel.split('/').includes('..')) continue; // tus canciones, Biblias, temas y medios nunca se tocan
+    const destino = path.join(RAIZ, rel);
+    if (!destino.startsWith(RAIZ)) continue;
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    fs.writeFileSync(destino, a.datos);
+    if (a.modo & 0o111) { try { fs.chmodSync(destino, 0o755); } catch {} }
+  }
+  return { ...info, instalada: true };
+}
+// Vuelve a abrir el servidor con la versión nueva (el panel se recarga solo)
+function reiniciar() {
+  const args = process.argv.slice(1).filter(a => a !== '--app' && a !== '--no-abrir').concat('--no-abrir');
+  servidor.close();
+  for (const c of clientesSSE) { try { c.end(); } catch {} }
+  if (servidor.closeAllConnections) servidor.closeAllConnections();
+  setTimeout(() => {
+    const { spawn } = require('child_process');
+    spawn(process.execPath, args, { cwd: RAIZ, detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, JC_REINICIO: '1' } }).unref();
+    process.exit(0);
+  }, 400);
+}
+
+function ipsLocales() {
+  return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+}
+
+async function api(req, res, url) {
+  const p = url.pathname, m = req.method;
+
+  // Desde otro aparato (celular), todo lo que cambia algo pide el PIN. En esta computadora no hace falta.
+  if (m !== 'GET' && !esLocal(req) && String(req.headers['x-pin'] || '') !== ajustes.pin) {
+    return json(res, { error: 'PIN incorrecto', pin: true }, 401);
+  }
+  if (p === '/api/pin' && m === 'POST') return json(res, { ok: true }); // solo sirve para comprobar el PIN
+
+  if (p === '/api/eventos') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado' })}\n\n`);
+    const esPanel = url.searchParams.get('rol') === 'panel';
+    clientesSSE.add(res);
+    if (esPanel) panelesAbiertos++;
+    res.write(`event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`);
+    if (esPanel) difundirPanel();
+    const latido = setInterval(() => res.write(': latido\n\n'), 20000);
+    req.on('close', () => {
+      clearInterval(latido); clientesSSE.delete(res);
+      if (esPanel) { panelesAbiertos--; difundirPanel(); }
+    });
+    return;
+  }
+  if (p === '/api/inicio' && m === 'GET') {
+    const local = esLocal(req);
+    return json(res, { canciones, temas: todosTemas(), servicio, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
+      drive: local ? { raices: raicesDrive() } : null, alias: ALIAS, version: VERSION,
+      biblias, medios: listaMedios(), logos: listaLogos(), fuentesPropias: listaFuentes(), disenos, libros: LIBROS, ips: ipsLocales(), puerto: PUERTO, nombreApp: NOMBRE_APP });
+  }
+  // El panel publica lo que tiene abierto para que el celular lo vea
+  if (p === '/api/panel-estado' && m === 'POST') {
+    estadoPanel = await cuerpoJSON(req);
+    difundirPanel();
+    return json(res, { ok: true });
+  }
+  if (p === '/api/vivo' && m === 'POST') {
+    const cambio = await cuerpoJSON(req);
+    // Lo que cambie mientras un perfil está en uso, se guarda en ese perfil
+    setImmediate(() => {
+      const perfil = ajustes.perfil && ajustes.perfiles.find(x => x.id === ajustes.perfil);
+      if (perfil && ['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'versiones'].some(k => k in cambio)) {
+        perfil.datos = JSON.parse(JSON.stringify(Object.fromEntries(['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'].map(k => [k, ajustes[k]]))));
+        guardarJSON('ajustes.json', ajustes);
+      }
+    });
+    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo']) if (k in cambio) vivo[k] = cambio[k];
+    if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
+    if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
+    if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
+    if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
+    if ('temaBiblia' in cambio && (!cambio.temaBiblia || buscarTema(cambio.temaBiblia))) { ajustes.temaBiblia = cambio.temaBiblia || ''; guardarJSON('ajustes.json', ajustes); }
+    if ('versiones' in cambio) { ajustes.version = cambio.versiones.version || ''; ajustes.version2 = cambio.versiones.version2 || ''; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
+    difundir();
+    return json(res, { ok: true });
+  }
+  // Control remoto desde el celular: el panel escucha estas órdenes y avanza
+  if (p === '/api/control' && m === 'POST') {
+    const orden = await cuerpoJSON(req);
+    if (!panelesAbiertos) return json(res, { error: `Abre ${NOMBRE_APP} en la computadora para poder controlarlo.` }, 409);
+    const msg = `event: control\ndata: ${JSON.stringify(orden)}\n\n`;
+    for (const r of clientesSSE) r.write(msg);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/canciones' && m === 'POST') {
+    const c = await cuerpoJSON(req);
+    if (!c.titulo || !String(c.titulo).trim()) return json(res, { error: 'La canción necesita un título.' }, 400);
+    const limpio = { id: c.id || crypto.randomUUID(), titulo: String(c.titulo).trim(), autor: String(c.autor || '').trim(), letra: String(c.letra || ''),
+      estilo: c.estilo && typeof c.estilo === 'object' ? c.estilo : undefined };
+    const i = canciones.findIndex(x => x.id === limpio.id);
+    if (i >= 0) canciones[i] = limpio; else canciones.push(limpio);
+    canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    guardarJSON('canciones.json', canciones);
+    return json(res, limpio);
+  }
+  if (p.startsWith('/api/canciones/') && m === 'DELETE') {
+    const id = decodeURIComponent(p.split('/').pop());
+    canciones = canciones.filter(c => c.id !== id);
+    guardarJSON('canciones.json', canciones);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/servicio' && m === 'POST') {
+    servicio = await cuerpoJSON(req);
+    guardarJSON('servicio.json', servicio);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/temas' && m === 'POST') {
+    const t = await cuerpoJSON(req);
+    // Los temas incluidos no se cambian: se guarda una copia como tema propio
+    if (!t.id || TEMAS_INCLUIDOS.some(i => i.id === t.id)) t.id = crypto.randomUUID();
+    delete t.incluido;
+    t.nombre = String(t.nombre || 'Tema sin nombre').trim() || 'Tema sin nombre';
+    t.categoria = 'Mis temas';
+    const i = temasUsuario.findIndex(x => x.id === t.id);
+    if (i >= 0) temasUsuario[i] = t; else temasUsuario.push(t);
+    guardarJSON('temas.json', temasUsuario);
+    difundir();
+    return json(res, { tema: t, temas: todosTemas() });
+  }
+  if (p.startsWith('/api/temas/') && p.endsWith('/exportar') && m === 'GET') {
+    const t = buscarTema(decodeURIComponent(p.split('/')[3]));
+    if (!t) return json(res, { error: 'Ese tema ya no existe.' }, 404);
+    const archivos = {};
+    for (const n of [t.fondo, t.fondoVertical]) {
+      if (n && !n.startsWith('anim:') && fs.existsSync(path.join(MEDIOS, n)) && fs.statSync(path.join(MEDIOS, n)).size < 60 * 1024 * 1024) archivos[n] = fs.readFileSync(path.join(MEDIOS, n)).toString('base64');
+    }
+    const cuerpo = JSON.stringify({ formato: 'jc-lyrics-tema', version: 1, tema: { ...t, incluido: undefined }, archivos });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(t.nombre.replace(/[^\p{L}\p{N} _-]/gu, '') || 'tema')}.jctema` });
+    return res.end(cuerpo);
+  }
+  if (p === '/api/temas/importar' && m === 'POST') {
+    let d;
+    try { d = JSON.parse((await leerCuerpo(req, 150 * 1024 * 1024)).toString('utf8')); } catch { return json(res, { error: 'Ese archivo no es un tema de J.C. Lyrics (.jctema).' }, 400); }
+    if (!d || d.formato !== 'jc-lyrics-tema' || !d.tema) return json(res, { error: 'Ese archivo no es un tema de J.C. Lyrics (.jctema).' }, 400);
+    const t = d.tema;
+    for (const [nombre, b64] of Object.entries(d.archivos || {})) {
+      const n = nombreSeguro(nombre);
+      if (!(esImagen(n) || esVideo(n))) continue;
+      if (!fs.existsSync(path.join(MEDIOS, n))) fs.writeFileSync(path.join(MEDIOS, n), Buffer.from(String(b64), 'base64'));
+    }
+    t.id = crypto.randomUUID(); t.categoria = 'Mis temas'; delete t.incluido;
+    if (temasUsuario.some(x => x.nombre === t.nombre)) t.nombre += ' (importado)';
+    temasUsuario.push(t); guardarJSON('temas.json', temasUsuario);
+    return json(res, { tema: t, temas: todosTemas(), medios: listaMedios() });
+  }
+  if (p.startsWith('/api/temas/') && m === 'DELETE') {
+    const id = decodeURIComponent(p.split('/').pop());
+    temasUsuario = temasUsuario.filter(t => t.id !== id);
+    if (ajustes.tema === id) ajustes.tema = TEMAS_INCLUIDOS[0].id;
+    if (ajustes.temaBiblia === id) ajustes.temaBiblia = '';
+    guardarJSON('ajustes.json', ajustes);
+    guardarJSON('temas.json', temasUsuario);
+    difundir();
+    return json(res, { ok: true, temas: todosTemas() });
+  }
+  // ---- Perfiles: cada uno guarda tema, logo, salidas, atajos y Biblias elegidas
+  if (p === '/api/perfiles' && m === 'POST') {
+    const o = await cuerpoJSON(req);
+    const CLAVES = ['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'];
+    const foto = () => JSON.parse(JSON.stringify(Object.fromEntries(CLAVES.map(k => [k, ajustes[k]]))));
+    const perfil = ajustes.perfiles.find(x => x.id === o.id);
+    if (o.accion === 'crear') {
+      const nuevo = { id: crypto.randomUUID(), nombre: String(o.nombre || 'Perfil nuevo').trim() || 'Perfil nuevo', datos: foto() };
+      ajustes.perfiles.push(nuevo); ajustes.perfil = nuevo.id;
+    } else if (!perfil) return json(res, { error: 'Ese perfil ya no existe.' }, 404);
+    else if (o.accion === 'guardar') perfil.datos = foto();
+    else if (o.accion === 'renombrar') perfil.nombre = String(o.nombre || perfil.nombre).trim() || perfil.nombre;
+    else if (o.accion === 'borrar') { ajustes.perfiles = ajustes.perfiles.filter(x => x !== perfil); if (ajustes.perfil === perfil.id) ajustes.perfil = ''; }
+    else if (o.accion === 'usar') {
+      for (const k of CLAVES) if (perfil.datos[k] !== undefined) ajustes[k] = JSON.parse(JSON.stringify(perfil.datos[k]));
+      if (!buscarTema(ajustes.tema)) ajustes.tema = TEMAS_INCLUIDOS[0].id;
+      ajustes.perfil = perfil.id;
+    }
+    guardarJSON('ajustes.json', ajustes);
+    difundir();
+    return json(res, { ok: true, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } } });
+  }
+  // ---- Google Drive: por link compartido o desde la carpeta de Drive en esta computadora
+  if (p === '/api/drive/link' && m === 'POST') {
+    const { url: enlace } = await cuerpoJSON(req);
+    try { const nombres = await importarDeDrive(String(enlace || '')); return json(res, { ok: true, nombres, medios: listaMedios() }); }
+    catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  if (p.startsWith('/api/drive/') && !esLocal(req)) return json(res, { error: 'La carpeta de Drive solo se puede abrir desde la computadora.' }, 403);
+  if (p === '/api/drive/raices' && m === 'GET') return json(res, { raices: raicesDrive() });
+  if (p === '/api/drive/carpeta' && m === 'POST') {
+    const { ruta } = await cuerpoJSON(req);
+    const r = path.resolve(String(ruta || '').replace(/^~(?=$|[\\/])/, os.homedir()));
+    if (!fs.existsSync(r) || !fs.statSync(r).isDirectory()) return json(res, { error: 'No encontré esa carpeta en esta computadora.' }, 400);
+    ajustes.carpetaDrive = r; guardarJSON('ajustes.json', ajustes);
+    return json(res, { ok: true, raices: raicesDrive() });
+  }
+  if (p === '/api/drive/explorar' && m === 'GET') {
+    const r = rutaPermitida(url.searchParams.get('ruta'));
+    if (!r) return json(res, { error: 'Esa carpeta no está permitida.' }, 403);
+    try {
+      const items = fs.readdirSync(r, { withFileTypes: true }).filter(x => !x.name.startsWith('.'));
+      const carpetas = items.filter(x => x.isDirectory()).map(x => x.name).sort((a, b) => a.localeCompare(b, 'es'));
+      const archivos = items.filter(x => x.isFile() && (esImagen(x.name) || esVideo(x.name))).map(x => ({ nombre: x.name, tipo: esVideo(x.name) ? 'video' : 'imagen' })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      return json(res, { ruta: r, padre: rutaPermitida(path.dirname(r)) && path.dirname(r) !== r ? path.dirname(r) : null, carpetas, archivos });
+    } catch (e) { return json(res, { error: 'No pude abrir esa carpeta: ' + e.message }, 400); }
+  }
+  if (p === '/api/drive/archivo' && m === 'GET') {
+    const r = rutaPermitida(url.searchParams.get('ruta'));
+    if (!r) { res.writeHead(403); return res.end(); }
+    return enviarArchivo(req, res, r);
+  }
+  if (p === '/api/drive/importar' && m === 'POST') {
+    const { rutas } = await cuerpoJSON(req);
+    const nombres = [];
+    for (const ru of rutas || []) {
+      const r = rutaPermitida(ru);
+      if (!r || !(esImagen(r) || esVideo(r))) continue;
+      nombres.push(guardarMedioDesde(path.basename(r), dest => fs.copyFileSync(r, dest)));
+    }
+    return json(res, { ok: true, nombres, medios: listaMedios() });
+  }
+  // ---- IA: fondos y textos para anuncios
+  if (p === '/api/ia/ajustes' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    const o = await cuerpoJSON(req);
+    for (const k of ['motor', 'modeloTexto', 'modeloImagen']) if (o[k]) ajustes.ia[k] = String(o[k]).trim();
+    if (typeof o.clave === 'string' && o.clave !== '********') ajustes.ia.clave = o.clave.trim();
+    guardarJSON('ajustes.json', ajustes);
+    return json(res, { ok: true, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } });
+  }
+  if (p === '/api/ia/imagen' && m === 'POST') {
+    const o = await cuerpoJSON(req);
+    try { const nombre = await imagenIA(String(o.prompt || ''), o.formato === 'vertical'); return json(res, { ok: true, nombre, medios: listaMedios() }); }
+    catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  if (p === '/api/ia/texto' && m === 'POST') {
+    const o = await cuerpoJSON(req);
+    try { return json(res, { ok: true, ...(await textoIA(String(o.pedido || ''))) }); }
+    catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  // Imagen que el panel genera (fondos rápidos sin internet, códigos QR, anuncios) → Multimedia
+  if (p === '/api/medios/generado' && m === 'POST') {
+    const nombre = nombreSeguro(req.headers['x-nombre'] || 'imagen.png');
+    if (!esImagen(nombre)) return json(res, { error: 'Debe ser una imagen.' }, 400);
+    const buf = await leerCuerpo(req, 40 * 1024 * 1024);
+    const final = guardarMedioDesde(nombre, dest => fs.writeFileSync(dest, buf));
+    return json(res, { ok: true, nombre: final, medios: listaMedios() });
+  }
+  if (p === '/api/medios' && m === 'POST') {
+    const nombre = nombreSeguro(req.headers['x-nombre'] || 'archivo');
+    if (!esImagen(nombre) && !esVideo(nombre)) return json(res, { error: 'Solo se aceptan imágenes (jpg, png, webp, gif) o videos (mp4, webm, mov).' }, 400);
+    let destino;
+    const final = guardarMedioDesde(nombre, d => { destino = d; });
+    await new Promise((ok, mal) => { const w = fs.createWriteStream(destino); req.pipe(w); w.on('finish', ok); w.on('error', mal); });
+    return json(res, { ok: true, nombre: final, medios: listaMedios() });
+  }
+  if (p === '/api/youtube' && m === 'POST') {
+    const { url: enlace } = await cuerpoJSON(req);
+    const id = idYouTube(enlace);
+    if (!id) return json(res, { error: 'No reconozco ese link de YouTube. Cópialo con «Compartir → Copiar enlace».' }, 400);
+    if (!youtube.some(v => v.id === id)) {
+      youtube.push({ id, titulo: (await tituloYouTube(id)) || `Video de YouTube (${id})` });
+      guardarJSON('youtube.json', youtube);
+    }
+    return json(res, { ok: true, nombre: 'yt:' + id, medios: listaMedios() });
+  }
+  if (p.startsWith('/api/youtube/') && m === 'DELETE') {
+    const id = decodeURIComponent(p.split('/').pop()).replace(/^yt:/, '');
+    youtube = youtube.filter(v => v.id !== id); guardarJSON('youtube.json', youtube);
+    return json(res, { ok: true, medios: listaMedios() });
+  }
+  if (p === '/api/fuentes' && m === 'POST') {
+    const nombre = nombreSeguro(req.headers['x-nombre'] || 'fuente.ttf');
+    if (!esFuente(nombre)) return json(res, { error: 'La fuente debe ser un archivo .ttf, .otf, .woff o .woff2.' }, 400);
+    await new Promise((ok, mal) => { const w = fs.createWriteStream(path.join(FUENTES, nombre)); req.pipe(w); w.on('finish', ok); w.on('error', mal); });
+    return json(res, { ok: true, fuentesPropias: listaFuentes() });
+  }
+  if (p.startsWith('/api/fuentes/') && m === 'DELETE') {
+    fs.rmSync(path.join(FUENTES, nombreSeguro(p.split('/').pop())), { force: true });
+    return json(res, { ok: true, fuentesPropias: listaFuentes() });
+  }
+  if (p === '/api/disenos' && m === 'POST') {
+    const d = await cuerpoJSON(req);
+    d.id ||= crypto.randomUUID();
+    d.titulo = String(d.titulo || 'Diseño sin nombre').trim() || 'Diseño sin nombre';
+    if (!Array.isArray(d.paginas) || !d.paginas.length) d.paginas = [{ fondo: { tipo: 'tema' }, elementos: [] }];
+    const i = disenos.findIndex(x => x.id === d.id);
+    if (i >= 0) disenos[i] = d; else disenos.push(d);
+    guardarJSON('disenos.json', disenos);
+    return json(res, d);
+  }
+  if (p.startsWith('/api/disenos/') && m === 'DELETE') {
+    const id = decodeURIComponent(p.split('/').pop());
+    disenos = disenos.filter(d => d.id !== id); guardarJSON('disenos.json', disenos);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/actualizar/revisar' && m === 'GET') {
+    try { return json(res, await revisarActualizacion()); } catch (e) { return json(res, { error: e.message, actual: VERSION }, 400); }
+  }
+  if (p === '/api/actualizar/instalar' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo se puede actualizar desde la computadora.' }, 403);
+    try {
+      const r = await instalarActualizacion();
+      json(res, r);
+      if (r.instalada) { console.log(`\n  Actualizado a la versión ${r.nueva}. Reiniciando…\n`); setTimeout(reiniciar, 300); }
+      return;
+    } catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  if (p === '/api/apagar' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo se puede cerrar desde la computadora.' }, 403);
+    json(res, { ok: true });
+    console.log('\n  J.C. Lyrics se cerró desde el panel.\n');
+    setTimeout(() => process.exit(0), 300);
+    return;
+  }
+  if (p === '/api/logos' && m === 'POST') {
+    const nombre = nombreSeguro(req.headers['x-nombre'] || 'logo.png');
+    if (!esImagen(nombre)) return json(res, { error: 'El logo debe ser una imagen (PNG con fondo transparente es lo mejor).' }, 400);
+    await new Promise((ok, mal) => { const w = fs.createWriteStream(path.join(LOGOS, nombre)); req.pipe(w); w.on('finish', ok); w.on('error', mal); });
+    return json(res, { ok: true, logos: listaLogos(), nombre });
+  }
+  if (p.startsWith('/api/logos/') && m === 'DELETE') {
+    fs.rmSync(path.join(LOGOS, nombreSeguro(p.split('/').pop())), { force: true });
+    return json(res, { ok: true, logos: listaLogos() });
+  }
+  if (p.startsWith('/api/medios/') && m === 'DELETE') {
+    const nombre = nombreSeguro(p.split('/').pop());
+    fs.rmSync(path.join(MEDIOS, nombre), { force: true });
+    return json(res, { ok: true, medios: listaMedios() });
+  }
+  if (p === '/api/biblias' && m === 'POST') {
+    try {
+      const buf = await leerCuerpo(req);
+      const nuevas = importarArchivoBiblia(nombreSeguro(req.headers['x-nombre'] || 'biblia.xml'), buf);
+      return json(res, { ok: true, nuevas, biblias });
+    } catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  if (p.startsWith('/api/biblias/') && m === 'DELETE') {
+    const abrev = decodeURIComponent(p.split('/').pop());
+    const b = biblias.find(x => x.abrev === abrev);
+    if (b) fs.rmSync(path.join(BIBLIAS, b.archivo), { force: true });
+    biblias = biblias.filter(x => x.abrev !== abrev); cacheBiblia.delete(abrev);
+    guardarJSON('biblias.json', biblias);
+    return json(res, { ok: true, biblias });
+  }
+  if (p === '/api/biblia/estructura' && m === 'GET') { // cuántos capítulos y versículos tiene cada libro (para la búsqueda rápida)
+    const b = cargarBiblia(url.searchParams.get('version'));
+    if (!b) return json(res, { libros: {} });
+    const libros = {};
+    for (const [l, caps] of Object.entries(b.libros)) {
+      const max = Math.max(...Object.keys(caps).map(Number));
+      libros[l] = Array.from({ length: max }, (_, i) => caps[i + 1] ? Math.max(...Object.keys(caps[i + 1]).map(Number)) : 0);
+    }
+    return json(res, { libros });
+  }
+  if (p === '/api/biblia' && m === 'GET') {
+    return json(res, textoCita(url.searchParams.get('version'), url.searchParams.get('cita') || ''));
+  }
+  if (p === '/api/biblia/buscar' && m === 'GET') { // búsqueda por palabra
+    const b = cargarBiblia(url.searchParams.get('version'));
+    const q = normal(url.searchParams.get('q') || '');
+    if (!b || q.length < 3) return json(res, { resultados: [] });
+    const palabras = (url.searchParams.get('q') || '').split(/\s+/).map(normal).filter(Boolean);
+    const out = [];
+    for (const [l, caps] of Object.entries(b.libros)) for (const [c, vs] of Object.entries(caps)) for (const [v, t] of Object.entries(vs)) {
+      const nt = normal(t);
+      if (palabras.every(w => nt.includes(w))) { out.push({ cita: `${LIBROS[l - 1]} ${c}:${v}`, texto: t }); if (out.length >= 60) return json(res, { resultados: out }); }
+    }
+    return json(res, { resultados: out });
+  }
+  json(res, { error: 'Ruta desconocida' }, 404);
+}
+
+const servidor = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    const p = decodeURIComponent(url.pathname);
+    if (p.startsWith('/api/')) return await api(req, res, url);
+    if (p === '/' || p === '/panel') return enviarArchivo(req, res, path.join(PUB, 'panel.html'));
+    if (p.startsWith('/salida')) return enviarArchivo(req, res, path.join(PUB, 'salida.html'));
+    if (p === '/predicador') return enviarArchivo(req, res, path.join(PUB, 'predicador.html'));
+    if (p === '/control' || p === '/c') return enviarArchivo(req, res, path.join(PUB, 'control.html'));
+    if (p === '/fuentes-propias.css') { res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(cssFuentes()); }
+    if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
+    if (p === '/qr.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache' }); return res.end(require('./public/qr.js').svg(url.searchParams.get('t') || '', 6)); }
+    if (p.startsWith('/logos/')) return enviarArchivo(req, res, path.join(LOGOS, nombreSeguro(url.pathname.slice(7))));
+    if (p.startsWith('/medios/')) return enviarArchivo(req, res, path.join(MEDIOS, nombreSeguro(url.pathname.slice(8))));
+    const archivo = path.normalize(path.join(PUB, p));
+    if (!archivo.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+    return enviarArchivo(req, res, archivo);
+  } catch (e) {
+    console.error(e);
+    if (!res.headersSent) json(res, { error: 'Error interno: ' + e.message }, 500);
+  }
+});
+
+asegurarCarpetas();
+cargarTodo();
+// Abre el panel. Con --app, como ventana propia (sin barra del navegador) usando Edge o Chrome si están instalados.
+function abrirVentana(url) {
+  const app = process.argv.includes('--app');
+  let cmd;
+  if (process.platform === 'win32') {
+    cmd = app ? `start "" msedge --app="${url}" --window-size=1600,900 || start "" chrome --app="${url}" || start "" "${url}"` : `start "" "${url}"`;
+  } else if (process.platform === 'darwin') {
+    cmd = app ? `open -na "Google Chrome" --args --app="${url}" --window-size=1600,900 || open -na "Microsoft Edge" --args --app="${url}" || open "${url}"` : `open "${url}"`;
+  } else cmd = `xdg-open "${url}"`;
+  exec(cmd, () => {});
+}
+
+servidor.listen(PUERTO, '0.0.0.0', () => {
+  const panel = `http://localhost:${PUERTO}`;
+  console.log(`\n  ${NOMBRE_APP} está funcionando`);
+  console.log(`  Panel del operador:   ${panel}`);
+  console.log(`  Salida horizontal:    ${panel}/salida/horizontal`);
+  console.log(`  Salida vertical:      ${panel}/salida/vertical`);
+  for (const ip of ipsLocales()) console.log(`  Control por celular:  http://${ip}:${PUERTO}/control   (PIN: ${ajustes.pin})`);
+  console.log('\n  Deja esta ventana abierta mientras usas la app. Para cerrar: Ctrl + C\n');
+  if (!process.argv.includes('--no-abrir')) {
+    abrirVentana(panel);
+  }
+});
+let reintentos = 0;
+servidor.on('error', e => {
+  // después de actualizar, la versión vieja puede tardar un momento en soltar el puerto
+  if (e.code === 'EADDRINUSE' && process.env.JC_REINICIO && reintentos++ < 20) { setTimeout(() => servidor.listen(PUERTO, '0.0.0.0'), 500); return; }
+  if (e.code === 'EADDRINUSE' && process.argv.includes('--app')) { abrirVentana(`http://localhost:${PUERTO}`); setTimeout(() => process.exit(0), 1500); return; }
+  if (e.code === 'EADDRINUSE') console.error(`\n  El puerto ${PUERTO} ya está en uso. ¿La app ya está abierta en otra ventana?\n`);
+  else console.error(e);
+  process.exit(1);
+});
+
+module.exports = { interpretarCita, importarXML, importarJSON, buscarLibro };

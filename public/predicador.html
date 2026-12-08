@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.C. Lyrics · Predicador</title>
+<link rel="stylesheet" href="/comun.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: 'Montserrat', sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; border-bottom: 1px solid #222; }
+  #reloj { font-size: 7vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #cuenta { font-size: 5vh; font-weight: 700; color: #f0d6a0; font-variant-numeric: tabular-nums; }
+  main { padding: 3vh 4vw; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .rotulo { font-size: 2.4vh; letter-spacing: .15em; text-transform: uppercase; color: #888; margin-bottom: 1vh; }
+  #actual { font-size: 6vh; line-height: 1.25; white-space: pre-line; font-weight: 600; }
+  #ref { color: #f0d6a0; font-size: 3.2vh; margin-top: 1.5vh; }
+  footer { padding: 2vh 4vw 3vh; border-top: 1px solid #222; background: #0b0b0b; }
+  #siguiente { font-size: 3.6vh; line-height: 1.3; color: #9ad; white-space: pre-line; max-height: 18vh; overflow: hidden; }
+</style>
+</head>
+<body>
+<header><div id="reloj"></div><div id="cuenta"></div></header>
+<main><div class="rotulo">En pantalla</div><div id="actual"></div><div id="ref"></div></main>
+<footer><div class="rotulo">Sigue</div><div id="siguiente"></div></footer>
+<script>
+  let e = {};
+  const $ = id => document.getElementById(id);
+  function reloj() {
+    const d = new Date();
+    $('reloj').textContent = d.toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
+    const c = e.cuenta;
+    if (c && c.hasta > Date.now()) {
+      const s = Math.ceil((c.hasta - Date.now()) / 1000);
+      $('cuenta').textContent = `Inicia en ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    } else $('cuenta').textContent = '';
+  }
+  setInterval(reloj, 500); reloj();
+  new EventSource('/api/eventos').onmessage = ev => {
+    e = JSON.parse(ev.data);
+    $('actual').textContent = e.anuncio ? '(Anuncio en pantalla)' : (e.texto && e.texto.texto || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
+    $('ref').textContent = (e.texto && e.texto.ref) || '';
+    $('siguiente').textContent = e.siguiente || '—';
+    reloj();
+  };
+</script>
+</body>
+</html>
