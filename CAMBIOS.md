@@ -1,5 +1,11 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.7
+- Biblias: ahora se pueden importar archivos RAR y 7z directamente (arrástralos a la pestaña Biblia).
+- Cada Biblia recibe su sigla correcta (RVR1960, NVI, NTV, DHH, TLA, LBLA, RVC, PDT, BJ…).
+- Si importas una Biblia que ya tenías (aunque el archivo se llame distinto), no se duplica: te avisa cuál era.
+- Arreglado: comillas que salían como «&quot;» en algunas Biblias.
+
 ## 0.4.6
 - Celular: envía fotos y videos a la pantalla. Eliges varios de la galería, o tomas una foto o grabas un video ahí mismo. Puedes proyectarlo, ponerlo de fondo o solo guardarlo.
 - Celular: cuando hay un video al aire aparecen Play, Pausa, Inicio y Sonido.

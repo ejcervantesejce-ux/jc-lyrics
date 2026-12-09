@@ -219,14 +219,16 @@ function textoCita(abrev, cita) {
 
 // --- Importadores de Biblias: Zefania XML, Beblia XML, OSIS XML, JSON (FreeShow y genéricos), ZIP con cualquiera de ellos
 const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+function entidades(t) {
+  return t.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (_, e) => e[0] === '#'
+    ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))
+    : (ENTIDADES[e.toLowerCase()] ?? `&${e};`));
+}
 function limpiar(s) {
-  return String(s)
-    .replace(/<(note|rf|gr|STYLE)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (_, e) => e[0] === '#'
-      ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : Number(e.slice(1)))
-      : (ENTIDADES[e.toLowerCase()] ?? `&${e};`))
-    .replace(/\s+/g, ' ').trim();
+  let t = entidades(String(s).replace(/<(note|rf|gr|STYLE)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, ''));
+  // Algunos archivos traen el texto escapado dos veces (&amp;quot;)
+  if (/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/i.test(t)) t = entidades(t).replace(/<[^>]+>/g, '');
+  return t.replace(/\s+/g, ' ').trim();
 }
 const atributo = (tag, nombre) => { const m = tag.match(new RegExp(`\\b${nombre}\\s*=\\s*["']([^"']*)["']`, 'i')); return m ? m[1] : null; };
 
@@ -447,30 +449,73 @@ function leerBibliaDe(nombreArchivo, buf) {
   if (/^\s*</.test(txt)) return importarXML(txt);
   return importarTexto(txt);
 }
+// Siglas conocidas a partir del nombre del archivo o de la Biblia
+const SIGLAS_BIBLIA = [
+  [/reina.?valera.?(19)?60|rvr?.?1960|rv60/i, 'RVR1960'], [/reina.?valera.?(19)?09|rv.?1909/i, 'RV1909'], [/reina.?valera.?(19)?95|rvr?.?1995/i, 'RVR1995'],
+  [/reina.?valera.?contempor|^rvc$/i, 'RVC'], [/reina.?valera.?g[oó]mez|rvg/i, 'RVG'], [/reina.?valera.?actualizada|rva.?2015/i, 'RVA2015'],
+  [/nueva.?versi[oó]n.?internacional|^nvi$/i, 'NVI'], [/nueva.?traducci[oó]n.?viviente|^ntv$/i, 'NTV'], [/dios.?habla.?hoy|^dhh$/i, 'DHH'],
+  [/traducci[oó]n.?en.?lenguaje.?actual|^tla$/i, 'TLA'], [/palabra.?de.?dios.?para.?todos|^pdt$/i, 'PDT'],
+  [/nueva.?biblia.?de.?las.?am[eé]ricas|^nbla$/i, 'NBLA'], [/biblia.?de.?las.?am[eé]ricas|^lbla$/i, 'LBLA'],
+  [/nueva.?biblia.?latinoamericana.?de.?hoy|nueva.?biblia.?de.?los.?hispanos|^nblh$/i, 'NBLH'], [/biblia.?latinoamericana.?de.?hoy/i, 'BLH'],
+  [/latinoamericana.?95|^bl95$/i, 'BL95'], [/nueva.?biblia.?de.?jerusal[eé]n|^nbj$/i, 'NBJ'], [/biblia.?de.?jerusal[eé]n|jerusal[eé]n/i, 'BJ'],
+  [/nueva.?biblia.?viva|^nbv$/i, 'NBV'], [/biblia.?textual|^btx/i, 'BTX'], [/jubilee|jbs/i, 'JBS'], [/king.?james|^kjv$/i, 'KJV'],
+];
+function huellaBiblia(libros) {
+  const muestra = [libros[1]?.[1]?.[1], libros[19]?.[23]?.[1], libros[43]?.[3]?.[16], libros[66]?.[22]?.[21]].join('|');
+  let n = 0; for (const l in libros) for (const c in libros[l]) n += Object.keys(libros[l][c]).length;
+  return crypto.createHash('sha1').update(muestra + '#' + n).digest('hex').slice(0, 16);
+}
 function guardarBibliaNueva(nombreArchivo, datos) {
   const ext = path.extname(nombreArchivo).toLowerCase();
   const nLibros = Object.keys(datos.libros).length;
-  const base = path.basename(nombreArchivo, ext);
-  const abrev = (base.match(/rv\s*-?\s*1960|rvr\s*1960|rv60|tla|nvi|ntv|dhh|lbla|rv1909|rva/i)?.[0] || base).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'BIBLIA';
+  const base = path.basename(nombreArchivo, ext).replace(/[_]+/g, ' ').trim();
+  // ¿Ya está? (mismo texto con otro nombre)
+  const huella = huellaBiblia(datos.libros);
+  const igual = biblias.find(b => b.huella === huella);
+  if (igual) return [{ ...igual, repetida: true, de: base }];
+  let nombre = (datos.nombre && !/^(bible|biblia|untitled|xmlbible)$/i.test(datos.nombre) ? datos.nombre : base);
+  const sigla = SIGLAS_BIBLIA.find(([re]) => re.test(base) || re.test(nombre))?.[1];
+  const NOMBRE_DE = { RVR1960: 'Reina-Valera 1960', RVC: 'Reina-Valera Contemporánea', NVI: 'Nueva Versión Internacional', NTV: 'Nueva Traducción Viviente', DHH: 'Dios Habla Hoy', TLA: 'Traducción en Lenguaje Actual', LBLA: 'La Biblia de las Américas', NBLA: 'Nueva Biblia de las Américas', PDT: 'Palabra de Dios para Todos', KJV: 'King James Version' };
+  if (sigla && NOMBRE_DE[sigla] && nombre.replace(/[^A-Z0-9]/gi, '').toUpperCase() === sigla) nombre = NOMBRE_DE[sigla];
+  const abrev = (sigla || base.match(/rv\s*-?\s*1960|rvr\s*1960|rv60|tla|nvi|ntv|dhh|lbla|rv1909|rva/i)?.[0] || base).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'BIBLIA';
   let final = abrev, n = 2;
   while (biblias.some(b => b.abrev === final)) final = abrev + n++;
   const archivo = `${final}.json`;
-  fs.writeFileSync(path.join(BIBLIAS, archivo), JSON.stringify({ nombre: datos.nombre || base, libros: datos.libros }));
-  const info = { abrev: final, nombre: datos.nombre || base, archivo, libros: nLibros };
+  fs.writeFileSync(path.join(BIBLIAS, archivo), JSON.stringify({ nombre, libros: datos.libros }));
+  const info = { abrev: final, nombre, archivo, libros: nLibros, huella };
   biblias.push(info);
   guardarJSON('biblias.json', biblias);
   return [info];
 }
+// RAR y 7z: se abren con el «tar» que traen macOS y Windows 10/11 (bsdtar)
+function abrirConTar(buf, ext) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'jc-biblias-'));
+  const arch = path.join(tmp, 'archivo' + ext);
+  fs.writeFileSync(arch, buf);
+  const dir = path.join(tmp, 'x'); fs.mkdirSync(dir);
+  const cp = require('child_process');
+  const candidatos = process.platform === 'win32' ? [path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), 'tar'] : ['/usr/bin/bsdtar', 'bsdtar', '/usr/bin/tar', 'tar'];
+  let ok = false;
+  for (const t of candidatos) { try { cp.execFileSync(t, ['-xf', arch, '-C', dir], { stdio: 'ignore', timeout: 120000 }); ok = true; break; } catch {} }
+  const archivos = [];
+  const recorrer = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = path.join(d, e.name); if (e.isDirectory()) recorrer(r); else archivos.push({ nombre: path.relative(dir, r).split(path.sep).join('/'), datos: fs.readFileSync(r) }); } };
+  try { recorrer(dir); } catch {}
+  fs.rmSync(tmp, { recursive: true, force: true });
+  if (!ok || !archivos.length) throw new Error(`No pude abrir ese ${ext.slice(1).toUpperCase()} en esta computadora. Descomprímelo (doble clic) y arrastra la carpeta o un ZIP.`);
+  return archivos;
+}
 const BASURA = n => { const b = path.basename(n); return n.startsWith('__MACOSX') || b.startsWith('._') || b === '.DS_Store' || /^(thumbs\.db|desktop\.ini|readme.*|license.*|leeme.*)$/i.test(b) || /\.(png|jpe?g|gif|pdf|html?|css|js|md|ini|exe|dll)$/i.test(b); };
 function importarArchivoBiblia(nombreArchivo, buf, profundidad = 0) {
   const esZip = buf.readUInt32LE(0) === 0x04034b50;
-  if (esZip) {
+  const esRar = buf.slice(0, 4).toString('latin1') === 'Rar!', es7z = buf.slice(0, 6).toString('latin1') === '7z\xBC\xAF\x27\x1C';
+  if (esZip || esRar || es7z) {
     if (profundidad > 2) return [];
     const res = [], errores = [], sueltas = [];
-    for (const f of leerZIP(buf)) {
+    const contenido = esZip ? leerZIP(buf) : abrirConTar(buf, esRar ? '.rar' : '.7z');
+    for (const f of contenido) {
       if (BASURA(f.nombre)) continue;
       try {
-        if (f.datos.length > 3 && f.datos.readUInt32LE(0) === 0x04034b50) { res.push(...importarArchivoBiblia(path.basename(f.nombre), f.datos, profundidad + 1)); continue; }
+        if (f.datos.length > 6 && (f.datos.readUInt32LE(0) === 0x04034b50 || f.datos.slice(0, 4).toString('latin1') === 'Rar!')) { res.push(...importarArchivoBiblia(path.basename(f.nombre), f.datos, profundidad + 1)); continue; }
         const d = leerBibliaDe(f.nombre, f.datos);
         if (Object.keys(d.libros).length) sueltas.push({ nombre: f.nombre, d });
       } catch (e) { errores.push(`${path.basename(f.nombre)}: ${e.message}`); }
@@ -483,7 +528,7 @@ function importarArchivoBiblia(nombreArchivo, buf, profundidad = 0) {
       for (const x of sueltas) Object.assign(libros, x.d.libros);
       res.push(...guardarBibliaNueva(nombreArchivo, { nombre: sueltas.find(x => x.d.nombre)?.d.nombre || path.basename(nombreArchivo, path.extname(nombreArchivo)), libros }));
     } else for (const x of sueltas) res.push(...guardarBibliaNueva(path.basename(x.nombre), x.d));
-    if (!res.length) throw new Error('El ZIP no trae Biblias que yo reconozca' + (errores.length ? ': ' + errores.slice(0, 3).join(' · ') : '.') + ' Mándame el archivo y agrego su formato.');
+    if (!res.length) throw new Error('El archivo comprimido no trae Biblias que yo reconozca' + (errores.length ? ': ' + errores.slice(0, 3).join(' · ') : '.') + ' Mándame el archivo y agrego su formato.');
     return res;
   }
   const d = leerBibliaDe(nombreArchivo, buf);

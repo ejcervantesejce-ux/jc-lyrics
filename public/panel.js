@@ -858,7 +858,9 @@ async function importarBiblias(archivos) {
     try {
       const r = await pedir('/api/biblias', { method: 'POST', headers: { 'x-nombre': encodeURIComponent(f.name) }, body: f });
       D.biblias = r.biblias;
-      avisar(`Lista: ${r.nuevas.map(n => n.abrev).join(', ')}`);
+      const nuevas = r.nuevas.filter(n => !n.repetida), rep = r.nuevas.filter(n => n.repetida);
+      avisar((nuevas.length ? `${nuevas.length === 1 ? 'Lista' : nuevas.length + ' Biblias listas'}: ${nuevas.map(n => n.abrev).join(', ')}` : 'No había Biblias nuevas')
+        + (rep.length ? ` · ${rep.length} ya estaba${rep.length > 1 ? 'n' : ''} (${rep.map(n => n.de + ' = ' + n.abrev).join(', ')})` : ''));
     } catch (err) { avisar(`${f.name}: ${err.message}`, true); }
   }
   estructura.version = '';
