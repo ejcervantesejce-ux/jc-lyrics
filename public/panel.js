@@ -376,7 +376,10 @@ $('cGuardar').onclick = async () => {
     D.canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     D.servicio.items.forEach(it => { if (it.tipo === 'cancion' && it.id === c.id) it.titulo = c.titulo; });
     $('dlgCancion').close();
-    abrirPres(presCancion(c), idxServicioSel);
+    const nueva = presCancion(c);
+    abrirPres(nueva, idxServicioSel);
+    // si esta canción está al aire, se actualiza en pantalla con el estilo nuevo (y las flechas usan la versión nueva)
+    if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) alAire(nueva, Math.min(idxVivo, nueva.diapos.length - 1));
     pintarCanciones();
     avisar('Canción guardada');
   } catch (e) { avisar(e.message, true); }
@@ -823,7 +826,8 @@ $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPre
 // ------------------------------------------------------------------ cuenta regresiva
 function iniciarCuenta(hasta) {
   // La cuenta regresiva va sola sobre el fondo: quita letra y anuncios
-  enviar({ cuenta: { hasta, titulo: $('cuentaTitulo').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
+  const estilo = (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande';
+  enviar({ cuenta: { hasta, desde: Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
   clearInterval(carrusel); carrusel = null;
   presVivo = null; idxVivo = -1; marcarVivo();
 }
@@ -832,13 +836,18 @@ $('btnCuentaIniciar').onclick = () => {
   if (h) {
     const [hh, mm] = h.split(':').map(Number);
     const d = new Date(); d.setHours(hh, mm, 0, 0);
-    if (d < new Date()) return avisar('Esa hora ya pasó.', true);
+    if (d < new Date()) d.setDate(d.getDate() + 1); // ya pasó hoy: es mañana (por ejemplo, 00:00 de Año Nuevo)
     return iniciarCuenta(d.getTime());
   }
   iniciarCuenta(Date.now() + Math.max(1, Number($('cuentaMin').value) || 5) * 60000);
 };
 document.querySelectorAll('#cuentaRapida [data-min]').forEach(b => b.onclick = () => { $('cuentaMin').value = b.dataset.min; $('cuentaHora').value = ''; iniciarCuenta(Date.now() + Number(b.dataset.min) * 60000); });
 $('btnCuentaDetener').onclick = () => enviar({ cuenta: null });
+document.querySelectorAll('#cuentaEstilos button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#cuentaEstilos button').forEach(x => x.classList.toggle('activo', x === b));
+  // si ya está contando, cambia el estilo en vivo
+  if (vivo.cuenta && vivo.cuenta.hasta > Date.now()) enviar({ cuenta: { ...vivo.cuenta, estilo: b.dataset.e } });
+});
 const mmss = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 setInterval(() => {
   $('reloj').textContent = new Date().toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });

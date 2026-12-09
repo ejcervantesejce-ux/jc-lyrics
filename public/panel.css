@@ -450,3 +450,49 @@ a.btn { color: inherit; text-decoration: none; display: inline-block; }
 
 /* Soltar archivos de Biblia */
 #p-biblia.soltar { outline: 2px dashed var(--oro); outline-offset: -6px; border-radius: 10px; background: rgba(214,178,106,.06); }
+
+/* Pestañas de la izquierda: grandes, con ícono (se ve claro dónde está cada cosa) */
+.pestanas.grandes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; border-bottom: 1px solid var(--borde); }
+.pestanas.grandes button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 4px 8px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel2); color: var(--suave); font-size: 12px; font-weight: 600; line-height: 1.15; }
+.pestanas.grandes button svg { width: 22px; height: 22px; }
+.pestanas.grandes button:hover { color: var(--texto); border-color: #4a5560; }
+.pestanas.grandes button.activa { color: #111; background: var(--oro); border-color: var(--oro); }
+
+/* Estilo rápido */
+.estilo-rapido { border-top: 1px solid var(--borde); padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+.er-fila { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); font-weight: 600; }
+.er-fila span { width: 70px; }
+.er-btn { flex: 1; text-align: left; font-size: 12px; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.er-btn.forzado { border-color: var(--oro); color: var(--oro); }
+.rejilla-elegir { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 62vh; overflow: auto; padding: 2px; grid-auto-rows: max-content; }
+.tile-elegir { background: none; border: 0; padding: 0; cursor: pointer; color: var(--texto); text-align: left; display: flex; flex-direction: column; gap: 5px; }
+.tile-elegir .escenario { position: relative; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #243041, #0c1016); border: 2px solid var(--borde); }
+.tile-elegir .escenario > div { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.tile-elegir:hover .escenario { border-color: #5a6672; }
+.tile-elegir.sel .escenario { border-color: var(--oro); box-shadow: 0 0 0 2px var(--oro); }
+.tile-elegir b { font-size: 12.5px; }
+/* Pantalla de prueba flotante */
+.prueba-flotante { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 480px; background: #0b0d10; border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; resize: both; min-width: 300px; min-height: 200px; }
+.prueba-flotante[hidden] { display: none; }
+.prueba-flotante.m { width: 720px; } .prueba-flotante.l { width: 1000px; }
+.pf-cab { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; background: var(--panel); cursor: move; font-size: 12px; user-select: none; }
+.pf-cab button { background: var(--panel2); border: 1px solid var(--borde); border-radius: 6px; color: var(--texto); font-size: 12px; font-weight: 700; padding: 2px 8px; cursor: pointer; }
+.pf-cab button.activo { background: var(--oro); color: #111; border-color: var(--oro); }
+.prueba-flotante iframe { flex: 1; border: 0; width: 100%; aspect-ratio: 16 / 10; background: #0b0d10; }
+.sub-tit { font-size: 13px; margin: 14px 0 2px; display: flex; gap: 8px; align-items: baseline; }
+/* Búsqueda rápida */
+.buscar-rapido { width: min(680px, 94vw); padding: 12px; top: 12vh; margin-top: 0; }
+.buscar-rapido input { width: 100%; font-size: 18px; padding: 12px 14px; }
+.buscar-rapido .lista { max-height: 52vh; overflow: auto; margin: 8px 0; }
+.buscar-rapido li.sel { border-color: var(--oro); background: #2a2516; }
+.buscar-rapido li .tipo-r { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--oro); letter-spacing: .06em; }
+
+.buscar-todo { margin: 8px 8px 0; display: flex; align-items: center; gap: 8px; background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: 9px 12px; color: var(--suave); font-size: 13px; cursor: text; text-align: left; }
+.buscar-todo svg { width: 16px; height: 16px; }
+.buscar-todo kbd { margin-left: auto; }
+.buscar-todo:hover { border-color: var(--oro); color: var(--texto); }
+
+.sel-ver { display: flex; gap: 6px; align-items: center; } .sel-ver select { flex: 1; min-width: 0; }
+.ver-opc { flex-shrink: 0; }
+@media (max-width: 1720px) { .barra .reloj { display: none; } .tema-sel select { max-width: 150px; } }
+.prueba-flotante { right: auto; left: 346px; }

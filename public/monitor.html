@@ -31,6 +31,15 @@
   .marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
   main.todas .caja { height: 300px; flex: none; }
   main.todas .pantalla.vertical .caja { height: 520px; }
+  /* dentro del panel: compacta */
+  body.mini header { padding: 5px 8px; gap: 6px; }
+  body.mini header h1, body.mini .pista, body.mini #completa { display: none; }
+  body.mini select { font: inherit; font-size: 12px; background: #1f252c; color: var(--texto); border: 1px solid var(--borde); border-radius: 8px; padding: 4px 8px; }
+  body.mini main { padding: 8px; gap: 8px; }
+  body.mini .etiqueta { display: none; }
+  body.mini main.todas { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  body.mini main.todas .caja { height: 160px; }
+  body.mini main.todas .pantalla.vertical .caja { height: 300px; }
 </style>
 </head>
 <body>
@@ -47,12 +56,20 @@
 (async () => {
   const $ = id => document.getElementById(id);
   const q = new URLSearchParams(location.search);
+  const mini = q.get('mini') === '1';
+  if (mini) document.body.classList.add('mini');
   let salidas = [], modo = q.get('ver') || 'proyector', sonido = false;
   try { salidas = ((await (await fetch('/api/inicio')).json()).ajustes.salidas || []).filter(s => s.activa !== false); } catch {}
   if (!salidas.length) salidas = [{ id: 'proyector', nombre: 'Proyector', formato: 'horizontal' }];
   if (modo !== 'todas' && !salidas.some(s => s.id === modo)) modo = salidas[0].id;
 
   function pintarChips() {
+    if (mini) {
+      const sel = document.createElement('select');
+      for (const [id, n] of [...salidas.map(s => [s.id, s.nombre]), ['todas', 'Ver todas a la vez']]) { const o = document.createElement('option'); o.value = id; o.textContent = n; sel.appendChild(o); }
+      sel.value = modo; sel.onchange = () => { modo = sel.value; pintar(); };
+      return $('chips').replaceChildren(sel);
+    }
     $('chips').replaceChildren(...[...salidas.map(s => [s.id, s.nombre]), ['todas', 'Ver todas']].map(([id, n]) => {
       const b = document.createElement('button'); b.textContent = n; b.className = id === modo ? 'activo' : '';
       b.onclick = () => { modo = id; history.replaceState(null, '', '?ver=' + id); pintar(); };

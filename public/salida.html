@@ -22,9 +22,26 @@
             font-family: 'Montserrat', sans-serif; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
   #cuenta .titulo { font-size: 64px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; opacity: .9; }
   #cuenta .reloj { font-size: 260px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; margin-top: 10px; }
+  #cuenta { position: absolute; inset: 0; }
+  #cuenta .anillo { position: relative; display: grid; place-items: center; }
+  #cuenta .anillo svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  #cuenta .anillo .reloj { margin: 0; }
+  #cuenta .tarjetas { display: flex; gap: .12em; align-items: center; font-size: 230px; margin-top: 30px; }
+  #cuenta .tarjetas .tj { background: linear-gradient(180deg, rgba(255,255,255,.14) 0 49.5%, rgba(0,0,0,.25) 50.5%, rgba(255,255,255,.08) 100%); border-radius: .12em; padding: .06em .12em; min-width: .72em; text-align: center; box-shadow: 0 .06em .2em rgba(0,0,0,.5); font-variant-numeric: tabular-nums; line-height: 1.05; }
+  #cuenta .tarjetas .dos-p { opacity: .8; }
+  #cuenta .tarjetas .tj.cambia { animation: jc-voltea .45s cubic-bezier(.2,.7,.2,1); }
+  @keyframes jc-voltea { 0% { transform: perspective(600px) rotateX(-80deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
+  #cuenta .barra-t { width: 62%; height: 16px; border-radius: 99px; background: rgba(255,255,255,.18); margin-top: 40px; overflow: hidden; }
+  #cuenta .barra-t i { display: block; height: 100%; border-radius: 99px; transition: width .3s linear; }
+  #cuenta.minimal { justify-content: flex-end; align-items: flex-start; padding: 0 0 90px 120px; }
+  #cuenta.minimal .titulo { font-size: 44px; } #cuenta.minimal .reloj { font-size: 150px !important; }
+  #cuenta .gigante { font-size: 620px; font-weight: 800; line-height: 1; animation: jc-latido 1s ease-out; font-variant-numeric: tabular-nums; }
+  @keyframes jc-latido { 0% { transform: scale(1.6); opacity: 0; filter: blur(12px); } 25% { opacity: 1; filter: none; } 100% { transform: scale(1); opacity: 1; } }
+  #cuenta .final { font-size: 170px; font-weight: 800; text-align: center; line-height: 1.05; padding: 0 80px; animation: jc-latido 1.2s ease-out; }
   #logo { position: absolute; inset: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); transition: opacity .5s ease; }
   #aviso { position: fixed; left: 12px; bottom: 12px; font: 14px system-ui; color: #fff; background: rgba(180,30,30,.85);
            padding: 6px 10px; border-radius: 6px; display: none; }
+  @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 </style>
 <script src="/render.js"></script>
 </head>
@@ -35,7 +52,8 @@
   <div class="capa" id="capa-diseno"></div>
   <div class="capa" id="capa-anuncio"></div>
   <div class="capa" id="capa-texto"></div>
-  <div class="capa" id="capa-cuenta" style="opacity:0"><div id="cuenta"><div class="titulo"></div><div class="reloj"></div></div></div>
+  <div class="capa" id="capa-cinta" style="opacity:0;transition:opacity .5s"></div>
+  <div class="capa" id="capa-cuenta" style="opacity:0"><div id="cuenta"></div></div>
   <div class="capa" id="capa-logo" style="opacity:0"><img id="logo" alt=""></div>
   <div class="capa" id="capa-negro"></div>
 </div>
@@ -81,7 +99,7 @@
     } else if (m.tipo === 'anim') {
       el = document.createElement('canvas');
       const t = temaActual(estado) || {};
-      pararFondo.set(el, JC.fondoAnimado(el, m.src, { fondo: m.colorFondo || t.colorFondo, acento: m.colorRef || t.colorRef, acento2: m.colorLuz2 || t.colorLuz2 }, { ancho: W, alto: H }));
+      pararFondo.set(el, JC.fondoAnimado(el, m.src, { fondo: m.colorFondo || t.colorFondo, acento: m.colorRef || t.colorRef, acento2: m.colorLuz2 || t.colorLuz2 }, { ancho: W, alto: H, ligero: vista }));
     } else if (m.tipo === 'video') {
       el = document.createElement('video'); el.src = m.src;
       el.autoplay = true; el.loop = m.loop !== false; el.playsInline = true; el.muted = !conSonido || vista;
@@ -146,6 +164,9 @@
     const capa = $('capa-texto');
     const tx = e.texto, tema = temaActual(e);
     const est = JC.estiloDe(tema, tx && tx.estilo, tx && tx.tipo);
+    const fz = e.forzar || {}; // «Estilo rápido» del panel: manda sobre el tema y la canción
+    if (fz.animacion) est.animacion = fz.animacion;
+    if (fz.transicion) est.transicion = fz.transicion;
     const manual = tx && tx.revelados != null;
     const clave = JSON.stringify([tx && { ...tx, revelados: manual }, est, camara]);
     if (clave === claveTexto) {
@@ -179,7 +200,7 @@
     const tm = e.tema || {};
     if (clave === claveDiseno) return;
     claveDiseno = clave;
-    const trans = (e.tema && e.tema.transicion) || 'fundido';
+    const trans = (e.forzar && e.forzar.transicion) || (e.tema && e.tema.transicion) || 'fundido';
     [...capa.children].forEach(v => { if (v._parar) v._parar(); JC.salir(v, trans); });
     if (!d || !d.pagina) return;
     const envoltura = document.createElement('div');
@@ -192,8 +213,30 @@
     JC.entrar(envoltura, trans);
   }
 
+  // Cinta de avisos que corre abajo (por ejemplo: «Se busca al dueño del carro…»)
+  let claveCinta = '';
+  function pintarCinta(e) {
+    const c = e.cinta && e.cinta.texto ? e.cinta : null, tema = e.tema || {};
+    const k = JSON.stringify([c, tema.colorRef, camara]);
+    if (k === claveCinta) return;
+    claveCinta = k;
+    const capa = $('capa-cinta');
+    if (!c) { capa.style.opacity = 0; setTimeout(() => { if (!estado.cinta) capa.innerHTML = ''; }, 500); return; }
+    const alto = vertical ? 110 : 96;
+    capa.innerHTML = '';
+    const barra = document.createElement('div');
+    barra.style.cssText = `position:absolute;left:0;right:0;top:auto;bottom:0;height:${alto}px;background:${c.fondo || 'rgba(8,10,14,.88)'};border-top:4px solid ${c.color || tema.colorRef || '#d6b26a'};overflow:hidden;display:flex;align-items:center;`;
+    const txt = document.createElement('div');
+    txt.textContent = c.texto;
+    const dur = Math.max(12, (c.texto.length + 40) * .17 * (c.velocidad || 1));
+    txt.style.cssText = `white-space:nowrap;font:700 ${Math.round(alto * .48)}px ${JC.familia(tema.fuente || 'Montserrat')};color:#fff;padding-left:100%;animation:cinta ${dur}s linear infinite;`;
+    barra.appendChild(txt); capa.appendChild(barra);
+    capa.style.opacity = 1;
+  }
+
   function pintar(e) {
     estado = e;
+    pintarCinta(e);
     const tema = temaActual(e);
     const c = (e.salidas || []).find(x => x.id === tipo);
     if (c && !vista) {
@@ -257,16 +300,52 @@
     tic();
   }
 
+  // Cuenta regresiva con varios estilos (usa la letra y los colores del tema)
+  let claveCuenta = '', segAnterior = -1;
   function tic() {
     const c = estado && estado.cuenta;
-    const capa = $('capa-cuenta');
-    const activa = !!(c && c.hasta > Date.now());
+    const capa = $('capa-cuenta'), cont = $('cuenta');
+    const ahora = Date.now();
+    const final = !!(c && c.final && ahora >= c.hasta && ahora - c.hasta < 15000);
+    const activa = !!(c && (c.hasta > ahora || final));
     $('capa-texto').style.visibility = activa ? 'hidden' : 'visible';
-    if (!activa) { capa.style.opacity = 0; return; }
-    const s = Math.ceil((c.hasta - Date.now()) / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
-    capa.querySelector('.reloj').textContent = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
-    capa.querySelector('.titulo').textContent = c.titulo || '';
-    capa.querySelector('.reloj').style.fontSize = (vertical ? 220 : camara ? 180 : 260) + 'px';
+    if (!activa) { capa.style.opacity = 0; claveCuenta = ''; return; }
+    const tema = (estado && estado.tema) || {};
+    const color = tema.color || '#fff', acento = tema.colorRef || '#d6b26a';
+    const s = Math.max(0, Math.ceil((c.hasta - ahora) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
+    const txt = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
+    const estilo = camara ? 'minimal' : (c.estilo || 'grande');
+    const gigante = c.gigante && s <= 10 && s > 0 && !camara;
+    const modo = final ? 'final' : gigante ? 'gigante' : estilo;
+    const clave = JSON.stringify([modo, c.titulo, c.final, tema.fuente, color, acento, vertical]);
+    const base = vertical ? 200 : 260;
+    if (clave !== claveCuenta) {
+      claveCuenta = clave; segAnterior = -1;
+      cont.className = modo === 'minimal' ? 'minimal' : '';
+      cont.style.fontFamily = JC.familia(tema.fuente || 'Montserrat'); cont.style.color = color;
+      const tit = c.titulo ? `<div class="titulo" style="color:${acento}"></div>` : '';
+      if (modo === 'final') cont.innerHTML = '<div class="final"></div>';
+      else if (modo === 'gigante') cont.innerHTML = '<div class="gigante"></div>';
+      else if (modo === 'anillo') cont.innerHTML = `${tit}<div class="anillo" style="width:${vertical ? 760 : 620}px;height:${vertical ? 760 : 620}px;margin-top:20px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="${acento}" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><div class="reloj"></div></div>`;
+      else if (modo === 'tarjetas') cont.innerHTML = `${tit}<div class="tarjetas"></div>`;
+      else if (modo === 'barra') cont.innerHTML = `${tit}<div class="reloj"></div><div class="barra-t"><i style="background:${acento}"></i></div>`;
+      else cont.innerHTML = `${tit}<div class="reloj"></div>`;
+      const t = cont.querySelector('.titulo'); if (t) t.textContent = c.titulo;
+      if (modo === 'final') cont.querySelector('.final').textContent = c.final;
+    }
+    const total = Math.max(1, (c.hasta - (c.desde || c.hasta - 60000)) / 1000), resto = Math.max(0, (c.hasta - ahora) / 1000);
+    if (modo === 'gigante') { if (s !== segAnterior) { const g = cont.querySelector('.gigante'); g.textContent = s; g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; g.style.color = s <= 3 ? acento : color; } }
+    else if (modo === 'tarjetas') {
+      const partes = txt.split(':'), tj = cont.querySelector('.tarjetas');
+      if (tj.children.length !== partes.length * 2 - 1) tj.innerHTML = partes.map(() => '<span class="tj"></span>').join('<span class="dos-p">:</span>');
+      tj.querySelectorAll('.tj').forEach((e, i) => { if (e.textContent !== partes[i]) { e.textContent = partes[i]; e.classList.remove('cambia'); void e.offsetWidth; e.classList.add('cambia'); } });
+      tj.style.fontSize = (vertical ? 170 : 230) + 'px';
+    } else if (modo !== 'final') {
+      const r = cont.querySelector('.reloj'); if (r) { r.textContent = txt; r.style.fontSize = (modo === 'anillo' ? (vertical ? 190 : 170) * (txt.length > 5 ? .78 : 1) : camara ? 180 : base) + 'px'; }
+      const arco = cont.querySelector('.arco'); if (arco) arco.setAttribute('stroke-dashoffset', String(100 - resto / total * 100));
+      const b = cont.querySelector('.barra-t i'); if (b) b.style.width = (resto / total * 100) + '%';
+    }
+    segAnterior = s;
     capa.style.opacity = estado.negro ? 0 : 1;
   }
   setInterval(tic, 250);

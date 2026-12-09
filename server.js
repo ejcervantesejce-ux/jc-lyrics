@@ -132,6 +132,7 @@ function difundir() {
   vivo.logoCfg = ajustes.logoCfg;
   vivo.salidas = ajustes.salidas;
   vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
+  vivo.forzar = ajustes.forzar || {};
   const msg = `data: ${JSON.stringify(vivo)}\n\n`;
   for (const res of clientesSSE) res.write(msg);
 }
@@ -618,7 +619,7 @@ async function api(req, res, url) {
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado' })}\n\n`);
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
     if (esPanel) panelesAbiertos++;
@@ -653,10 +654,11 @@ async function api(req, res, url) {
         guardarJSON('ajustes.json', ajustes);
       }
     });
-    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo']) if (k in cambio) vivo[k] = cambio[k];
+    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.forzar && typeof cambio.forzar === 'object') { ajustes.forzar = { animacion: String(cambio.forzar.animacion || ''), transicion: String(cambio.forzar.transicion || '') }; guardarJSON('ajustes.json', ajustes); }
     if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
@@ -991,12 +993,30 @@ function abrirVentana(url) {
   if (process.platform === 'win32') {
     cmd = app ? `start "" msedge --app="${url}" --window-size=1600,900 || start "" chrome --app="${url}" || start "" "${url}"` : `start "" "${url}"`;
   } else if (process.platform === 'darwin') {
-    cmd = app ? `open -na "Google Chrome" --args --app="${url}" --window-size=1600,900 || open -na "Microsoft Edge" --args --app="${url}" || open "${url}"` : `open "${url}"`;
+    // ventana propia (sin pestañas) con Chrome, Edge o Brave; si no hay, el navegador normal
+    const navs = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'];
+    const nav = navs.find(n => fs.existsSync(n));
+    cmd = app && nav ? `nohup "${nav}" --app="${url}" --window-size=1600,900 > /dev/null 2>&1 &` : `open "${url}"`;
   } else cmd = `xdg-open "${url}"`;
   exec(cmd, () => {});
 }
 
+// Mac: si la app del Dock es de una versión anterior, se renueva sola (después de actualizar con ↻)
+function renovarLanzadorMac() {
+  if (process.platform !== 'darwin') return;
+  try {
+    const app = path.join(os.homedir(), 'Applications', 'J.C. Lyrics.app');
+    if (!fs.existsSync(app) || !fs.existsSync(path.join(RAIZ, 'instalar-mac.sh'))) return;
+    const marca = path.join(app, 'Contents', 'Resources', 'jc-lanzador');
+    if (fs.existsSync(marca) && fs.readFileSync(marca, 'utf8').trim() === '2') return;
+    const { spawn } = require('child_process');
+    spawn('bash', [path.join(RAIZ, 'instalar-mac.sh'), '--silencioso'], { cwd: RAIZ, detached: true, stdio: 'ignore' }).unref();
+    console.log('  Renovando el ícono de la app en Aplicaciones…');
+  } catch {}
+}
+
 servidor.listen(PUERTO, '0.0.0.0', () => {
+  renovarLanzadorMac();
   const panel = `http://localhost:${PUERTO}`;
   console.log(`\n  ${NOMBRE_APP} está funcionando`);
   console.log(`  Panel del operador:   ${panel}`);

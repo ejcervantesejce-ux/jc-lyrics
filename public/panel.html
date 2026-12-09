@@ -49,13 +49,14 @@
 <main class="principal">
   <!-- Biblioteca -->
   <section class="col izq">
-    <nav class="pestanas" id="pestanas">
-      <button data-p="canciones" class="activa">Canciones</button>
-      <button data-p="biblia">Biblia</button>
-      <button data-p="medios">Multimedia</button>
-      <button data-p="disenos">Diseños</button>
-      <button data-p="texto">Texto</button>
-      <button data-p="cuenta">Reloj</button>
+    <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas, imágenes y diseños (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar todo… <kbd>Ctrl K</kbd></button>
+    <nav class="pestanas grandes" id="pestanas">
+      <button data-p="canciones" class="activa" title="Canciones (Ctrl+1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Canciones</span></button>
+      <button data-p="biblia" title="Biblia (Ctrl+2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M12 6v7M9.5 8.5h5"/></svg><span>Biblia</span></button>
+      <button data-p="medios" title="Imágenes y videos (Ctrl+3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Imágenes y videos</span></button>
+      <button data-p="disenos" title="Diseños (Ctrl+4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span>Diseños</span></button>
+      <button data-p="texto" title="Texto y avisos (Ctrl+5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Texto y avisos</span></button>
+      <button data-p="cuenta" title="Reloj (Ctrl+6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Reloj</span></button>
     </nav>
 
     <div class="pestana activa" id="p-canciones">
@@ -113,6 +114,10 @@
       <textarea id="textoRapido" rows="6" placeholder="¡Bienvenidos!&#10;Iglesia LR Petén"></textarea>
       <input id="refRapida" placeholder="Línea pequeña opcional (ej. Pastor Juan Pérez)">
       <div class="fila"><button class="btn vivo" id="btnTextoVivo">Al aire</button><button class="btn" id="btnTextoServicio">Agregar al servicio</button></div>
+      <h3 class="sub-tit">Cinta de avisos <span class="pista">corre abajo, encima de todo</span></h3>
+      <textarea id="cintaTexto" rows="2" placeholder="Se busca al dueño del carro placa P-123ABC, sus luces están encendidas"></textarea>
+      <div class="fila"><label class="chk">Velocidad <select id="cintaVel"><option value="1.4">Lenta</option><option value="1" selected>Normal</option><option value="0.7">Rápida</option></select></label>
+        <button class="btn vivo" id="btnCintaVivo">Mostrar cinta</button><button class="btn" id="btnCintaQuitar">Quitar</button></div>
     </div>
 
     <div class="pestana" id="p-cuenta">
@@ -124,7 +129,12 @@
         <label>Minutos <input id="cuentaMin" type="number" min="1" max="180" value="5"></label>
         <label>o hasta las <input id="cuentaHora" type="time"></label>
       </div>
+      <label>Estilo <div class="chips-filtro" id="cuentaEstilos"><button type="button" data-e="grande" class="activo">Grande</button><button type="button" data-e="anillo">Anillo</button><button type="button" data-e="tarjetas">Tarjetas</button><button type="button" data-e="barra">Con barra</button><button type="button" data-e="minimal">Pequeña abajo</button></div></label>
+      <label class="chk"><input type="checkbox" id="cuentaGigante" checked> Últimos 10 segundos en gigante</label>
+      <label>Al terminar, mostrar <input id="cuentaFinal" placeholder="¡Feliz Año Nuevo 2027! (opcional)" list="finalesCuenta"></label>
+      <datalist id="finalesCuenta"><option value="¡Feliz Año Nuevo!"><option value="¡Bienvenidos!"><option value="¡Comenzamos!"><option value="¡Feliz Navidad!"></datalist>
       <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button></div>
+      <p class="pista">Para Año Nuevo: elige un tema de «Fin de año», pon «hasta las 00:00» y el mensaje final.</p>
       <div class="cuenta-grande" id="cuentaRestante"></div>
     </div>
   </section>
@@ -169,16 +179,45 @@
         <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
       <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
     </div>
+    <div class="estilo-rapido">
+      <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
+      <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
+      <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
+    </div>
     <div class="vista">
       <div class="vista-encab"><span class="punto-vivo"></span> Al aire
         <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
-      <button class="btn btn-prueba" id="btnPrueba" title="Abre una ventana que simula el proyector, para practicar sin otra pantalla">🖥 Abrir pantalla de prueba</button>
+      <button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Pantalla de prueba</button>
       <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
     </div>
   </section>
 </main>
+
+
+<!-- Pantalla de prueba dentro del panel -->
+<div class="prueba-flotante" id="pruebaFlotante" hidden>
+  <div class="pf-cab" id="pfCab"><span class="punto-vivo"></span><b>Pantalla de prueba</b><span class="flex"></span>
+    <button type="button" data-t="s" title="Pequeña">S</button><button type="button" data-t="m" title="Mediana">M</button><button type="button" data-t="l" title="Grande">L</button>
+    <button type="button" id="pfVentana" title="Abrir en una ventana aparte">⧉</button><button type="button" id="pfCerrar" title="Cerrar">×</button></div>
+  <iframe id="pfMarco" title="Pantalla de prueba"></iframe>
+</div>
+
+<dialog id="dlgElegir" class="ventana ancha">
+  <form method="dialog">
+    <h2 id="elTitulo">Elegir</h2>
+    <p class="pista">Pasa el mouse encima para ver cómo se mueve. Clic para elegir.</p>
+    <div class="rejilla-elegir" id="elRejilla"></div>
+    <div class="botones"><span class="flex"></span><button class="btn" value="">Cerrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgBuscar" class="ventana buscar-rapido">
+  <input id="brTexto" placeholder="Busca una canción, una cita (jn 3 16), una imagen o un diseño…" autocomplete="off" spellcheck="false">
+  <ul class="lista" id="brLista"></ul>
+  <div class="pista">↑ ↓ para elegir · Enter abre · Shift + Enter al aire · Esc cierra</div>
+</dialog>
 
 <!-- Ventanas -->
 <dialog id="dlgCancion" class="ventana extra">
@@ -190,7 +229,7 @@
         <div class="barra-partes" id="barraPartes">
           <span class="pista">Selecciona una parte y dale estilo:</span>
           <span class="grupo"><button type="button" data-tag="fina">Fina</button><button type="button" data-tag="gruesa">Gruesa</button><button type="button" data-tag="mano">De mano</button><button type="button" data-tag="pequena">Pequeña</button><button type="button" data-tag="grande">Grande</button><button type="button" data-tag="color">Color</button><button type="button" data-tag="contorno">Contorno</button><button type="button" data-tag="recuadro">Recuadro</button></span>
-          <span class="grupo anim"><button type="button" data-tag="ola">Ola</button><button type="button" data-tag="caer">Caer</button><button type="button" data-tag="girar">Girar</button><button type="button" data-tag="glitch">Glitch</button><button type="button" data-tag="zoom">Zoom</button><button type="button" data-tag="maquina">Máquina</button><button type="button" data-tag="humo">Humo</button></span>
+          <span class="grupo anim"><button type="button" data-tag="ola">Ola</button><button type="button" data-tag="caer">Caer</button><button type="button" data-tag="girar">Girar</button><button type="button" data-tag="glitch">Glitch</button><button type="button" data-tag="zoom">Zoom</button><button type="button" data-tag="maquina">Máquina</button><button type="button" data-tag="humo">Humo</button><button type="button" data-tag="rebote">Rebote</button><button type="button" data-tag="destello">Destello</button><button type="button" data-tag="brocha">Brocha</button></span>
           <button type="button" class="quitar" data-tag="">Quitar estilo</button>
         </div>
         <textarea id="cLetra" rows="18" placeholder="[Verso 1]&#10;Primera línea&#10;Segunda línea&#10;&#10;[Coro]&#10;…"></textarea>

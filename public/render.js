@@ -22,13 +22,19 @@
   const ANIMACIONES = [
     ['video', 'Lyric video (palabras con humo y brocha)'], ['ninguna', 'Sin animación'], ['maquina', 'Máquina de escribir'], ['palabras', 'Palabra por palabra'], ['lineas', 'Línea por línea'],
     ['karaoke', 'Karaoke (se iluminan)'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque a nítido'], ['ola', 'Letras en ola'],
-    ['deslizar', 'Deslizar de lado'], ['neon', 'Neón parpadeante'],
+    ['deslizar', 'Deslizar de lado'], ['neon', 'Neón parpadeante'], ['humo', 'Humo (sin brocha)'], ['letras', 'Letra por letra'], ['rebote', 'Palabras que rebotan'],
+    ['caer', 'Letras que caen'], ['girar', 'Letras que giran (3D)'], ['grande', 'De grande a normal'], ['destello', 'Destello de luz'], ['glitch', 'Glitch (letras que se arman)'],
   ].map(([id, nombre]) => ({ id, nombre }));
   const EFECTOS = [['sombra', 'Sombra'], ['suave', 'Sombra suave (fondos claros)'], ['resplandor', 'Resplandor'], ['contorno', 'Contorno'], ['brillo', 'Brillo de color'], ['caja', 'Caja oscura'], ['ninguno', 'Ninguno']].map(([id, nombre]) => ({ id, nombre }));
-  const TRANSICIONES = [['disolver', 'Deshacer como humo'], ['fundido', 'Fundido'], ['corte', 'Corte directo'], ['subir', 'Subir'], ['zoom', 'Zoom'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
+  const TRANSICIONES = [['fundido', 'Fundido'], ['disolver', 'Deshacer como humo'], ['desenfoque', 'Desenfoque'], ['luz', 'Destello de luz'], ['zoom', 'Zoom'], ['alejar', 'Acercar desde lejos'],
+    ['rebote', 'Rebote'], ['subir', 'Subir'], ['bajar', 'Bajar'], ['deslizar', 'Deslizar a la izquierda'], ['izquierda', 'Deslizar a la derecha'], ['voltear', 'Voltear (3D)'], ['cubo', 'Girar como cubo (3D)'],
+    ['cortina', 'Cortina'], ['persiana', 'Persiana'], ['iris', 'Círculo (iris)'], ['corte', 'Corte directo']].map(([id, nombre]) => ({ id, nombre }));
   const FONDOS_ANIM = [['nubes', 'Nubes y humo'], ['cielo', 'Cielo con nubes'], ['rayos', 'Rayos de luz'], ['destellos', 'Destellos dorados'], ['constelacion', 'Constelación'],
     ['gradiente', 'Degradado en movimiento'], ['acuarela', 'Acuarela'], ['vidriera', 'Vitral'], ['polvo', 'Partículas y grano'], ['brasas', 'Chispas de fuego'],
-    ['nieve', 'Nieve'], ['estrellas', 'Estrellas'], ['bokeh', 'Luces bokeh'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['led', 'Pared LED']].map(([id, nombre]) => ({ id, nombre }));
+    ['nieve', 'Nieve'], ['estrellas', 'Estrellas'], ['bokeh', 'Luces bokeh'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['led', 'Pared LED'],
+    ['esferas', 'Esferas navideñas'], ['luces', 'Luces de Navidad'], ['arboles', 'Árboles de luces'], ['copos', 'Copos de nieve'], ['cintas', 'Cintas de luz'],
+    ['geometrico', 'Navidad geométrica'], ['fuegos', 'Fuegos artificiales'], ['confeti', 'Confeti'], ['burbujas', 'Burbujas (brindis)'],
+    ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz']].map(([id, nombre]) => ({ id, nombre }));
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
   const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
   // Estilos rápidos para canciones (inspirados en los lyric videos)
@@ -55,6 +61,9 @@
   .jc-a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
   @keyframes jc-tipo{from{opacity:0}to{opacity:1}}
   @keyframes jc-fade{from{opacity:0}to{opacity:1}}
+  @keyframes jc-rebote{0%{opacity:0;transform:translateY(.9em) scale(.8)}55%{opacity:1;transform:translateY(-.18em) scale(1.05)}75%{transform:translateY(.05em)}100%{opacity:1;transform:none}}
+  @keyframes jc-grande{from{opacity:0;transform:scale(1.9);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes jc-destello{0%{opacity:0;filter:brightness(3) blur(4px)}35%{opacity:1;text-shadow:0 0 .45em var(--acento),0 0 1.1em var(--acento)}100%{opacity:1;filter:none}}
   @keyframes jc-sube{from{opacity:0;transform:translateY(.55em)}to{opacity:1;transform:none}}
   @keyframes jc-zoom{0%{opacity:0;transform:scale(.35)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
   @keyframes jc-blur{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:none}}
@@ -89,7 +98,7 @@
   .jc-ef-brillo{text-shadow:0 0 .25em var(--acento),0 0 .6em var(--acento)}
   .jc-ef-caja .jc-t{background:rgba(8,10,12,.72);padding:.25em .55em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
   .jc-neonvivo{animation:jc-pulso 2.4s ease-in-out infinite}
-  .jc-tr{transition-property:opacity,transform,filter;transition-timing-function:cubic-bezier(.2,.7,.2,1)}
+  .jc-tr{transition-property:opacity,transform,filter,clip-path;transition-timing-function:cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
   `;
   function asegurarCSS() {
     if (document.getElementById('jc-render-css')) return;
@@ -114,7 +123,7 @@
   //   *palabra*            → resaltada (letra de acento y color)
   //   {gruesa caer}texto{/} → estilo y animación solo para esa parte
   const ESTILOS_PARTE = ['fina', 'gruesa', 'mano', 'pequena', 'grande', 'color', 'contorno', 'recuadro'];
-  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir'];
+  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir', 'rebote', 'destello'];
   const POR_LETRA = ['maquina', 'ola', 'caer', 'girar', 'glitch'];
   function armarTexto(texto, animacion, resaltar = 'marcadas') {
     const t = document.createElement('div'); t.className = 'jc-t';
@@ -164,10 +173,10 @@
 
   // Animación de cada palabra según la animación general (o la que tenga esa parte)
   const ANIM_PALABRA = { video: 'humo', palabras: 'subir', lineas: 'subir', deslizar: 'deslizar', zoom: 'zoom', desenfoque: 'blur', karaoke: 'kara',
-    maquina: 'maquina', ola: 'ola', neon: 'neon', ninguna: 'fade' };
+    maquina: 'maquina', ola: 'ola', neon: 'neon', ninguna: 'fade', humo: 'humo', letras: 'letras', rebote: 'rebote', caer: 'caer', girar: 'girar', grande: 'grande', destello: 'destello', glitch: 'glitch' };
   const KEYF = { humo: ['jc-humo', .55], brocha: ['jc-brocha', .7], subir: ['jc-sube', .5], deslizar: ['jc-izq', .6], zoom: ['jc-zoom', .5], blur: ['jc-blur', .7],
-    kara: ['jc-kara', .3], neon: ['jc-neon', 1.1], fade: ['jc-fade', .35] };
-  const KEYF_LETRA = { maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03] };
+    kara: ['jc-kara', .3], neon: ['jc-neon', 1.1], fade: ['jc-fade', .35], rebote: ['jc-rebote', .6], grande: ['jc-grande', .6], destello: ['jc-destello', .8] };
+  const KEYF_LETRA = { letras: ['jc-sube', .4, .03], maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03] };
   // Pone la animación a una palabra. Devuelve cuánto tarda en empezar la siguiente (s, sin velocidad)
   function animarPalabra(w, anim, delay, f, global) {
     const ac = w.classList.contains('acento');
@@ -183,7 +192,7 @@
     }
     const [nombre, dur] = KEYF[anim] || KEYF.fade;
     w.classList.add('jc-a'); w.style.animationName = nombre; w.style.animationDuration = dur * f + 's'; w.style.animationDelay = delay * f + 's';
-    return { humo: .42, brocha: .5, subir: .14, deslizar: .14, zoom: .1, blur: .12, kara: .45, neon: .2, fade: .08 }[anim] || .12;
+    return { rebote: .16, grande: .18, destello: .2, humo: .42, brocha: .5, subir: .14, deslizar: .14, zoom: .1, blur: .12, kara: .45, neon: .2, fade: .08 }[anim] || .12;
   }
   // Pone las animaciones (con su retraso) a las partes. Devuelve cuánto dura en total (s).
   function animar(t, animacion, velocidad, retrasoBase = 0) {
@@ -353,25 +362,41 @@
   }
 
   // ---------------------------------------------------------------- transiciones
+  // [cómo entra, cómo sale, cómo queda al final, duración en ms, curva]
+  const SUAVE = 'cubic-bezier(.2,.7,.2,1)';
   const ESTADOS = {
     fundido: [{ opacity: 0 }, { opacity: 0 }],
     corte: [{ opacity: 0 }, { opacity: 0 }],
-    subir: [{ opacity: 0, transform: 'translateY(50px)' }, { opacity: 0, transform: 'translateY(-50px)' }],
-    zoom: [{ opacity: 0, transform: 'scale(.9)' }, { opacity: 0, transform: 'scale(1.08)' }],
-    desenfoque: [{ opacity: 0, filter: 'blur(16px)' }, { opacity: 0, filter: 'blur(16px)' }],
-    deslizar: [{ opacity: 0, transform: 'translateX(90px)' }, { opacity: 0, transform: 'translateX(-90px)' }],
+    subir: [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 0, transform: 'translateY(-60px)' }],
+    bajar: [{ opacity: 0, transform: 'translateY(-60px)' }, { opacity: 0, transform: 'translateY(60px)' }],
+    zoom: [{ opacity: 0, transform: 'scale(.88)' }, { opacity: 0, transform: 'scale(1.1)' }],
+    alejar: [{ opacity: 0, transform: 'scale(1.35)', filter: 'blur(8px)' }, { opacity: 0, transform: 'scale(.8)', filter: 'blur(6px)' }, {}, 650],
+    rebote: [{ opacity: 0, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(.8)' }, {}, 650, 'cubic-bezier(.34,1.56,.64,1)'],
+    desenfoque: [{ opacity: 0, filter: 'blur(18px)' }, { opacity: 0, filter: 'blur(18px)' }, {}, 550],
+    luz: [{ opacity: 0, filter: 'brightness(3) blur(6px)' }, { opacity: 0, filter: 'brightness(3) blur(4px)' }, {}, 600],
+    deslizar: [{ opacity: 0, transform: 'translateX(120px)' }, { opacity: 0, transform: 'translateX(-120px)' }],
+    izquierda: [{ opacity: 0, transform: 'translateX(-120px)' }, { opacity: 0, transform: 'translateX(120px)' }],
+    voltear: [{ opacity: 0, transform: 'perspective(1400px) rotateX(-75deg)' }, { opacity: 0, transform: 'perspective(1400px) rotateX(75deg)' }, {}, 650],
+    cubo: [{ opacity: 0, transform: 'perspective(1600px) rotateY(80deg) translateZ(80px)' }, { opacity: 0, transform: 'perspective(1600px) rotateY(-80deg) translateZ(80px)' }, {}, 700],
+    cortina: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0)' }, 650],
+    persiana: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }, 600],
+    iris: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }, 700],
     disolver: [{ opacity: 0 }, { opacity: 0, filter: 'blur(14px)', transform: 'scale(1.05)' }],
   };
   function entrar(el, tipo = 'fundido') {
-    const [desde] = ESTADOS[tipo] || ESTADOS.fundido;
-    const dur = tipo === 'corte' ? 0 : 450;
-    el.classList.add('jc-tr'); el.style.transitionDuration = dur + 'ms';
-    Object.assign(el.style, { opacity: 0, transform: desde.transform || '', filter: desde.filter || '' });
-    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(el.style, { opacity: 1, transform: 'none', filter: 'none' })));
+    const [desde, , fin = {}, d = 450, curva = SUAVE] = ESTADOS[tipo] || ESTADOS.fundido;
+    const dur = tipo === 'corte' ? 0 : d;
+    el.classList.add('jc-tr'); el.style.transitionDuration = dur + 'ms'; el.style.transitionTimingFunction = curva;
+    Object.assign(el.style, { opacity: desde.opacity != null ? desde.opacity : 1, transform: desde.transform || '', filter: desde.filter || '', clipPath: desde.clipPath || '' });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      Object.assign(el.style, { opacity: 1, transform: 'none', filter: 'none', clipPath: fin.clipPath || '' });
+      if (fin.clipPath) setTimeout(() => { el.style.clipPath = ''; }, dur + 50);
+    }));
   }
   function salir(el, tipo = 'fundido') {
-    const [, hacia] = ESTADOS[tipo] || ESTADOS.fundido;
-    const dur = tipo === 'corte' ? 0 : tipo === 'disolver' ? 750 : 380;
+    const [, hacia, fin = {}, d = 450] = ESTADOS[tipo] || ESTADOS.fundido;
+    const dur = tipo === 'corte' ? 0 : tipo === 'disolver' ? 750 : Math.round(d * .8);
+    if (fin.clipPath && !el.style.clipPath) el.style.clipPath = fin.clipPath;
     if (tipo === 'disolver') { // cada palabra se deshace y se mueve un poco, como humo
       el.querySelectorAll('.w').forEach((w, i) => {
         const r = Math.sin(i * 12.9898) * 43758.5453 % 1;
@@ -381,7 +406,8 @@
       });
     }
     el.classList.add('jc-tr'); el.style.transitionDuration = dur + 'ms';
-    Object.assign(el.style, { opacity: 0, transform: hacia.transform || el.style.transform, filter: hacia.filter || '' });
+    void el.offsetWidth;
+    Object.assign(el.style, { opacity: hacia.opacity != null ? hacia.opacity : 1, transform: hacia.transform || el.style.transform, filter: hacia.filter || '', clipPath: hacia.clipPath || el.style.clipPath });
     setTimeout(() => el.remove(), dur + 60);
   }
 
@@ -400,7 +426,9 @@
 
   // tipo: nubes, cielo, nieve, estrellas, bokeh, aurora, ondas, gradiente, rayos, destellos, polvo, vidriera, constelacion, acuarela, brasas, led
   // colores: { fondo, acento, acento2 } · opciones: { ancho, alto, unCuadro (dibuja una sola vez), tiempo, semilla }
+  const ESCALA_FONDO = { nubes: .5, cielo: .5, aurora: .5, gradiente: .45, acuarela: .55, vidriera: .6, rayos: .6, bokeh: .6, polvo: .7, ondas: .6, cintas: .6, led: .7 };
   function fondoAnimado(canvas, tipo, colores = {}, opciones = {}) {
+    let cuenta = 0;
     const ctx = canvas.getContext('2d');
     const base = colores.fondo || '#0d1a17', acento = colores.acento || '#d6b26a', acento2 = colores.acento2 || mezcla(acento, '#ffffff', .45);
     const claro = esClaro(base);
@@ -418,10 +446,12 @@
       return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf; }
     function lienzoChico(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
     function medir() {
-      const w = opciones.ancho || canvas.clientWidth || 1920, h = opciones.alto || canvas.clientHeight || 1080;
+      // Los fondos suaves se dibujan a menor resolución (se ven igual y la computadora trabaja mucho menos)
+      const f = opciones.unCuadro ? 1 : (ESCALA_FONDO[tipo] || .8) * (opciones.ligero ? .6 : 1);
+      const w = Math.round((opciones.ancho || canvas.clientWidth || 1920) * f), h = Math.round((opciones.alto || canvas.clientHeight || 1080) * f);
       if (w === W && h === H) return;
       W = canvas.width = w; H = canvas.height = h;
-      const k = W * H / (1920 * 1080), sk = Math.sqrt(k + .05);
+      const k = (W / f) * (H / f) / (1920 * 1080), sk = Math.sqrt(k + .05) * f;
       parts = [];
       if (tipo === 'nieve') parts = Array.from({ length: Math.round(260 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: .3 + r() * .7, f: r() * 6.28 }));
       else if (tipo === 'estrellas') parts = Array.from({ length: Math.round(380 * k) + 30 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() * 2 }));
@@ -455,7 +485,59 @@
       });
       else if (tipo === 'brasas') parts = Array.from({ length: Math.round(130 * k) + 25 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .4 + r() * 1.2, c: r() < .5 }));
       else if (tipo === 'led') { aux.cols = 64; aux.paso = W / aux.cols; aux.filas = Math.ceil(H / aux.paso) + 1; }
+      else if (tipo === 'esferas') {
+        const n = Math.max(7, Math.round(11 * Math.sqrt(W / 1920 + .1)));
+        parts = Array.from({ length: n }, (_, i) => {
+          const x = (i + .5 + (r() - .5) * .5) / n, centro = Math.abs(x - .5) < .25;
+          // las del centro quedan cortas y pequeñas para que la letra se lea
+          return { x: x * W, largo: H * (centro ? .02 + r() * .05 : .1 + r() * .22), rad: s0(W, H) * (centro ? .022 + r() * .014 : .04 + r() * .035), c: FESTIVOS(acento, acento2)[i % 4], f: r() * 6.28, v: .5 + r() * .5, z: r() };
+        });
+        aux.fondoLuz = Array.from({ length: 22 }, () => ({ x: r() * W, y: r() * H, rad: s0(W, H) * (.03 + r() * .08), c: r() < .5 ? acento : acento2, f: r() * 6.28 }));
+      } else if (tipo === 'luces') {
+        const pal = [acento, acento2, '#ff4040', '#3ddc84', '#ffd166', '#4cc9f0'];
+        aux.hilos = [[.0, .12, .1], [.0, .28, .07], [1, .9, -.06]].map(([, y, comba], j) => {
+          const focos = [], nf = Math.round(W / (s0(W, H) * .085));
+          for (let i = 0; i <= nf; i++) focos.push({ u: i / nf, c: pal[(i + j) % pal.length], f: r() * 6.28, v: 1 + r() * 2 });
+          return { y, comba, focos };
+        });
+        parts = Array.from({ length: 18 }, () => ({ x: r() * W, y: r() * H, rad: s0(W, H) * (.03 + r() * .07), c: pal[Math.floor(r() * pal.length)], f: r() * 6.28 }));
+      } else if (tipo === 'arboles') {
+        aux.arboles = [[.1, .58], [.25, .4], [.76, .42], [.9, .62]].map(([x, h]) => ({ x: x * W, h: h * H, puntos: Array.from({ length: 170 }, (_, i) => ({ s: i / 170, f: r() * 6.28, c: r() < .25 ? acento2 : acento })) }));
+        parts = Array.from({ length: Math.round(120 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: .3 + r() * .7, f: r() * 6.28 }));
+      } else if (tipo === 'copos') {
+        aux.copo = (() => { const c = lienzoChico(128, 128), g = c.getContext('2d'); g.translate(64, 64); g.strokeStyle = '#fff'; g.lineCap = 'round';
+          for (let a = 0; a < 6; a++) { g.save(); g.rotate(a * Math.PI / 3); g.lineWidth = 5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -56); g.stroke(); g.lineWidth = 4;
+            for (const [y, l] of [[-22, 16], [-38, 12]]) { g.beginPath(); g.moveTo(0, y); g.lineTo(-l, y - l * .9); g.moveTo(0, y); g.lineTo(l, y - l * .9); g.stroke(); } g.restore(); }
+          g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 6, 0, 6.28); g.fill(); return c; })();
+        parts = Array.from({ length: Math.round(46 * Math.sqrt(k)) + 10 }, () => ({ x: r() * W, y: r() * H, z: r(), giro: r() * 6.28, vg: (r() - .5) * .4, f: r() * 6.28 }));
+        aux.nieve = Array.from({ length: Math.round(150 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28 }));
+      } else if (tipo === 'cintas') {
+        parts = Array.from({ length: 4 }, (_, i) => ({ y: .3 + i * .14, amp: .08 + r() * .08, frec: 1 + r() * 1.2, v: .15 + r() * .2, f: r() * 6.28, grosor: .02 + r() * .035, c: i % 2 ? acento2 : acento }));
+        aux.chispas = Array.from({ length: Math.round(90 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .4 + r() * 1.4 }));
+      } else if (tipo === 'geometrico') {
+        parts = Array.from({ length: 9 }, (_, i) => ({ x: r() * W, y: r() * H, lados: [3, 4, 6, 3, 4][i % 5], rad: s0(W, H) * (.06 + r() * .16), giro: r() * 6.28, vg: (r() - .5) * .25, vx: (r() - .5) * .15, vy: (r() - .5) * .12, c: i % 3 ? acento : acento2 }));
+        aux.chispas = Array.from({ length: 50 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() }));
+      } else if (tipo === 'fuegos') { aux.rafagas = []; aux.prox = 0; aux.pal = [acento, acento2, '#ff4d6d', '#7cc6ff', '#ffd166', '#b5ff8a', '#ff9f43']; aux.ultimo = 0; }
+      else if (tipo === 'confeti') {
+        const pal = [acento, acento2, '#ffffff', '#ff4d6d', '#4cc9f0', '#ffd166'];
+        parts = Array.from({ length: Math.round(170 * k) + 30 }, () => ({ x: r() * W, y: r() * H, z: .35 + r() * .65, giro: r() * 6.28, vg: (r() - .5) * .12, f: r() * 6.28, c: pal[Math.floor(r() * pal.length)], forma: r() < .3 }));
+      } else if (tipo === 'velas') {
+        aux.velas = [[.07, .3], [.16, .22], [.84, .24], [.93, .32], [.25, .12], [.75, .14]].map(([x, h], i) => ({ x: x * W, h: h * H, w: s0(W, H) * (.03 + (i % 2) * .008), f: r() * 6.28 }));
+        parts = Array.from({ length: 26 }, () => ({ x: r() * W, y: r() * H * .8, rad: s0(W, H) * (.03 + r() * .09), f: r() * 6.28 }));
+      } else if (tipo === 'neon') {
+        const figs = ['arbol', 'estrella', 'regalo', 'esfera', 'arbol', 'estrella', 'campana', 'esfera'];
+        parts = figs.map((fig, i) => { const lado = i % 2 ? .82 + r() * .12 : .06 + r() * .12; return { fig, x: lado * W, y: (.12 + (i >> 1) * .24 + r() * .06) * H, tam: s0(W, H) * (.045 + r() * .035), c: [acento, acento2, '#ff3d7f', '#39ff9f'][i % 4], f: r() * 6.28, giro: (r() - .5) * .4 }; });
+      } else if (tipo === 'lluvia') {
+        parts = Array.from({ length: Math.round(260 * k) + 30 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() * 2 }));
+        aux.fugaces = Array.from({ length: 7 }, () => ({ x: r() * W * 1.3, y: -r() * H, v: .6 + r() * .8, largo: .08 + r() * .12 }));
+      } else if (tipo === 'montanas') {
+        aux.capas = [.62, .7, .78, .88].map((y, i) => ({ y, pts: Array.from({ length: 14 }, () => r()), amp: .12 - i * .02, c: mezcla(base, '#000000', .25 + i * .18) }));
+        parts = Array.from({ length: 5 }, () => ({ y: .55 + r() * .3, v: .006 + r() * .01, f: r(), ancho: .4 + r() * .4 }));
+      } else if (tipo === 'reflejos') parts = Array.from({ length: 6 }, (_, i) => ({ c: [acento, acento2, mezcla(acento, '#ff7a3d', .5)][i % 3], f: r() * 6.28, v: .04 + r() * .05, rad: s0(W, H) * (.25 + r() * .3) }));
+      else if (tipo === 'burbujas') parts = Array.from({ length: Math.round(110 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() }));
     }
+    function s0(w, h) { return Math.min(w, h) * 1.6; }
+    function FESTIVOS(a, b) { return [a, b, mezcla(a, '#ffffff', .25), mezcla(b, '#000000', .2)]; }
     function pintarBase(oscurecer = .55) {
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
       ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
@@ -470,6 +552,7 @@
     }
     function cuadro(ahora) {
       if (!vivo) return;
+      if (opciones.ligero && !opciones.unCuadro && (cuenta++ & 1)) { requestAnimationFrame(cuadro); return; } // vistas previas a 30 cuadros por segundo
       medir();
       const t = (ahora - t0) / 1000, s = Math.min(W, H), k1 = s / 1080;
       if (tipo === 'nubes' || tipo === 'cielo') {
@@ -666,6 +749,222 @@
           const b = Math.pow(Math.max(0, (v - .25) * 1.5), 1.6);
           ctx.globalAlpha = .07 + b * .9; ctx.fillStyle = mez > .5 ? acento : acento2;
           ctx.beginPath(); ctx.arc((i + .5) * paso, (j + .5) * paso, paso * .3, 0, 6.28); ctx.fill();
+        }
+      } else if (tipo === 'esferas') { // esferas colgando que se mecen, con luces detrás
+        pintarBase(.45);
+        ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
+        for (const b of aux.fondoLuz) { ctx.globalAlpha = .5 + .5 * Math.sin(t * .6 + b.f); brillo(b.x, b.y, b.rad, b.c, claro ? .18 : .14); }
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        for (const p of parts) {
+          const ang = Math.sin(t * p.v + p.f) * .09, L = p.largo;
+          const x = p.x + Math.sin(ang) * L, y = Math.cos(ang) * L, R = p.rad;
+          ctx.strokeStyle = hex(mezcla(acento, '#ffffff', .4), .55); ctx.lineWidth = Math.max(1, 1.5 * k1);
+          ctx.beginPath(); ctx.moveTo(p.x, 0); ctx.lineTo(x, y); ctx.stroke();
+          ctx.fillStyle = mezcla(acento, '#fff3c4', .35); ctx.fillRect(x - R * .22, y - R * .08, R * .44, R * .24); // tapita
+          const g = ctx.createRadialGradient(x - R * .35, y + R * .75, R * .08, x, y + R * 1.12, R * 1.08);
+          g.addColorStop(0, mezcla(p.c, '#ffffff', .75)); g.addColorStop(.25, mezcla(p.c, '#ffffff', .15)); g.addColorStop(.8, p.c); g.addColorStop(1, mezcla(p.c, '#000000', .55));
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y + R * 1.12, R, 0, 6.28); ctx.fill();
+          const bril = .35 + .35 * Math.sin(t * 1.7 + p.f);
+          ctx.globalCompositeOperation = 'lighter'; brillo(x - R * .3, y + R * .75, R * .5, '#ffffff', bril * .6); ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = hex(mezcla(acento, '#ffffff', .5), .35); ctx.lineWidth = Math.max(1, R * .05);
+          ctx.beginPath(); ctx.ellipse(x, y + R * 1.12, R * .98, R * .28, 0, 0, 6.28); ctx.stroke(); // franja
+        }
+      } else if (tipo === 'luces') { // hilos de focos de colores que titilan
+        pintarBase(.5);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const b of parts) { ctx.globalAlpha = .45 + .4 * Math.sin(t * .5 + b.f); brillo(b.x, b.y, b.rad, b.c, .12); }
+        ctx.globalAlpha = 1;
+        for (const h of aux.hilos) {
+          const yb = h.y * H, cb = h.comba * H, punto = u => [u * W, yb + Math.sin(u * Math.PI) * cb + Math.sin(t * .6 + u * 3) * 4 * k1];
+          ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(20,24,20,.85)'; ctx.lineWidth = 3 * k1;
+          ctx.beginPath(); for (let u = 0; u <= 1.001; u += .02) { const [x, y] = punto(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+          for (const f of h.focos) {
+            const [x, y] = punto(f.u), on = .55 + .45 * Math.sin(t * f.v + f.f);
+            ctx.globalCompositeOperation = 'lighter'; brillo(x, y + 12 * k1, 46 * k1, f.c, .55 * on);
+            ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = mezcla(f.c, '#ffffff', .35 * on);
+            ctx.beginPath(); ctx.ellipse(x, y + 12 * k1, 7 * k1, 11 * k1, 0, 0, 6.28); ctx.fill();
+            ctx.fillStyle = '#2a2f2a'; ctx.fillRect(x - 4 * k1, y, 8 * k1, 6 * k1);
+          }
+        }
+      } else if (tipo === 'arboles') { // árboles hechos de luces que giran
+        pintarBase(.4);
+        ctx.fillStyle = '#fff';
+        for (const p of parts) { p.y += (.3 + p.z) * .5 * k1; p.x += Math.sin(t * .5 + p.f) * .3; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .2 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 2) * k1, 0, 6.28); ctx.fill(); }
+        ctx.globalCompositeOperation = 'lighter';
+        for (const a of aux.arboles) {
+          const base = H * .98;
+          for (const q of a.puntos) {
+            const ang = q.s * 26 + t * .7, ancho = (1 - q.s) * a.h * .36, z = Math.sin(ang);
+            const x = a.x + Math.cos(ang) * ancho, y = base - q.s * a.h;
+            const b = (.45 + .55 * Math.max(0, Math.sin(t * 2.2 + q.f))) * (.45 + .55 * (z + 1) / 2);
+            brillo(x, y, (7 + 9 * (z + 1) / 2) * k1, q.c, .95 * b);
+          }
+          estrella4(a.x, base - a.h - 14 * k1, (16 + 5 * Math.sin(t * 2)) * k1, mezcla(acento, '#ffffff', .5), .95);
+          ctx.globalAlpha = 1; brillo(a.x, base - a.h - 14 * k1, 60 * k1, acento, .35);
+        }
+      } else if (tipo === 'copos') { // copos de nieve grandes que giran
+        pintarBase(.5);
+        ctx.globalAlpha = 1; brillo(W * .5, H * .35, Math.max(W, H) * .6, acento, claro ? .2 : .14);
+        ctx.fillStyle = '#fff';
+        for (const p of aux.nieve) { p.y += (.3 + p.z) * .6 * k1; p.x += Math.sin(t * .6 + p.f) * .3; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .25 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 1.8) * k1, 0, 6.28); ctx.fill(); }
+        for (const p of parts) {
+          p.y += (.15 + p.z * .5) * k1; p.x += Math.sin(t * .3 + p.f) * .25; p.giro += p.vg * .02;
+          const tam = (14 + p.z * 46) * k1;
+          if (p.y > H + tam) { p.y = -tam; p.x = r() * W; }
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.globalAlpha = (.25 + p.z * .6) * (claro ? .9 : .8);
+          ctx.drawImage(aux.copo, -tam / 2, -tam / 2, tam, tam); ctx.restore();
+        }
+      } else if (tipo === 'cintas') { // cintas de luz que ondulan
+        pintarBase(.45);
+        ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
+        for (const c of parts) {
+          for (let capa = 0; capa < 3; capa++) {
+            ctx.beginPath();
+            const yc = u => H * (c.y + c.amp * Math.sin(u * 6.28 * c.frec + t * c.v + c.f + capa * .25)), g = u => H * c.grosor * (.5 + .5 * Math.sin(u * 9 + t * .4 + c.f)) * (1 - capa * .25);
+            for (let u = 0; u <= 1.001; u += .01) { const x = u * W, y = yc(u) - g(u); u ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+            for (let u = 1; u >= -.001; u -= .01) ctx.lineTo(u * W, yc(u) + g(u));
+            ctx.closePath();
+            const gr = ctx.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, hex(c.c, 0)); gr.addColorStop(.3, hex(c.c, .3)); gr.addColorStop(.7, hex(mezcla(c.c, '#ffffff', .3), .32)); gr.addColorStop(1, hex(c.c, 0));
+            ctx.fillStyle = gr; ctx.globalAlpha = 1; ctx.fill();
+          }
+        }
+        for (const p of aux.chispas) { const b = Math.pow(Math.max(0, Math.sin(t * p.v + p.f)), 6); if (b > .03) estrella4(p.x, p.y, (4 + p.z * 9) * k1 * (.5 + b), mezcla(acento, '#ffffff', .5), b * .9); }
+      } else if (tipo === 'geometrico') { // figuras de línea que giran (estilo navidad geométrica)
+        pintarBase(.4);
+        ctx.globalAlpha = 1; brillo(W * .5, H * .5, Math.max(W, H) * .55, acento, claro ? .16 : .1);
+        ctx.lineWidth = Math.max(1, 1.6 * k1);
+        for (const p of parts) {
+          p.x += p.vx * k1; p.y += p.vy * k1; p.giro += p.vg * .01;
+          if (p.x < -p.rad) p.x = W + p.rad; if (p.x > W + p.rad) p.x = -p.rad; if (p.y < -p.rad) p.y = H + p.rad; if (p.y > H + p.rad) p.y = -p.rad;
+          for (let anillo = 0; anillo < 2; anillo++) {
+            const R = p.rad * (1 - anillo * .35);
+            ctx.strokeStyle = hex(p.c, (claro ? .45 : .32) * (1 - anillo * .3));
+            ctx.beginPath();
+            for (let i = 0; i <= p.lados; i++) { const a = p.giro * (anillo ? -1 : 1) + i / p.lados * 6.283; const x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+            ctx.stroke();
+          }
+        }
+        for (const p of aux.chispas) { const b = .5 + .5 * Math.sin(t * p.v + p.f); ctx.globalAlpha = b * .7; ctx.fillStyle = acento; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(.785); const q = (2 + p.z * 4) * k1; ctx.fillRect(-q / 2, -q / 2, q, q); ctx.restore(); }
+      } else if (tipo === 'fuegos') { // fuegos artificiales (fin de año)
+        const paso = (dt) => {
+          aux.ultimo += dt;
+          if (aux.ultimo > aux.prox) {
+            aux.ultimo = 0; aux.prox = .35 + r() * .8;
+            const cx = W * (.15 + r() * .7), cy = H * (.12 + r() * .4), c = aux.pal[Math.floor(r() * aux.pal.length)], c2 = aux.pal[Math.floor(r() * aux.pal.length)];
+            const n = 70 + Math.floor(r() * 40), vel = (2.2 + r() * 1.8) * k1 * 1.6;
+            aux.rafagas.push(...Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + r() * .1, v = vel * (.75 + r() * .35); return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, c: r() < .7 ? c : c2 }; }));
+          }
+          for (const q of aux.rafagas) { q.vx *= .985; q.vy = q.vy * .985 + .035 * k1; q.x += q.vx; q.y += q.vy; q.vida -= .0105; }
+          aux.rafagas = aux.rafagas.filter(q => q.vida > 0);
+        };
+        const dibujar = () => {
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .22; ctx.fillStyle = base; ctx.fillRect(0, 0, W, H); // estela
+          ctx.globalCompositeOperation = 'lighter';
+          for (const q of aux.rafagas) { ctx.globalAlpha = Math.min(1, q.vida * 1.3) * (.6 + .4 * Math.sin(q.vida * 40)); ctx.fillStyle = q.c; ctx.beginPath(); ctx.arc(q.x, q.y, 2.2 * k1, 0, 6.28); ctx.fill(); }
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .5;
+          const g = ctx.createLinearGradient(0, H * .7, 0, H); g.addColorStop(0, hex(base, 0)); g.addColorStop(1, hex(mezcla(base, acento, .25), .9)); ctx.fillStyle = g; ctx.fillRect(0, H * .7, W, H * .3);
+        };
+        if (!aux.iniciado) { aux.iniciado = true; ctx.globalAlpha = 1; ctx.fillStyle = base; ctx.fillRect(0, 0, W, H); if (opciones.unCuadro) for (let i = 0; i < 150; i++) { paso(1 / 60 * 3); dibujar(); } }
+        const ahoraS = t; paso(Math.min(.05, ahoraS - (aux.tPrev || ahoraS))); aux.tPrev = ahoraS; dibujar();
+      } else if (tipo === 'confeti') { // confeti que cae girando
+        pintarBase(.35);
+        ctx.globalAlpha = 1; brillo(W * .5, H * .3, Math.max(W, H) * .6, acento, claro ? .18 : .14);
+        for (const p of parts) {
+          p.y += (.6 + p.z * 1.4) * k1; p.x += Math.sin(t * 1.2 + p.f) * .8 * k1; p.giro += p.vg;
+          if (p.y > H + 20) { p.y = -20; p.x = r() * W; }
+          const w = (6 + p.z * 9) * k1, h = (10 + p.z * 12) * k1, flip = Math.cos(t * 3 + p.f);
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.scale(flip, 1); ctx.globalAlpha = .55 + p.z * .45;
+          ctx.fillStyle = Math.abs(flip) < .3 ? mezcla(p.c, '#ffffff', .4) : p.c;
+          if (p.forma) { ctx.beginPath(); ctx.arc(0, 0, w * .55, 0, 6.28); ctx.fill(); } else ctx.fillRect(-w / 2, -h / 2, w, h);
+          ctx.restore();
+        }
+      } else if (tipo === 'velas') { // velas encendidas a los lados con luz cálida
+        pintarBase(.5);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const b of parts) { ctx.globalAlpha = .5 + .3 * Math.sin(t * .4 + b.f); brillo(b.x, b.y, b.rad, acento, .1); }
+        ctx.globalAlpha = 1;
+        for (const v of aux.velas) {
+          const fl = .85 + .15 * Math.sin(t * 11 + v.f) * Math.sin(t * 7.3 + v.f * 2), y0 = H - v.h, ox = Math.sin(t * 3 + v.f) * v.w * .08;
+          ctx.globalCompositeOperation = 'lighter'; brillo(v.x, y0 - v.w * 1.1, v.w * 7 * fl, acento, .28 * fl);
+          ctx.globalCompositeOperation = 'source-over';
+          const g = ctx.createLinearGradient(v.x - v.w / 2, 0, v.x + v.w / 2, 0); g.addColorStop(0, mezcla(acento2, '#000000', .35)); g.addColorStop(.4, acento2); g.addColorStop(1, mezcla(acento2, '#000000', .5));
+          ctx.fillStyle = g; ctx.fillRect(v.x - v.w / 2, y0, v.w, v.h);
+          ctx.fillStyle = hex(acento, .35); ctx.fillRect(v.x - v.w / 2, y0, v.w, v.w * .15);
+          ctx.globalCompositeOperation = 'lighter';
+          const fh = v.w * 1.3 * fl, fx = v.x + ox, fy = y0 - v.w * .15;
+          const gf = ctx.createRadialGradient(fx, fy - fh * .35, 0, fx, fy - fh * .35, fh * .8); gf.addColorStop(0, 'rgba(255,255,230,1)'); gf.addColorStop(.35, hex(acento, .95)); gf.addColorStop(1, hex(acento, 0));
+          ctx.fillStyle = gf; ctx.beginPath(); ctx.moveTo(fx, fy - fh * 1.25); ctx.quadraticCurveTo(fx + fh * .38, fy - fh * .2, fx, fy); ctx.quadraticCurveTo(fx - fh * .38, fy - fh * .2, fx, fy - fh * 1.25); ctx.fill();
+        }
+      } else if (tipo === 'neon') { // figuras navideñas de neón que parpadean
+        pintarBase(.3);
+        const dibujaFig = (p) => {
+          const a = p.tam; ctx.beginPath();
+          if (p.fig === 'arbol') { ctx.moveTo(0, -a); ctx.lineTo(a * .55, -a * .2); ctx.lineTo(a * .3, -a * .2); ctx.lineTo(a * .75, a * .55); ctx.lineTo(-a * .75, a * .55); ctx.lineTo(-a * .3, -a * .2); ctx.lineTo(-a * .55, -a * .2); ctx.closePath(); ctx.moveTo(-a * .12, a * .55); ctx.lineTo(-a * .12, a * .8); ctx.lineTo(a * .12, a * .8); ctx.lineTo(a * .12, a * .55); }
+          else if (p.fig === 'estrella') for (let i = 0; i <= 10; i++) { const ang = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? a * .42 : a; i ? ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr) : ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+          else if (p.fig === 'regalo') { ctx.rect(-a * .7, -a * .3, a * 1.4, a); ctx.moveTo(0, -a * .3); ctx.lineTo(0, a * .7); ctx.moveTo(0, -a * .3); ctx.quadraticCurveTo(-a * .6, -a * .9, -a * .1, -a * .3); ctx.moveTo(0, -a * .3); ctx.quadraticCurveTo(a * .6, -a * .9, a * .1, -a * .3); }
+          else if (p.fig === 'campana') { ctx.moveTo(-a * .7, a * .5); ctx.quadraticCurveTo(-a * .5, a * .3, -a * .45, -a * .2); ctx.quadraticCurveTo(-a * .4, -a * .8, 0, -a * .8); ctx.quadraticCurveTo(a * .4, -a * .8, a * .45, -a * .2); ctx.quadraticCurveTo(a * .5, a * .3, a * .7, a * .5); ctx.closePath(); ctx.moveTo(a * .12, a * .6); ctx.arc(0, a * .6, a * .12, 0, 6.28); }
+          else { ctx.arc(0, a * .1, a * .7, 0, 6.28); ctx.moveTo(-a * .15, -a * .6); ctx.lineTo(-a * .15, -a * .78); ctx.lineTo(a * .15, -a * .78); ctx.lineTo(a * .15, -a * .6); }
+        };
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        for (const p of parts) {
+          const parp = (Math.sin(t * 9 + p.f * 7) > .93) ? .35 : 1, on = parp * (.82 + .18 * Math.sin(t * 2 + p.f));
+          ctx.save(); ctx.translate(p.x, p.y + Math.sin(t * .6 + p.f) * 6 * k1); ctx.rotate(p.giro + Math.sin(t * .3 + p.f) * .05);
+          ctx.globalCompositeOperation = 'lighter';
+          for (const [w, al] of [[16, .08], [9, .16], [4.5, .45]]) { ctx.strokeStyle = hex(p.c, al * on); ctx.lineWidth = w * k1; dibujaFig(p); ctx.stroke(); }
+          ctx.strokeStyle = hex(mezcla(p.c, '#ffffff', .7), .95 * on); ctx.lineWidth = 1.8 * k1; dibujaFig(p); ctx.stroke();
+          ctx.restore();
+        }
+      } else if (tipo === 'lluvia') { // lluvia de estrellas fugaces
+        pintarBase(.5);
+        ctx.globalAlpha = 1; brillo(W * .5, H * 1.1, Math.max(W, H) * .7, acento, claro ? .2 : .16);
+        for (const p of parts) { const b = .3 + .7 * Math.abs(Math.sin(t * p.v + p.f)); ctx.globalAlpha = b * (.25 + p.z * .6); ctx.fillStyle = p.z > .9 ? acento : '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, (.5 + p.z * 1.6) * k1, 0, 6.28); ctx.fill(); }
+        ctx.globalCompositeOperation = 'lighter';
+        for (const q of aux.fugaces) {
+          q.x -= q.v * 4 * k1; q.y += q.v * 4 * k1 * .55;
+          if (q.y > H * 1.1 || q.x < -W * .2) { q.x = W * (.3 + r()); q.y = -r() * H * .4; }
+          const L = q.largo * W, g = ctx.createLinearGradient(q.x, q.y, q.x + L, q.y - L * .55); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.2, hex(acento, .6)); g.addColorStop(1, hex(acento, 0));
+          ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 2.2 * k1; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + L, q.y - L * .55); ctx.stroke();
+          brillo(q.x, q.y, 10 * k1, '#ffffff', .8);
+        }
+      } else if (tipo === 'montanas') { // montañas en capas con el sol saliendo y neblina
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        const cielo = ctx.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, mezcla(base, '#000000', .2)); cielo.addColorStop(.55, mezcla(base, acento, .55)); cielo.addColorStop(.75, acento2); ctx.fillStyle = cielo; ctx.fillRect(0, 0, W, H);
+        const sy = H * (.62 - .03 * Math.sin(t * .05));
+        ctx.globalCompositeOperation = 'lighter'; brillo(W * .5, sy, H * .9, acento, .5); brillo(W * .5, sy, H * .12, '#fff6e0', .9);
+        ctx.globalCompositeOperation = 'source-over';
+        aux.capas.forEach((c, i) => {
+          ctx.fillStyle = c.c; ctx.beginPath(); ctx.moveTo(0, H);
+          const n = c.pts.length - 1;
+          for (let j = 0; j <= n; j++) { const x = j / n * W, y = H * (c.y - c.amp * c.pts[j]); j ? ctx.lineTo(x, y) : ctx.lineTo(0, y); }
+          ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+          for (const m of parts) if (Math.abs(m.y - c.y) < .05) { // neblina entre capas
+            const x = ((m.f + t * m.v) % 1.6 - .3) * W;
+            const g = ctx.createRadialGradient(x, H * m.y, 0, x, H * m.y, W * m.ancho * .5); g.addColorStop(0, hex('#ffffff', .16)); g.addColorStop(1, hex('#ffffff', 0));
+            ctx.fillStyle = g; ctx.fillRect(x - W * m.ancho * .5, H * m.y - W * m.ancho * .5, W * m.ancho, W * m.ancho);
+          }
+        });
+      } else if (tipo === 'reflejos') { // reflejos y destellos de lente (light leaks)
+        pintarBase(.5);
+        ctx.globalCompositeOperation = 'lighter';
+        parts.forEach((p, i) => {
+          const x = W * (.5 + .7 * Math.sin(t * p.v + p.f)), y = H * (.5 + .55 * Math.cos(t * p.v * .8 + p.f * 1.3));
+          ctx.globalAlpha = 1; brillo(x, y, p.rad, p.c, .3);
+          if (i === 0) { // destello de lente: puntos en línea con el centro
+            for (let j = 1; j <= 4; j++) { const k2 = j * .28; brillo(x + (W / 2 - x) * k2 * 2, y + (H / 2 - y) * k2 * 2, s * .02 * (j % 2 ? 2 : 1), j % 2 ? acento2 : acento, .22); }
+            ctx.globalAlpha = .25; ctx.strokeStyle = hex(mezcla(p.c, '#ffffff', .5), .5); ctx.lineWidth = 2 * k1; ctx.beginPath(); ctx.moveTo(x - W * .4, y); ctx.lineTo(x + W * .4, y); ctx.stroke();
+          }
+        });
+      } else if (tipo === 'burbujas') { // burbujas que suben, como en una copa
+        pintarBase(0);
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, hex(base, 1)); g.addColorStop(1, hex(mezcla(base, acento, .45), 1)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of parts) {
+          p.y -= (.5 + p.z * 1.6) * p.v * k1 * (1 + (1 - p.y / H) * .6); p.x += Math.sin(t * 2 + p.f) * .5 * k1;
+          if (p.y < -10) { p.y = H + 10; p.x = r() * W; }
+          const R = (2 + p.z * 7) * k1;
+          ctx.globalAlpha = .35 + p.z * .45; ctx.strokeStyle = mezcla(acento2, '#ffffff', .5); ctx.lineWidth = Math.max(1, R * .18);
+          ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.28); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x - R * .35, p.y - R * .35, R * .25, 0, 6.28); ctx.fill();
         }
       } else pintarBase();
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';

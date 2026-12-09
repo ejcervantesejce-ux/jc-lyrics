@@ -2,6 +2,9 @@
 
 App de proyección para los servicios de la iglesia LR Petén: letras de canciones, Biblia, anuncios, cuenta regresiva, logos y salida directa a OBS (Facebook, TikTok e Instagram). Se puede controlar desde el celular.
 
+## Nuevo en la versión 0.4.4
+Mira `CAMBIOS.md`: temas de Navidad y Fin de año, «Estilo rápido», 17 transiciones, cuentas regresivas con estilos, pantalla de prueba dentro del panel, Buscar todo (Ctrl + K) y cinta de avisos.
+
 ## Nuevo en la versión 0.4.2
 - **Pantalla de prueba:** debajo de la vista previa, «Abrir pantalla de prueba» abre una ventana que simula el proyector. Arriba eliges qué salida ver o «Ver todas» (proyector, vertical, cámara) a la vez. Sirve para practicar sin otra pantalla conectada. En «Salidas y OBS» cada salida tiene también un botón «Probar».
 - **Actualizaciones:** el botón ↻ (arriba a la derecha) busca e instala las versiones nuevas sin volver a descargar nada.
