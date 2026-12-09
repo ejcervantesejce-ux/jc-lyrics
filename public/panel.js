@@ -244,6 +244,11 @@ function pintarPres() {
       d.medio ? (d.medio.tipo === 'video' ? el('video', { src: d.medio.src, muted: true, preload: 'metadata' }) : el('img', { src: d.medio.tipo === 'youtube' ? d.medio.miniatura : d.medio.src, loading: 'lazy' }))
         : el('div', {}, el('div', { class: 'tx' }, textoConAcentos(d.texto)), d.texto2 ? el('div', { class: 'tx2', text: d.texto2 }) : null),
       el('span', { class: 'num', text: i + 1 }));
+    arrastrable(tarjeta, () => {
+      const it = itemDePres(pres); if (!it) return null;
+      if (pres.tipo === 'biblia' && d.num) { it.verso = d.num; if (!/:/.test(pres.cita)) it.titulo = pres.titulo + ` · v. ${d.num}`; }
+      return it;
+    });
     cont.append(tarjeta);
   });
   marcarVivo();
@@ -258,51 +263,153 @@ function guardarServicio() {
 
 const ICONOS = { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncios', texto: 'Texto', diseno: 'Diseño' };
 let arrastre = -1;
+// ---------- Arrastrar y clic derecho (agregar al servicio desde cualquier lista) ----------
+const TIPO_ARRASTRE = 'application/x-jc-item';
+function agregarAlServicio(it, pos = D.servicio.items.length, abrir = false) {
+  if (!it) return;
+  pos = Math.max(0, Math.min(pos, D.servicio.items.length));
+  D.servicio.items.splice(pos, 0, it);
+  if (idxServicioSel >= pos) idxServicioSel++;
+  if (abrir) idxServicioSel = pos;
+  guardarServicio(); pintarServicio();
+  avisar(`Agregado al servicio: ${it.titulo}`);
+}
+// Hace que un elemento de una lista se pueda arrastrar al servicio y tenga menú de clic derecho.
+// dameItem() devuelve el elemento del servicio; dameOpciones() opciones extra del menú.
+function arrastrable(nodo, dameItem, extras = {}) {
+  nodo.draggable = true;
+  nodo.addEventListener('dragstart', e => {
+    const it = dameItem(); if (!it) return;
+    e.dataTransfer.setData(TIPO_ARRASTRE, JSON.stringify(it));
+    e.dataTransfer.setData('text/plain', it.titulo || '');
+    e.dataTransfer.effectAllowed = 'copy';
+    const f = el('div', { class: 'arrastre-fantasma', text: '+ ' + (it.titulo || 'Agregar') });
+    document.body.append(f); e.dataTransfer.setDragImage(f, 10, 14); setTimeout(() => f.remove(), 0);
+    $('listaServicio').classList.add('soltar');
+  });
+  nodo.addEventListener('dragend', () => $('listaServicio').classList.remove('soltar'));
+  nodo.addEventListener('contextmenu', e => {
+    const it = dameItem(); if (!it) return;
+    e.preventDefault();
+    menuCtx(e.clientX, e.clientY, [
+      ['＋', 'Agregar al servicio', () => agregarAlServicio(it)],
+      ['⤒', 'Agregar después del seleccionado', () => agregarAlServicio(it, idxServicioSel >= 0 ? idxServicioSel + 1 : D.servicio.items.length)],
+      null,
+      ['▶', 'Abrir', async () => { try { abrirPres(await presDeItem(it)); } catch (er) { avisar(er.message, true); } }],
+      ['●', 'Poner al aire', async () => { try { const p = await presDeItem(it); abrirPres(p); alAire(p, p.objetivo || 0); } catch (er) { avisar(er.message, true); } }],
+      ...(extras.opciones ? [null, ...extras.opciones()] : []),
+    ]);
+  });
+}
+function menuCtx(x, y, opciones) {
+  document.querySelectorAll('.menu-ctx').forEach(m => m.remove());
+  const m = el('div', { class: 'menu-ctx', role: 'menu' });
+  for (const o of opciones) {
+    if (!o) { m.append(el('hr')); continue; }
+    const [ico, txt, fn, clase] = o;
+    m.append(el('button', { type: 'button', class: clase || '', onclick: () => { m.remove(); fn(); } }, el('span', { text: ico }), el('span', { text: txt })));
+  }
+  document.body.append(m);
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(x, innerWidth - r.width - 6) + 'px';
+  m.style.top = Math.min(y, innerHeight - r.height - 6) + 'px';
+  const cerrar = ev => { if (!m.contains(ev.target)) { m.remove(); removeEventListener('mousedown', cerrar, true); } };
+  setTimeout(() => addEventListener('mousedown', cerrar, true));
+  addEventListener('keydown', function esc(ev) { if (ev.key === 'Escape') { m.remove(); removeEventListener('keydown', esc); } });
+}
+
+// La lista del servicio recibe lo que se suelta (de otras listas o para cambiar el orden)
+(function prepararSoltar() {
+  const ol = $('listaServicio');
+  const limpiarMarcas = () => ol.querySelectorAll('.marca-arriba,.marca-abajo').forEach(x => x.classList.remove('marca-arriba', 'marca-abajo'));
+  function posicion(e) {
+    const lis = [...ol.querySelectorAll('li:not(.vacia)')];
+    for (let i = 0; i < lis.length; i++) { const r = lis[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) return { i, li: lis[i], arriba: true }; }
+    return { i: lis.length, li: lis[lis.length - 1], arriba: false };
+  }
+  ol.addEventListener('dragover', e => {
+    const tipos = [...e.dataTransfer.types];
+    if (!tipos.includes(TIPO_ARRASTRE) && arrastre < 0) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = arrastre >= 0 ? 'move' : 'copy';
+    limpiarMarcas(); ol.classList.add('soltar');
+    const p = posicion(e); if (p.li) p.li.classList.add(p.arriba ? 'marca-arriba' : 'marca-abajo');
+  });
+  ol.addEventListener('dragleave', e => { if (!ol.contains(e.relatedTarget)) { limpiarMarcas(); if (arrastre < 0) ol.classList.remove('soltar'); } });
+  ol.addEventListener('drop', e => {
+    e.preventDefault(); limpiarMarcas(); ol.classList.remove('soltar');
+    let { i } = posicion(e);
+    if (arrastre >= 0) {
+      const desde = arrastre; arrastre = -1;
+      if (i > desde) i--;
+      if (i === desde) return;
+      const [m] = D.servicio.items.splice(desde, 1);
+      D.servicio.items.splice(i, 0, m);
+      if (idxServicioSel === desde) idxServicioSel = i;
+      guardarServicio(); pintarServicio(); return;
+    }
+    const datos = e.dataTransfer.getData(TIPO_ARRASTRE);
+    if (datos) { try { agregarAlServicio(JSON.parse(datos), i); } catch {} }
+  });
+})();
+
 function pintarServicio() {
   const ol = $('listaServicio');
   ol.innerHTML = '';
   $('tituloServicio').value = D.servicio.titulo || 'Servicio';
   if (!D.servicio.items.length) {
-    ol.append(el('li', { class: 'vacia', text: 'El orden del servicio está vacío. Abre una canción o un versículo y pulsa «Agregar al servicio».' }));
+    ol.append(el('li', { class: 'vacia', text: 'Arrastra aquí canciones, versículos, imágenes o diseños. También con clic derecho → «Agregar al servicio».' }));
     publicarPanel();
     return;
   }
   const itemVivo = presVivo && itemDePres(presVivo);
+  const quitar = i => {
+    D.servicio.items.splice(i, 1);
+    if (idxServicioSel === i) idxServicioSel = -1; else if (idxServicioSel > i) idxServicioSel--;
+    guardarServicio(); pintarServicio();
+  };
+  const mover = (i, d) => {
+    const j = i + d; if (j < 0 || j >= D.servicio.items.length) return;
+    const [m] = D.servicio.items.splice(i, 1); D.servicio.items.splice(j, 0, m);
+    if (idxServicioSel === i) idxServicioSel = j; else if (idxServicioSel === j) idxServicioSel = i;
+    guardarServicio(); pintarServicio();
+  };
   D.servicio.items.forEach((it, i) => {
+    const abrir = async () => { try { abrirPres(await presDeItem(it), i); } catch (e) { avisar(e.message, true); } };
     const li = el('li', {
       draggable: 'true', class: [i === idxServicioSel ? 'sel' : '', mismoItem(it, itemVivo) ? 'envivo' : ''].join(' '),
-      title: 'Clic para abrir · arrastra para cambiar el orden',
-      onclick: async () => { try { abrirPres(await presDeItem(it), i); } catch (e) { avisar(e.message, true); } },
-      ondragstart: e => { arrastre = i; li.classList.add('arrastrando'); e.dataTransfer.effectAllowed = 'move'; },
-      ondragend: () => li.classList.remove('arrastrando'),
-      ondragover: e => e.preventDefault(),
-      ondrop: e => {
+      title: 'Clic para abrir · doble clic al aire · arrastra para cambiar el orden · clic derecho para más',
+      onclick: abrir,
+      ondblclick: async () => { try { const p = await presDeItem(it); abrirPres(p, i); alAire(p, p.objetivo || 0); } catch (e) { avisar(e.message, true); } },
+      ondragstart: e => { arrastre = i; li.classList.add('arrastrando'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', it.titulo || ''); },
+      ondragend: () => { arrastre = -1; li.classList.remove('arrastrando'); ol.classList.remove('soltar'); },
+      oncontextmenu: e => {
         e.preventDefault();
-        if (arrastre < 0 || arrastre === i) return;
-        const [m] = D.servicio.items.splice(arrastre, 1);
-        D.servicio.items.splice(i, 0, m);
-        if (idxServicioSel === arrastre) idxServicioSel = i;
-        arrastre = -1; guardarServicio(); pintarServicio();
+        menuCtx(e.clientX, e.clientY, [
+          ['▶', 'Abrir', abrir],
+          ['●', 'Poner al aire', async () => { try { const p = await presDeItem(it); abrirPres(p, i); alAire(p, p.objetivo || 0); } catch (er) { avisar(er.message, true); } }],
+          null,
+          ['↑', 'Subir', () => mover(i, -1)],
+          ['↓', 'Bajar', () => mover(i, 1)],
+          ['⧉', 'Duplicar', () => agregarAlServicio(JSON.parse(JSON.stringify(it)), i + 1)],
+          null,
+          ['×', 'Quitar del servicio', () => quitar(i), 'peligro'],
+        ]);
       },
     },
     el('span', { class: 'ico', text: ICONOS[it.tipo] || it.tipo }),
     el('span', { class: 'n', text: it.titulo }),
-    el('button', { class: 'x', title: 'Quitar del servicio', text: '×', onclick: e => {
-      e.stopPropagation(); D.servicio.items.splice(i, 1);
-      if (idxServicioSel === i) idxServicioSel = -1; else if (idxServicioSel > i) idxServicioSel--;
-      guardarServicio(); pintarServicio();
-    } }));
+    el('button', { class: 'x', title: 'Quitar del servicio', text: '×', onclick: e => { e.stopPropagation(); quitar(i); } }));
     ol.append(li);
   });
   publicarPanel();
 }
 
+arrastrable($('tituloPres'), () => pres ? itemDePres(pres) : null);
+$('tituloPres').title = 'Arrastra este título al servicio para agregarlo';
 $('btnAgregarServicio').onclick = () => {
   if (!pres) return;
-  D.servicio.items.push(itemDePres(pres));
-  idxServicioSel = D.servicio.items.length - 1;
-  guardarServicio(); pintarServicio();
-  avisar(`Agregado al servicio: ${pres.titulo}`);
+  agregarAlServicio(itemDePres(pres), D.servicio.items.length, true);
 };
 $('tituloServicio').onchange = e => { D.servicio.titulo = e.target.value.trim() || 'Servicio'; guardarServicio(); };
 $('btnNuevoServicio').onclick = () => {
@@ -320,10 +427,13 @@ function pintarCanciones() {
   if (!lista.length) ul.append(el('li', { class: 'vacia', text: q ? 'No hay canciones con esa búsqueda.' : 'Todavía no hay canciones. Pulsa «+ Nueva».' }));
   for (const c of lista) {
     const primera = sinAst((diaposDeCancion(c)[0] || {}).texto || '');
-    ul.append(el('li', { class: pres && pres.tipo === 'cancion' && pres.id === c.id ? 'sel' : '',
+    const li = el('li', { class: pres && pres.tipo === 'cancion' && pres.id === c.id ? 'sel' : '',
+      title: 'Clic para abrir · doble clic para editar · arrastra al servicio',
       onclick: () => { abrirPres(presCancion(c)); pintarCanciones(); },
       ondblclick: () => abrirEditorCancion(c) },
-      el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] })));
+      el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] }));
+    arrastrable(li, () => ({ tipo: 'cancion', id: c.id, titulo: c.titulo }), { opciones: () => [['✎', 'Editar canción', () => abrirEditorCancion(c)]] });
+    ul.append(li);
   }
 }
 $('buscarCancion').oninput = pintarCanciones;
@@ -764,8 +874,8 @@ $('archivoBiblia').onchange = async e => { await importarBiblias([...e.target.fi
   zona.addEventListener('drop', e => {
     if (!esArchivo(e)) return;
     e.preventDefault(); zona.classList.remove('soltar');
-    const fs = [...e.dataTransfer.files].filter(f => /\.(zip|xml|json|fsb)$/i.test(f.name));
-    if (!fs.length) return avisar('Suelta aquí un ZIP, XML o JSON de Biblia.', true);
+    const fs = [...e.dataTransfer.files].filter(f => !/\.(png|jpe?g|gif|mp4|mov|pdf)$/i.test(f.name));
+    if (!fs.length) return avisar('Suelta aquí el archivo o el ZIP de la Biblia.', true);
     importarBiblias(fs);
   });
 }
@@ -790,6 +900,10 @@ function pintarMedios() {
           D.medios = (await pedir((m.tipo === 'youtube' ? '/api/youtube/' : '/api/medios/') + encodeURIComponent(m.nombre), { method: 'DELETE' })).medios;
           medioSel.delete(m.nombre); pintarMedios();
         } })));
+    arrastrable(item, () => {
+      const nombres = medioSel.has(m.nombre) && medioSel.size > 1 ? D.medios.map(x => x.nombre).filter(n => medioSel.has(n)) : [m.nombre];
+      return { tipo: 'anuncios', medios: nombres, titulo: nombres.length > 1 ? `Anuncios (${nombres.length})` : (m.titulo || m.nombre) };
+    }, { opciones: () => m.tipo === 'youtube' ? [] : [['▣', 'Usar de fondo', () => { enviar({ fondo: { src: m.src, tipo: m.tipo }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado'); }]] });
     g.append(item);
   }
   $('btnVerAnuncios').disabled = !medioSel.size;
@@ -978,6 +1092,26 @@ $('selTemaBiblia').onchange = e => enviar({ temaBiblia: e.target.value });
 const CAPAS_SALIDA = [['fondo', 'Fondo'], ['medio', 'Imagen/video'], ['texto', 'Texto'], ['reloj', 'Reloj'], ['logo', 'Logo']];
 let salidas = [];
 const urlSalida = s => `${location.origin}/salida/${encodeURIComponent(s.id)}`;
+// Abre la salida en la otra pantalla (proyector o TV), del tamaño de esa pantalla
+async function proyectar(s) {
+  const todas = salidas.length ? salidas : ((typeof vivo !== 'undefined' && vivo.salidas) || []);
+  s = s || todas.find(x => x.activa !== false && x.formato !== 'vertical' && !x.camara) || todas[0];
+  if (!s) return avisar('No hay salidas. Crea una en «Salidas y OBS».', true);
+  let pos = null, hayOtra = null;
+  try {
+    if ('getScreenDetails' in window) {
+      const d = await window.getScreenDetails();
+      const otra = d.screens.find(x => x !== d.currentScreen && !x.isPrimary) || d.screens.find(x => x !== d.currentScreen);
+      hayOtra = !!otra;
+      if (otra) pos = { left: otra.availLeft, top: otra.availTop, width: otra.availWidth, height: otra.availHeight };
+    } else if (screen.isExtended === false) hayOtra = false;
+  } catch {}
+  if (hayOtra === false) { avisar('No encontré otra pantalla conectada. Te abro la pantalla de prueba.'); return abrirPrueba(s.id); }
+  const p = pos || { left: screen.availLeft + 40, top: 40, width: 960, height: 540 };
+  const w = window.open(urlSalida(s), 'jc-proyectar-' + s.id, `popup,left=${p.left},top=${p.top},width=${p.width},height=${p.height}`);
+  if (!w) return avisar('El navegador bloqueó la ventana. Permite las ventanas emergentes para esta app.', true);
+  avisar(pos ? 'Haz un clic en la pantalla del proyector: se pone en pantalla completa y se activa el sonido.' : 'Arrastra la ventana a la otra pantalla y haz clic en ella para pantalla completa.');
+}
 const tamSalida = s => s.formato === 'vertical' ? [1080, 1920] : [1920, 1080];
 function guardarSalidas() { enviar({ salidas }); }
 function pintarSalidas() {
@@ -996,6 +1130,7 @@ function pintarSalidas() {
     el('td', {}, el('code', { text: '/salida/' + s.id, title: `${urlSalida(s)} · Tamaño en OBS: ${tamSalida(s).join(' × ')}` })),
     el('td', {},
       el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(urlSalida(s)); avisar('Dirección copiada'); } }), ' ',
+      el('button', { type: 'button', class: 'btn mini primario', text: 'Proyectar', title: 'Abrirla en la otra pantalla (proyector o TV)', onclick: () => proyectar(s) }), ' ',
       el('a', { class: 'btn mini', href: urlSalida(s), target: '_blank', text: 'Abrir' }), ' ',
       el('button', { type: 'button', class: 'btn mini', text: 'Probar', title: 'Verla en la pantalla de prueba (sin otra pantalla conectada)', onclick: () => abrirPrueba(s.id) }), ' ',
       el('button', { type: 'button', class: 'btn mini peligro', text: '×', title: 'Quitar salida', onclick: () => {

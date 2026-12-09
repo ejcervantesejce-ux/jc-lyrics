@@ -24,17 +24,21 @@
     ['karaoke', 'Karaoke (se iluminan)'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque a nítido'], ['ola', 'Letras en ola'],
     ['deslizar', 'Deslizar de lado'], ['neon', 'Neón parpadeante'], ['humo', 'Humo (sin brocha)'], ['letras', 'Letra por letra'], ['rebote', 'Palabras que rebotan'],
     ['caer', 'Letras que caen'], ['girar', 'Letras que giran (3D)'], ['grande', 'De grande a normal'], ['destello', 'Destello de luz'], ['glitch', 'Glitch (letras que se arman)'],
+    ['estampa', 'Estampa (golpe)'], ['elastico', 'Elástico'], ['revelar', 'Revelar desde abajo'], ['balanceo', 'Balanceo'], ['juntar', 'Letras que se juntan'],
+    ['flotar', 'Letras que flotan'], ['voltear', 'Voltear palabras (3D)'], ['brillo', 'Brillo que recorre'], ['escalera', 'Escalera de letras'],
   ].map(([id, nombre]) => ({ id, nombre }));
-  const EFECTOS = [['sombra', 'Sombra'], ['suave', 'Sombra suave (fondos claros)'], ['resplandor', 'Resplandor'], ['contorno', 'Contorno'], ['brillo', 'Brillo de color'], ['caja', 'Caja oscura'], ['ninguno', 'Ninguno']].map(([id, nombre]) => ({ id, nombre }));
+  const EFECTOS = [['sombra', 'Sombra'], ['suave', 'Sombra suave (fondos claros)'], ['resplandor', 'Resplandor'], ['contorno', 'Contorno'], ['brillo', 'Brillo de color'], ['caja', 'Caja oscura'], ['relieve', 'Relieve 3D'], ['neon2', 'Neón doble'], ['vidrio', 'Caja de vidrio'], ['clara', 'Caja clara'], ['subrayado', 'Subrayado de color'], ['ninguno', 'Ninguno']].map(([id, nombre]) => ({ id, nombre }));
   const TRANSICIONES = [['fundido', 'Fundido'], ['disolver', 'Deshacer como humo'], ['desenfoque', 'Desenfoque'], ['luz', 'Destello de luz'], ['zoom', 'Zoom'], ['alejar', 'Acercar desde lejos'],
     ['rebote', 'Rebote'], ['subir', 'Subir'], ['bajar', 'Bajar'], ['deslizar', 'Deslizar a la izquierda'], ['izquierda', 'Deslizar a la derecha'], ['voltear', 'Voltear (3D)'], ['cubo', 'Girar como cubo (3D)'],
-    ['cortina', 'Cortina'], ['persiana', 'Persiana'], ['iris', 'Círculo (iris)'], ['corte', 'Corte directo']].map(([id, nombre]) => ({ id, nombre }));
+    ['cortina', 'Cortina'], ['persiana', 'Persiana'], ['iris', 'Círculo (iris)'], ['diagonal', 'Barrido en diagonal'], ['rombo', 'Rombo desde el centro'],
+    ['abrir', 'Abrir desde el centro'], ['inclinar', 'Inclinar y entrar'], ['caida', 'Caer suave'], ['respirar', 'Respirar (zoom lento)'], ['remolino', 'Remolino'],
+    ['niebla', 'Niebla luminosa'], ['corte', 'Corte directo']].map(([id, nombre]) => ({ id, nombre }));
   const FONDOS_ANIM = [['nubes', 'Nubes y humo'], ['cielo', 'Cielo con nubes'], ['rayos', 'Rayos de luz'], ['destellos', 'Destellos dorados'], ['constelacion', 'Constelación'],
     ['gradiente', 'Degradado en movimiento'], ['acuarela', 'Acuarela'], ['vidriera', 'Vitral'], ['polvo', 'Partículas y grano'], ['brasas', 'Chispas de fuego'],
     ['nieve', 'Nieve'], ['estrellas', 'Estrellas'], ['bokeh', 'Luces bokeh'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['led', 'Pared LED'],
     ['esferas', 'Esferas navideñas'], ['luces', 'Luces de Navidad'], ['arboles', 'Árboles de luces'], ['copos', 'Copos de nieve'], ['cintas', 'Cintas de luz'],
     ['geometrico', 'Navidad geométrica'], ['fuegos', 'Fuegos artificiales'], ['confeti', 'Confeti'], ['burbujas', 'Burbujas (brindis)'],
-    ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz']].map(([id, nombre]) => ({ id, nombre }));
+    ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz'], ['prisma', 'Haces de luz (prisma)'], ['cuadricula', 'Cuadrícula retro'], ['ascender', 'Luces que ascienden']].map(([id, nombre]) => ({ id, nombre }));
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
   const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
   // Estilos rápidos para canciones (inspirados en los lyric videos)
@@ -58,12 +62,22 @@
   .jc-t{line-height:1.2}
   .jc-t .ln{display:block}
   .jc-t .w,.jc-t .c{display:inline-block;white-space:pre}
+  .jc-t .w[style*="jc-balanceo"]{transform-origin:50% 0}
   .jc-a{animation-fill-mode:both;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
   @keyframes jc-tipo{from{opacity:0}to{opacity:1}}
   @keyframes jc-fade{from{opacity:0}to{opacity:1}}
   @keyframes jc-rebote{0%{opacity:0;transform:translateY(.9em) scale(.8)}55%{opacity:1;transform:translateY(-.18em) scale(1.05)}75%{transform:translateY(.05em)}100%{opacity:1;transform:none}}
   @keyframes jc-grande{from{opacity:0;transform:scale(1.9);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
   @keyframes jc-destello{0%{opacity:0;filter:brightness(3) blur(4px)}35%{opacity:1;text-shadow:0 0 .45em var(--acento),0 0 1.1em var(--acento)}100%{opacity:1;filter:none}}
+  @keyframes jc-estampa{0%{opacity:0;transform:scale(2.4)}55%{opacity:1;transform:scale(.94)}75%{transform:scale(1.03)}100%{opacity:1;transform:none}}
+  @keyframes jc-elastico{0%{opacity:0;transform:scaleX(.1) scaleY(1.4)}45%{opacity:1;transform:scaleX(1.18) scaleY(.88)}65%{transform:scaleX(.94) scaleY(1.05)}82%{transform:scaleX(1.03) scaleY(.98)}100%{opacity:1;transform:none}}
+  @keyframes jc-revelar{from{opacity:1;clip-path:inset(100% -10% -20% -10%);transform:translateY(.45em)}to{opacity:1;clip-path:inset(-20% -10% -20% -10%);transform:none}}
+  @keyframes jc-balanceo{0%{opacity:0;transform:rotate(-28deg)}40%{opacity:1;transform:rotate(14deg)}65%{transform:rotate(-6deg)}85%{transform:rotate(2deg)}100%{opacity:1;transform:none}}
+  @keyframes jc-juntar{from{opacity:0;letter-spacing:.7em;filter:blur(6px)}to{opacity:1;letter-spacing:inherit;filter:none}}
+  @keyframes jc-flotar{0%{opacity:0;transform:translateY(.9em);filter:blur(5px)}100%{opacity:1;transform:none;filter:none}}
+  @keyframes jc-voltear{from{opacity:0;transform:perspective(600px) rotateX(-95deg)}to{opacity:1;transform:none}}
+  @keyframes jc-brillo{0%{opacity:0;filter:brightness(1)}20%{opacity:1;filter:brightness(2.4) drop-shadow(0 0 .25em var(--acento))}100%{opacity:1;filter:none}}
+  @keyframes jc-escalera{0%{opacity:0;transform:translate(-.6em,.6em) scale(.6)}100%{opacity:1;transform:none}}
   @keyframes jc-sube{from{opacity:0;transform:translateY(.55em)}to{opacity:1;transform:none}}
   @keyframes jc-zoom{0%{opacity:0;transform:scale(.35)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
   @keyframes jc-blur{from{opacity:0;filter:blur(14px)}to{opacity:1;filter:none}}
@@ -97,6 +111,11 @@
   .jc-num{font-size:.5em;vertical-align:.7em;margin-right:.25em;opacity:.75;color:var(--color-acento);font-weight:700;letter-spacing:0}
   .jc-ef-brillo{text-shadow:0 0 .25em var(--acento),0 0 .6em var(--acento)}
   .jc-ef-caja .jc-t{background:rgba(8,10,12,.72);padding:.25em .55em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .jc-ef-relieve{text-shadow:0 1px 0 rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.3),0 3px 0 rgba(0,0,0,.25),0 4px 0 rgba(0,0,0,.2),0 8px 18px rgba(0,0,0,.55)}
+  .jc-ef-neon2{text-shadow:0 0 .08em #fff,0 0 .2em var(--acento),0 0 .45em var(--acento),0 0 .9em var(--acento),0 0 1.6em var(--acento)}
+  .jc-ef-vidrio .jc-t{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);padding:.3em .65em;border-radius:.35em;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .jc-ef-clara .jc-t{background:rgba(255,255,255,.86);color:#15181c !important;padding:.25em .55em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .jc-ef-subrayado .w{padding:0 .12em;margin:0 -.06em;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--acento) 55%,transparent) 62%,color-mix(in srgb,var(--acento) 55%,transparent) 92%,transparent 92%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
   .jc-neonvivo{animation:jc-pulso 2.4s ease-in-out infinite}
   .jc-tr{transition-property:opacity,transform,filter,clip-path;transition-timing-function:cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
   `;
@@ -123,8 +142,8 @@
   //   *palabra*            → resaltada (letra de acento y color)
   //   {gruesa caer}texto{/} → estilo y animación solo para esa parte
   const ESTILOS_PARTE = ['fina', 'gruesa', 'mano', 'pequena', 'grande', 'color', 'contorno', 'recuadro'];
-  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir', 'rebote', 'destello'];
-  const POR_LETRA = ['maquina', 'ola', 'caer', 'girar', 'glitch'];
+  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir', 'rebote', 'destello', 'estampa', 'elastico', 'revelar', 'balanceo', 'flotar', 'voltear', 'brillo'];
+  const POR_LETRA = ['maquina', 'ola', 'caer', 'girar', 'glitch', 'letras', 'flotar', 'escalera'];
   function armarTexto(texto, animacion, resaltar = 'marcadas') {
     const t = document.createElement('div'); t.className = 'jc-t';
     let dentro = false, etiquetas = [];
@@ -173,10 +192,12 @@
 
   // Animación de cada palabra según la animación general (o la que tenga esa parte)
   const ANIM_PALABRA = { video: 'humo', palabras: 'subir', lineas: 'subir', deslizar: 'deslizar', zoom: 'zoom', desenfoque: 'blur', karaoke: 'kara',
-    maquina: 'maquina', ola: 'ola', neon: 'neon', ninguna: 'fade', humo: 'humo', letras: 'letras', rebote: 'rebote', caer: 'caer', girar: 'girar', grande: 'grande', destello: 'destello', glitch: 'glitch' };
+    maquina: 'maquina', ola: 'ola', neon: 'neon', ninguna: 'fade', humo: 'humo', letras: 'letras', rebote: 'rebote', caer: 'caer', girar: 'girar', grande: 'grande', destello: 'destello', glitch: 'glitch',
+    estampa: 'estampa', elastico: 'elastico', revelar: 'revelar', balanceo: 'balanceo', juntar: 'juntar', flotar: 'flotar', voltear: 'voltear', brillo: 'brillo', escalera: 'escalera' };
   const KEYF = { humo: ['jc-humo', .55], brocha: ['jc-brocha', .7], subir: ['jc-sube', .5], deslizar: ['jc-izq', .6], zoom: ['jc-zoom', .5], blur: ['jc-blur', .7],
-    kara: ['jc-kara', .3], neon: ['jc-neon', 1.1], fade: ['jc-fade', .35], rebote: ['jc-rebote', .6], grande: ['jc-grande', .6], destello: ['jc-destello', .8] };
-  const KEYF_LETRA = { letras: ['jc-sube', .4, .03], maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03] };
+    kara: ['jc-kara', .3], neon: ['jc-neon', 1.1], fade: ['jc-fade', .35], rebote: ['jc-rebote', .6], grande: ['jc-grande', .6], destello: ['jc-destello', .8],
+    estampa: ['jc-estampa', .45], elastico: ['jc-elastico', .75], revelar: ['jc-revelar', .6], balanceo: ['jc-balanceo', .9], juntar: ['jc-juntar', .8], voltear: ['jc-voltear', .6], brillo: ['jc-brillo', 1] };
+  const KEYF_LETRA = { letras: ['jc-sube', .4, .03], maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03], flotar: ['jc-flotar', .7, .04], escalera: ['jc-escalera', .45, .035] };
   // Pone la animación a una palabra. Devuelve cuánto tarda en empezar la siguiente (s, sin velocidad)
   function animarPalabra(w, anim, delay, f, global) {
     const ac = w.classList.contains('acento');
@@ -192,7 +213,7 @@
     }
     const [nombre, dur] = KEYF[anim] || KEYF.fade;
     w.classList.add('jc-a'); w.style.animationName = nombre; w.style.animationDuration = dur * f + 's'; w.style.animationDelay = delay * f + 's';
-    return { rebote: .16, grande: .18, destello: .2, humo: .42, brocha: .5, subir: .14, deslizar: .14, zoom: .1, blur: .12, kara: .45, neon: .2, fade: .08 }[anim] || .12;
+    return { estampa: .22, elastico: .16, revelar: .14, balanceo: .16, juntar: .2, voltear: .13, brillo: .18, rebote: .16, grande: .18, destello: .2, humo: .42, brocha: .5, subir: .14, deslizar: .14, zoom: .1, blur: .12, kara: .45, neon: .2, fade: .08 }[anim] || .12;
   }
   // Pone las animaciones (con su retraso) a las partes. Devuelve cuánto dura en total (s).
   function animar(t, animacion, velocidad, retrasoBase = 0) {
@@ -382,6 +403,14 @@
     persiana: [{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }, 600],
     iris: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }, 700],
     disolver: [{ opacity: 0 }, { opacity: 0, filter: 'blur(14px)', transform: 'scale(1.05)' }],
+    diagonal: [{ clipPath: 'polygon(0% 0%, 0% 0%, -40% 100%, -40% 100%)' }, { clipPath: 'polygon(140% 0%, 140% 0%, 100% 100%, 100% 100%)' }, { clipPath: 'polygon(0% 0%, 140% 0%, 100% 100%, -40% 100%)' }, 700],
+    rombo: [{ clipPath: 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)' }, { clipPath: 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)' }, { clipPath: 'polygon(50% -60%, 160% 50%, 50% 160%, -60% 50%)' }, 750],
+    abrir: [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0 0 0 0)' }, 650],
+    inclinar: [{ opacity: 0, transform: 'translateY(40px) rotate(-4deg) scale(.96)' }, { opacity: 0, transform: 'translateY(-30px) rotate(3deg) scale(.98)' }, {}, 600],
+    caida: [{ opacity: 0, transform: 'translateY(-90px) scale(1.04)', filter: 'blur(4px)' }, { opacity: 0, transform: 'translateY(90px)', filter: 'blur(4px)' }, {}, 750, 'cubic-bezier(.22,1,.36,1)'],
+    respirar: [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 0, transform: 'scale(.94)' }, {}, 1200, 'cubic-bezier(.25,.1,.25,1)'],
+    remolino: [{ opacity: 0, transform: 'rotate(-12deg) scale(.6)', filter: 'blur(6px)' }, { opacity: 0, transform: 'rotate(12deg) scale(1.3)', filter: 'blur(8px)' }, {}, 700],
+    niebla: [{ opacity: 0, filter: 'blur(26px) brightness(1.8)', transform: 'scale(1.03)' }, { opacity: 0, filter: 'blur(26px) brightness(1.6)' }, {}, 1000],
   };
   function entrar(el, tipo = 'fundido') {
     const [desde, , fin = {}, d = 450, curva = SUAVE] = ESTADOS[tipo] || ESTADOS.fundido;
@@ -426,7 +455,7 @@
 
   // tipo: nubes, cielo, nieve, estrellas, bokeh, aurora, ondas, gradiente, rayos, destellos, polvo, vidriera, constelacion, acuarela, brasas, led
   // colores: { fondo, acento, acento2 } · opciones: { ancho, alto, unCuadro (dibuja una sola vez), tiempo, semilla }
-  const ESCALA_FONDO = { nubes: .5, cielo: .5, aurora: .5, gradiente: .45, acuarela: .55, vidriera: .6, rayos: .6, bokeh: .6, polvo: .7, ondas: .6, cintas: .6, led: .7 };
+  const ESCALA_FONDO = { nubes: .5, cielo: .5, aurora: .5, gradiente: .45, acuarela: .55, vidriera: .6, rayos: .6, bokeh: .6, polvo: .7, ondas: .6, cintas: .6, led: .7, prisma: .5, cuadricula: .7, ascender: .7 };
   function fondoAnimado(canvas, tipo, colores = {}, opciones = {}) {
     let cuenta = 0;
     const ctx = canvas.getContext('2d');
@@ -534,6 +563,8 @@
         aux.capas = [.62, .7, .78, .88].map((y, i) => ({ y, pts: Array.from({ length: 14 }, () => r()), amp: .12 - i * .02, c: mezcla(base, '#000000', .25 + i * .18) }));
         parts = Array.from({ length: 5 }, () => ({ y: .55 + r() * .3, v: .006 + r() * .01, f: r(), ancho: .4 + r() * .4 }));
       } else if (tipo === 'reflejos') parts = Array.from({ length: 6 }, (_, i) => ({ c: [acento, acento2, mezcla(acento, '#ff7a3d', .5)][i % 3], f: r() * 6.28, v: .04 + r() * .05, rad: s0(W, H) * (.25 + r() * .3) }));
+      else if (tipo === 'prisma') parts = Array.from({ length: 7 }, (_, i) => ({ c: [acento, acento2, mezcla(acento, '#ffffff', .4)][i % 3], f: r() * 6.28, v: .05 + r() * .06, ancho: .06 + r() * .12, ang: -.5 + r() * .3 }));
+      else if (tipo === 'ascender') parts = Array.from({ length: Math.round(90 * k) + 25 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .4 + r() * .9 }));
       else if (tipo === 'burbujas') parts = Array.from({ length: Math.round(110 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() }));
     }
     function s0(w, h) { return Math.min(w, h) * 1.6; }
@@ -552,6 +583,8 @@
     }
     function cuadro(ahora) {
       if (!vivo) return;
+      // Tapado por un video, una imagen o la pantalla negra: no se dibuja (ahorra CPU)
+      if (!opciones.unCuadro && canvas.closest && canvas.closest('[data-pausa]')) { setTimeout(() => requestAnimationFrame(cuadro), 300); return; }
       if (opciones.ligero && !opciones.unCuadro && (cuenta++ & 1)) { requestAnimationFrame(cuadro); return; } // vistas previas a 30 cuadros por segundo
       medir();
       const t = (ahora - t0) / 1000, s = Math.min(W, H), k1 = s / 1080;
@@ -954,6 +987,40 @@
             ctx.globalAlpha = .25; ctx.strokeStyle = hex(mezcla(p.c, '#ffffff', .5), .5); ctx.lineWidth = 2 * k1; ctx.beginPath(); ctx.moveTo(x - W * .4, y); ctx.lineTo(x + W * .4, y); ctx.stroke();
           }
         });
+      } else if (tipo === 'prisma') { // haces de luz que barren la pantalla en diagonal
+        pintarBase(.6);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of parts) {
+          const cx = W * (.5 + .65 * Math.sin(t * p.v + p.f)), a = p.ang + Math.sin(t * p.v * .7 + p.f) * .12, w2 = W * p.ancho;
+          ctx.save(); ctx.translate(cx, H / 2); ctx.rotate(a);
+          const g = ctx.createLinearGradient(-w2, 0, w2, 0);
+          g.addColorStop(0, hex(p.c, 0)); g.addColorStop(.5, hex(p.c, .22 + .1 * Math.sin(t * .9 + p.f))); g.addColorStop(1, hex(p.c, 0));
+          ctx.fillStyle = g; ctx.fillRect(-w2, -H, w2 * 2, H * 2); ctx.restore();
+        }
+      } else if (tipo === 'cuadricula') { // piso de cuadrícula que avanza hacia ti, con el horizonte brillando
+        pintarBase(0);
+        const hy = H * .58, g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, hex(mezcla(base, '#000000', .35), 1)); g.addColorStop(hy / H, hex(mezcla(base, acento, .35), 1)); g.addColorStop(1, hex(mezcla(base, '#000000', .55), 1));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.globalCompositeOperation = 'lighter';
+        brillo(W / 2, hy, W * .45, acento, .35);
+        ctx.strokeStyle = hex(acento2 || acento, .55); ctx.lineWidth = 1.6 * k1;
+        for (let i = -14; i <= 14; i++) { ctx.globalAlpha = .55 - Math.abs(i) * .025; ctx.beginPath(); ctx.moveTo(W / 2 + i * W * .02, hy); ctx.lineTo(W / 2 + i * W * .22, H); ctx.stroke(); }
+        const avance = (t * .35) % 1;
+        for (let j = 0; j < 14; j++) { const z = (j + avance) / 14, y = hy + (H - hy) * z * z; ctx.globalAlpha = .15 + z * .6; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.globalAlpha = .9; ctx.strokeStyle = hex(mezcla(acento, '#ffffff', .4), .9); ctx.lineWidth = 2.5 * k1; ctx.beginPath(); ctx.moveTo(0, hy); ctx.lineTo(W, hy); ctx.stroke();
+      } else if (tipo === 'ascender') { // luces suaves que suben, con estela
+        pintarBase(.55);
+        ctx.globalCompositeOperation = 'lighter';
+        for (const p of parts) {
+          p.y -= (.35 + p.z * 1.3) * p.v * k1; p.x += Math.sin(t * .8 + p.f) * .25 * k1;
+          if (p.y < -40) { p.y = H + 40; p.x = r() * W; }
+          const R = (1.5 + p.z * 4) * k1, alfa = (.35 + .45 * p.z) * (.6 + .4 * Math.sin(t * 2 + p.f));
+          const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y + R * 9);
+          g.addColorStop(0, hex(p.z > .5 ? acento : acento2 || acento, alfa * .5)); g.addColorStop(1, hex(acento, 0));
+          ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(p.x - R * .35, p.y, R * .7, R * 9);
+          brillo(p.x, p.y, R * 7, p.z > .5 ? acento : (acento2 || acento), alfa * .55);
+        }
       } else if (tipo === 'burbujas') { // burbujas que suben, como en una copa
         pintarBase(0);
         const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, hex(base, 1)); g.addColorStop(1, hex(mezcla(base, acento, .45), 1)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);

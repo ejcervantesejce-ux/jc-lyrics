@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.C. Lyrics</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1215; color: #eceef0; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  body { display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font: 700 30px/1.2 Georgia, serif; margin: 0 0 8px; } h1 i { color: #d6b26a; font-style: normal; }
+  p { color: #a3acb6; max-width: 460px; margin: 8px auto; }
+  button { margin-top: 18px; font: inherit; font-weight: 700; background: #3b82f6; color: #fff; border: 0; border-radius: 12px; padding: 14px 26px; cursor: pointer; }
+  .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #d6b26a; animation: p 1.2s infinite; margin-right: 6px; }
+  @keyframes p { 50% { opacity: .2; } }
+</style></head>
+<body><div>
+  <h1><i>J.C.</i> Lyrics</h1>
+  <p id="msg"><span class="punto"></span>Encendiendo J.C. Lyrics…</p>
+  <p id="ayuda" hidden>Si no enciende sola, ábrela desde <b>Aplicaciones → J.C. Lyrics</b> (en Windows, con su ícono del escritorio). Esta ventana se conectará sola.</p>
+  <button id="btn" hidden>Encender J.C. Lyrics</button>
+</div>
+<script>
+  const mac = /Mac/.test(navigator.platform || navigator.userAgent);
+  const encender = () => { if (mac) location.href = 'jclyrics://abrir'; };
+  document.getElementById('btn').onclick = encender;
+  encender();
+  setTimeout(() => { document.getElementById('ayuda').hidden = false; document.getElementById('btn').hidden = !mac; }, 4000);
+  // En cuanto responde, se carga el panel
+  setInterval(() => fetch('/api/drive/raices', { cache: 'no-store' }).then(r => { if (r.status < 500) location.reload(); }).catch(() => {}), 1500);
+</script>
+</body></html>

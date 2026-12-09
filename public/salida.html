@@ -13,6 +13,7 @@
   .capa > * { position: absolute; inset: 0; }
   .medio { width: 100%; height: 100%; object-fit: cover; transition: opacity .6s ease; border: 0; display: block; }
   #capa-anuncio .medio { object-fit: contain; background: #000; }
+  #activar { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 99; font: 600 22px/1.2 system-ui, sans-serif; color: #fff; background: rgba(20, 24, 30, .88); border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 16px 26px; cursor: pointer; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   #capa-negro { background: #000; opacity: 0; pointer-events: none; }
   .jc-caja { position: absolute; }
   .camara .jc-caja { background: rgba(12, 15, 18, .78); border-radius: 22px; padding: 26px 48px; border-left: 8px solid var(--acento, #d6b26a); }
@@ -58,12 +59,35 @@
   <div class="capa" id="capa-negro"></div>
 </div>
 <div id="aviso">Sin conexión con J.C. Lyrics…</div>
+<button id="activar" hidden>🔊 Haz clic aquí para activar el sonido y la pantalla completa</button>
 <script>
 (() => {
   const partes = location.pathname.split('/').filter(Boolean);
   const tipo = decodeURIComponent(partes[1] || 'horizontal');   // id de la salida (ver «Salidas» en el panel)
   const q = new URLSearchParams(location.search);
   const vista = q.get('vista') === '1';              // vista previa dentro del panel (sin sonido)
+  const enOBS = !!window.obsstudio, enMonitor = q.get('monitor') === '1';
+  // Chrome no deja que suene un video si nadie ha hecho clic en esta ventana: se pide un clic (y de paso se pone en pantalla completa)
+  let activada = false;
+  function pedirActivacion() {
+    if (activada || vista || enOBS) return;
+    const b = document.getElementById('activar');
+    b.textContent = enMonitor ? '🔊 Clic para activar el sonido' : '🔊 Haz clic aquí para activar el sonido y la pantalla completa';
+    b.hidden = false;
+  }
+  function activar() {
+    activada = true; document.getElementById('activar').hidden = true;
+    document.querySelectorAll('#capa-anuncio video:not(.difuso)').forEach(v => { if (!(estado && estado.medioMudo)) v.muted = false; v.play().catch(() => {}); });
+  }
+  addEventListener('pointerdown', ev => {
+    if (vista || enOBS) return;
+    const pedia = !document.getElementById('activar').hidden;
+    activar();
+    if (pedia && !enMonitor && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+  // Doble clic o tecla F: pantalla completa
+  addEventListener('dblclick', () => { if (vista || enOBS || enMonitor) return; document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+  addEventListener('keydown', ev => { if ((ev.key === 'f' || ev.key === 'F') && !vista && !enOBS) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } });
   // Formato inicial: lo recordamos para no parpadear; si la configuración dice otro, se recarga
   let memo = {}; try { memo = JSON.parse(localStorage.getItem('salida:' + tipo) || '{}'); } catch {}
   const camara = q.has('camara') ? q.get('camara') === '1' : (memo.camara ?? /camara/.test(tipo));
@@ -103,6 +127,11 @@
     } else if (m.tipo === 'video') {
       el = document.createElement('video'); el.src = m.src;
       el.autoplay = true; el.loop = m.loop !== false; el.playsInline = true; el.muted = !conSonido || vista;
+      if (!el.muted) {
+        // Si Chrome no deja empezar con sonido, empieza sin sonido y se pide un clic
+        el.autoplay = false;
+        el.play().catch(er => { if (er && er.name === 'NotAllowedError') { el.muted = true; el.play().catch(() => {}); pedirActivacion(); } });
+      }
     } else { el = document.createElement('img'); el.src = m.src; }
     el.className = 'medio';
     return el;
@@ -116,9 +145,21 @@
     if (modo !== 'difuminado') return principal;
     const caja = document.createElement('div'); caja.className = 'medio';
     caja.style.background = '#000'; caja.style.overflow = 'hidden';
-    const fondo = medio({ ...m }, false);
+    let fondo;
+    if (m.tipo === 'video') {
+      // Para el video, el fondo difuminado es una copia pequeñita que se actualiza 5 veces por segundo (no se decodifica el video dos veces)
+      fondo = document.createElement('canvas'); fondo.width = 64; fondo.height = 36;
+      const g = fondo.getContext('2d');
+      const copiar = () => { if (!fondo.isConnected && caja.isConnected === false && principal.ended) return; try { if (principal.readyState >= 2) g.drawImage(principal, 0, 0, 64, 36); } catch {} };
+      principal.addEventListener('loadedmetadata', () => {
+        const r = principal.videoWidth / principal.videoHeight, rs = W / H;
+        if (Math.abs(r - rs) / rs < 0.02) { fondo.remove(); return; }          // ya llena la pantalla: sin fondo difuminado
+        copiar(); const t = setInterval(() => { if (!caja.isConnected) return clearInterval(t); if (!principal.paused) copiar(); }, 200);
+      }, { once: true });
+      principal.addEventListener('seeked', copiar);
+    } else fondo = medio({ ...m }, false);
     fondo.classList.add('difuso'); fondo.muted = true;
-    Object.assign(fondo.style, { objectFit: 'cover', filter: 'blur(46px) brightness(.55) saturate(1.2)', transform: 'scale(1.15)', position: 'absolute', inset: 0 });
+    Object.assign(fondo.style, { objectFit: 'cover', filter: 'blur(46px) brightness(.55) saturate(1.2)', transform: 'scale(1.15)', position: 'absolute', inset: 0, width: '100%', height: '100%' });
     Object.assign(principal.style, { position: 'absolute', inset: 0 });
     principal.classList.add('principal');
     caja.append(fondo, principal);
@@ -297,6 +338,9 @@
     // Negro (sobre la cámara: oculta todo y deja ver la cámara)
     $('capa-negro').style.opacity = (e.negro || cfg.activa === false) && !camara ? 1 : 0;
     escena.querySelectorAll('#capa-fondo,#capa-deco,#capa-diseno,#capa-anuncio,#capa-texto').forEach(c => { c.style.opacity = e.negro && camara ? 0 : 1; });
+    // Si el fondo animado queda tapado (pantalla negra o imagen/video a pantalla completa), deja de dibujarse para no gastar CPU
+    const tapado = ((e.negro || cfg.activa === false) && !camara) || (e.anuncio && e.anuncio.src && e.anuncio.tipo !== 'anim' && ver('medio')) || !ver('fondo');
+    for (const id of ['capa-fondo', 'capa-deco']) { if (tapado) $(id).dataset.pausa = '1'; else delete $(id).dataset.pausa; }
     tic();
   }
 

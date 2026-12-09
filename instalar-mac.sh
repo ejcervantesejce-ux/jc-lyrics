@@ -55,10 +55,16 @@ cat > "$TMP/jc.applescript" <<FIN_APPLESCRIPT
 property carpeta : "$CARPETA_AS"
 property nodo : "$NODO_AS"
 property puerto : "4000"
+property seguirEncendida : false
 
 on run
 	iniciar()
 end run
+
+-- Enlaces jclyrics:// (la ventana de la app los usa para encender J.C. Lyrics si estaba apagada)
+on open location direccionURL
+	iniciar()
+end open location
 
 on reopen
 	if funcionando() then
@@ -102,10 +108,21 @@ end funcionando
 
 on abrirVentana()
 	set direccion to "http://localhost:" & puerto
+	-- Si J.C. Lyrics está instalada como app de Chrome (con su propio ícono), se abre esa y este lanzador se retira del Dock
+	set appWeb to ""
+	try
+		set appWeb to do shell script "ls -d ~/Applications/'Chrome Apps.localized'/'J.C. Lyrics'*.app ~/Applications/'Edge Apps.localized'/'J.C. Lyrics'*.app 2>/dev/null | head -1"
+	end try
+	if appWeb is not "" then
+		do shell script "open " & quoted form of appWeb
+		set seguirEncendida to true
+		quit
+		return
+	end if
 	repeat with nav in {"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"}
 		try
 			do shell script "test -x " & quoted form of (nav as text)
-			do shell script "nohup " & quoted form of (nav as text) & " --app=" & direccion & " --window-size=1600,900 > /dev/null 2>&1 &"
+			do shell script "nohup " & quoted form of (nav as text) & " --app=" & direccion & " --window-size=1600,900 --autoplay-policy=no-user-gesture-required > /dev/null 2>&1 &"
 			return
 		end try
 	end repeat
@@ -113,12 +130,17 @@ on abrirVentana()
 end abrirVentana
 
 on idle
+	if seguirEncendida then return 60
 	-- si cerraste la app desde el botón «Cerrar» del panel, el ícono también se va
 	if not funcionando() then quit
 	return 5
 end idle
 
 on quit
+	if seguirEncendida then
+		continue quit
+		return
+	end if
 	try
 		do shell script "curl -s -X POST --max-time 2 http://localhost:" & puerto & "/api/apagar > /dev/null"
 	end try
@@ -133,7 +155,13 @@ cp "$DIR/public/img/icono.icns" "$APP/Contents/Resources/applet.icns" 2>/dev/nul
 /usr/libexec/PlistBuddy -c "Set :CFBundleName $APP_NOMBRE" "$APP/Contents/Info.plist" 2>/dev/null
 /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string gt.lrpeten.jclyrics" "$APP/Contents/Info.plist" 2>/dev/null || \
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier gt.lrpeten.jclyrics" "$APP/Contents/Info.plist" 2>/dev/null
-echo "2" > "$APP/Contents/Resources/jc-lanzador"   # versión del lanzador (la app la renueva sola si cambia)
+# Enlaces jclyrics:// abren este lanzador
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$APP/Contents/Info.plist" 2>/dev/null
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$APP/Contents/Info.plist" 2>/dev/null
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string gt.lrpeten.jclyrics" "$APP/Contents/Info.plist" 2>/dev/null
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$APP/Contents/Info.plist" 2>/dev/null
+/usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string jclyrics" "$APP/Contents/Info.plist" 2>/dev/null
+echo "3" > "$APP/Contents/Resources/jc-lanzador"   # versión del lanzador (la app la renueva sola si cambia)
 codesign --force --deep -s - "$APP" >/dev/null 2>&1
 touch "$APP"
 # Acceso directo dentro de la carpeta también

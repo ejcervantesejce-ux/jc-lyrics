@@ -128,3 +128,4 @@ Todo se guarda en la carpeta `datos/`: canciones, estilos, diseños, servicio, t
 - No necesita internet ni instalar paquetes extra.
 - El código es propio. Se inspira en las ideas de ProPresenter, Holyrics y FreeShow, pero no copia código de ninguno.
 - Fuentes incluidas: Montserrat, Lora, Poppins y Anton, todas con licencia libre OFL.
+- Para leer PDF se incluye pdf.js de Mozilla (licencia Apache 2.0, en public/vendor/pdfjs).

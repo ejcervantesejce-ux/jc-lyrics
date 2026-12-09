@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>J.C. Lyrics</title>
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="/manifest-app.json">
+<link rel="apple-touch-icon" href="/img/icono-512.png">
 <link rel="icon" href="/img/icono-192.png">
 <link rel="stylesheet" href="/comun.css">
 <link rel="stylesheet" href="/panel.css">
@@ -60,7 +61,7 @@
     </nav>
 
     <div class="pestana activa" id="p-canciones">
-      <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn primario" id="btnNuevaCancion">+ Nueva</button></div>
+      <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn" id="btnSubirLetras" title="Subir letras desde Word, PDF o texto (puedes elegir varios archivos o soltarlos en la lista)">Subir…</button><button class="btn primario" id="btnNuevaCancion">+ Nueva</button><input type="file" id="archivoLetras" accept=".pdf,.docx,.doc,.rtf,.odt,.txt,.pages,application/pdf" multiple hidden></div>
       <ul class="lista" id="listaCanciones"></ul>
     </div>
 
@@ -77,7 +78,7 @@
       </details>
       <div class="pie">
         <button class="btn" id="btnImportarBiblia">Importar Biblia…</button>
-        <input type="file" id="archivoBiblia" accept=".xml,.json,.zip,.fsb" multiple hidden>
+        <input type="file" id="archivoBiblia" multiple hidden>
         <div class="versiones" id="listaVersiones"></div>
       </div>
     </div>
@@ -170,7 +171,24 @@
       <button class="btn sutil" id="btnNuevoServicio" title="Empezar una lista nueva">Nuevo</button>
     </div>
     <ol class="servicio" id="listaServicio"></ol>
-    <div class="capas-panel">
+    <div class="barra-der" id="barraDer">
+      <button class="btn-der" data-panel="capas" title="Logo, reloj, texto, video y fondo que están al aire">☰ Capas</button>
+      <button class="btn-der" data-panel="estilo" title="Cómo aparecen las letras y la transición">✨ Estilo</button>
+      <button class="btn-der" data-panel="musica" title="YouTube, Spotify o tu música, con su volumen">♫ Música</button>
+      <button class="btn-der" data-panel="celular" title="Controla la app desde tu teléfono">📱 Celular</button>
+    </div>
+    <div class="panel-der" data-p="musica" hidden>
+      <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
+      <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
+      <div id="musLista" class="mus-lista"></div>
+    </div>
+    <div class="panel-der" data-p="celular" hidden>
+      <div class="capas-encab">Controlar desde el celular</div>
+      <div class="cel-caja"><div id="celQR" class="cel-qr"></div>
+        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
+        <div class="cel-url" id="celURL"></div></div></div>
+    </div>
+    <div class="capas-panel panel-der" data-p="capas" hidden>
       <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
       <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos">Elegir…</button></div>
       <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
@@ -179,7 +197,7 @@
         <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
       <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
     </div>
-    <div class="estilo-rapido">
+    <div class="estilo-rapido panel-der" data-p="estilo" hidden>
       <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
       <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
       <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
@@ -189,7 +207,7 @@
         <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
-      <button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Pantalla de prueba</button>
+      <div class="dos-botones"><button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa">📽 Proyectar</button><button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Prueba</button></div>
       <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
     </div>
   </section>
@@ -229,7 +247,7 @@
         <div class="barra-partes" id="barraPartes">
           <span class="pista">Selecciona una parte y dale estilo:</span>
           <span class="grupo"><button type="button" data-tag="fina">Fina</button><button type="button" data-tag="gruesa">Gruesa</button><button type="button" data-tag="mano">De mano</button><button type="button" data-tag="pequena">Pequeña</button><button type="button" data-tag="grande">Grande</button><button type="button" data-tag="color">Color</button><button type="button" data-tag="contorno">Contorno</button><button type="button" data-tag="recuadro">Recuadro</button></span>
-          <span class="grupo anim"><button type="button" data-tag="ola">Ola</button><button type="button" data-tag="caer">Caer</button><button type="button" data-tag="girar">Girar</button><button type="button" data-tag="glitch">Glitch</button><button type="button" data-tag="zoom">Zoom</button><button type="button" data-tag="maquina">Máquina</button><button type="button" data-tag="humo">Humo</button><button type="button" data-tag="rebote">Rebote</button><button type="button" data-tag="destello">Destello</button><button type="button" data-tag="brocha">Brocha</button></span>
+          <span class="grupo anim"><button type="button" data-tag="ola">Ola</button><button type="button" data-tag="caer">Caer</button><button type="button" data-tag="girar">Girar</button><button type="button" data-tag="glitch">Glitch</button><button type="button" data-tag="zoom">Zoom</button><button type="button" data-tag="maquina">Máquina</button><button type="button" data-tag="humo">Humo</button><button type="button" data-tag="rebote">Rebote</button><button type="button" data-tag="destello">Destello</button><button type="button" data-tag="brocha">Brocha</button><button type="button" data-tag="estampa">Estampa</button><button type="button" data-tag="elastico">Elástico</button><button type="button" data-tag="revelar">Revelar</button><button type="button" data-tag="balanceo">Balanceo</button><button type="button" data-tag="flotar">Flotar</button><button type="button" data-tag="voltear">Voltear</button><button type="button" data-tag="brillo">Brillo</button></span>
           <button type="button" class="quitar" data-tag="">Quitar estilo</button>
         </div>
         <textarea id="cLetra" rows="18" placeholder="[Verso 1]&#10;Primera línea&#10;Segunda línea&#10;&#10;[Coro]&#10;…"></textarea>
@@ -252,7 +270,8 @@
     </div>
     <div class="ayuda-letra">
       <b>Cómo escribir la letra:</b> deja una <b>línea en blanco</b> para otra diapositiva · <code>[Coro]</code> o <code>[Verso 2]</code> en su propia línea para nombrar cada parte · <code>*pastor*</code> entre asteriscos para resaltar una palabra · con los botones de arriba, cada parte puede tener su propia letra y animación.
-      <span class="fila" style="display:inline-flex;margin-left:8px">Dividir: <button type="button" class="btn mini" data-dividir="2">cada 2 líneas</button><button type="button" class="btn mini" data-dividir="4">cada 4</button></span>
+      <span class="fila" style="display:inline-flex;margin-left:8px">Dividir: <button type="button" class="btn mini" data-dividir="2">cada 2 líneas</button><button type="button" class="btn mini" data-dividir="3">cada 3</button><button type="button" class="btn mini" data-dividir="4">cada 4</button></span>
+      <button type="button" class="btn mini" id="cDesdeArchivo" title="Traer la letra de un Word, PDF o texto">📄 Desde Word o PDF…</button>
       <span class="pista" id="cConteo"></span>
     </div>
     <div class="botones">
@@ -561,5 +580,6 @@
 <script src="/panel.js"></script>
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
+<script src="/extras.js"></script>
 </body>
 </html>

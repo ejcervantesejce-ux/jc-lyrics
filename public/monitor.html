@@ -58,7 +58,8 @@
   const q = new URLSearchParams(location.search);
   const mini = q.get('mini') === '1';
   if (mini) document.body.classList.add('mini');
-  let salidas = [], modo = q.get('ver') || 'proyector', sonido = false;
+  let salidas = [], modo = q.get('ver') || 'proyector', sonido = true;
+  try { sonido = localStorage.getItem('jc-prueba-sonido') !== '0'; } catch {}
   try { salidas = ((await (await fetch('/api/inicio')).json()).ajustes.salidas || []).filter(s => s.activa !== false); } catch {}
   if (!salidas.length) salidas = [{ id: 'proyector', nombre: 'Proyector', formato: 'horizontal' }];
   if (modo !== 'todas' && !salidas.some(s => s.id === modo)) modo = salidas[0].id;
@@ -101,7 +102,9 @@
     }));
     requestAnimationFrame(ajustar);
   }
-  $('sonido').onclick = () => { sonido = !sonido; $('sonido').textContent = sonido ? '🔊 Con sonido' : '🔇 Sin sonido'; pintar(); };
+  const textoSonido = () => { $('sonido').textContent = sonido ? '🔊 Con sonido' : '🔇 Sin sonido'; };
+  textoSonido();
+  $('sonido').onclick = () => { sonido = !sonido; try { localStorage.setItem('jc-prueba-sonido', sonido ? '1' : '0'); } catch {} textoSonido(); pintar(); };
   $('completa').onclick = () => { const m = document.querySelector('.marco'); (document.fullscreenElement ? document.exitFullscreen() : (modo === 'todas' ? document.documentElement : m).requestFullscreen()).catch(() => {}); };
   addEventListener('resize', ajustar);
   document.addEventListener('fullscreenchange', () => setTimeout(() => {

@@ -19,6 +19,7 @@ const RAIZ = __dirname;
 const PUB = path.join(RAIZ, 'public');
 const DATOS = path.join(RAIZ, 'datos');
 const MEDIOS = path.join(DATOS, 'medios');
+const MUSICA = path.join(DATOS, 'musica');
 const BIBLIAS = path.join(DATOS, 'biblias');
 const LOGOS = path.join(DATOS, 'logos');
 const FUENTES = path.join(DATOS, 'fuentes');
@@ -251,6 +252,16 @@ function importarXML(xml) {
       const l = OSIS.findIndex(o => o.toLowerCase() === mv[1].toLowerCase()) + 1;
       poner(l, Number(mv[2]), Number(mv[3]), mv[4] ?? mv[5] ?? '');
     }
+  } else if (/<b\s+n\s*=/i.test(xml) && /<c\s+n\s*=/i.test(xml)) { // OpenSong: <b n="Génesis"><c n="1"><v n="1">
+    let orden = 0;
+    for (const mb of xml.matchAll(/<b\b([^>]*)>([\s\S]*?)<\/b>/gi)) {
+      orden++;
+      const l = buscarLibro(atributo(mb[1], 'n') || '') || orden;
+      for (const mc of mb[2].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/gi)) {
+        const c = Number(atributo(mc[1], 'n'));
+        for (const mv of mc[2].matchAll(/<v\b([^>]*)>([\s\S]*?)<\/v>/gi)) poner(l, c, Number(atributo(mv[1], 'n')), mv[2]);
+      }
+    }
   } else { // Beblia y similares: <book number|bnumber><chapter number><verse number>
     let orden = 0;
     for (const mb of xml.matchAll(/<book\b([^>]*)>([\s\S]*?)<\/book>/gi)) {
@@ -263,6 +274,90 @@ function importarXML(xml) {
     }
   }
   return { nombre, libros };
+}
+
+// USFM (\id GEN, \c 1, \v 1 ...) y texto plano («Génesis 1:1 En el principio…»)
+const USFM = ['GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB', 'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER',
+  'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP', 'HAG', 'ZEC', 'MAL', 'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH',
+  'PHP', 'COL', '1TH', '2TH', '1TI', '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV'];
+function importarTexto(txt) {
+  const libros = {};
+  const poner = (l, c, v, t) => { t = limpiar(t); if (l && c && v && t) ((libros[l] ||= {})[c] ||= {})[v] = t; };
+  if (/^\\id\s+\w{3}/m.test(txt)) { // USFM
+    let l = 0, c = 0;
+    for (const linea of txt.split(/\r?\n/)) {
+      let m;
+      if ((m = linea.match(/^\\id\s+(\w{3})/))) l = USFM.indexOf(m[1].toUpperCase()) + 1;
+      else if ((m = linea.match(/^\\c\s+(\d+)/))) c = Number(m[1]);
+      else if ((m = linea.match(/^\\v\s+(\d+)\S*\s+(.*)$/))) poner(l, c, Number(m[1]), m[2].replace(/\\f\s[\s\S]*?\\f\*/g, '').replace(/\\x\s[\s\S]*?\\x\*/g, '').replace(/\\w\s([^|\\]*)\|[^\\]*\\w\*/g, '$1').replace(/\\\+?\w+\*?/g, ''));
+    }
+    return { nombre: '', libros };
+  }
+  let actual = 0;
+  for (const linea of txt.split(/\r?\n/)) { // «Juan 3:16 Porque de tal manera…» o «Juan 3:16	texto»
+    const m = linea.match(/^\s*((?:[1-3]\s*)?[^\d\s:][^\d:]*?)\s+(\d+)\s*[:.]\s*(\d+)\s*[\t ]+(.+)$/);
+    if (m) { actual = buscarLibro(m[1]) || actual; poner(buscarLibro(m[1]), Number(m[2]), Number(m[3]), m[4]); }
+  }
+  return { nombre: '', libros };
+}
+
+// Biblias en base de datos SQLite: MySword (.bbl.mybible), e-Sword (.bblx), MyBible (.SQLite3) y parecidas
+const MYBIBLE = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 190, 220, 230, 240, 250, 260, 290, 300, 310, 330, 340, 350, 360, 370, 380, 390, 400, 410,
+  420, 430, 440, 450, 460, 470, 480, 490, 500, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600, 610, 620, 630, 640, 650, 660, 670, 680, 690, 700, 710, 720, 730];
+function limpiarRTF(t) {
+  return String(t).replace(/\{\\(?:\*|fonttbl|colortbl|stylesheet|info)[^{}]*\}/g, '').replace(/\\'([0-9a-f]{2})/gi, (_, h) => Buffer.from([parseInt(h, 16)]).toString('latin1'))
+    .replace(/\\u(-?\d+)\??/g, (_, n) => String.fromCharCode((Number(n) + 65536) % 65536)).replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
+}
+function importarSQLite(buf, nombreArchivo) {
+  let DatabaseSync;
+  try { const aviso = process.emitWarning; process.emitWarning = () => {}; ({ DatabaseSync } = require('node:sqlite')); process.emitWarning = aviso; } catch { throw new Error('Para Biblias de MySword, e-Sword o MyBible hace falta Node.js 22.13 o más nuevo. Actualízalo desde nodejs.org.'); }
+  const tmp = path.join(os.tmpdir(), 'jc-biblia-' + crypto.randomUUID() + '.db');
+  fs.writeFileSync(tmp, buf);
+  const db = new DatabaseSync(tmp, { readOnly: true });
+  try {
+    const tablas = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(t => t.name);
+    const cols = t => db.prepare(`PRAGMA table_info("${t}")`).all().map(c => c.name);
+    const libros = {};
+    let nombre = '';
+    const leerInfo = () => {
+      for (const t of tablas) {
+        const c = cols(t).map(x => x.toLowerCase());
+        if (/^details$/i.test(t)) { const r = db.prepare(`SELECT * FROM "${t}" LIMIT 1`).get() || {}; nombre = r.Title || r.title || r.Description || r.Abbreviation || nombre; }
+        if (/^info$/i.test(t) && c.includes('name') && c.includes('value')) { const r = db.prepare(`SELECT value FROM "${t}" WHERE name='description'`).get(); if (r) nombre = r.value; }
+      }
+    };
+    leerInfo();
+    // MyBible: verses(book_number, chapter, verse, text)
+    const tv = tablas.find(t => /^verses$/i.test(t) && cols(t).map(x => x.toLowerCase()).includes('book_number'));
+    if (tv) {
+      for (const r of db.prepare(`SELECT book_number AS b, chapter AS c, verse AS v, text AS t FROM "${tv}"`).iterate()) {
+        const l = MYBIBLE.indexOf(Number(r.b)) + 1;
+        const t = limpiar(String(r.t || '').replace(/<f>[\s\S]*?<\/f>/gi, '').replace(/<S>[\s\S]*?<\/S>/g, '').replace(/<n>[\s\S]*?<\/n>/gi, ''));
+        if (l && t) ((libros[l] ||= {})[r.c] ||= {})[r.v] = t;
+      }
+    } else { // MySword / e-Sword: Bible(Book, Chapter, Verse, Scripture) o cualquier tabla parecida
+      const tb = tablas.find(t => { const c = cols(t).map(x => x.toLowerCase()); return c.includes('book') && c.includes('chapter') && c.includes('verse') && (c.includes('scripture') || c.includes('text')); });
+      if (!tb) throw new Error(`«${nombreArchivo}» es una base de datos, pero no tiene versículos que yo reconozca.`);
+      const c = cols(tb), col = n => c.find(x => x.toLowerCase() === n);
+      const ctext = col('scripture') || col('text');
+      for (const r of db.prepare(`SELECT "${col('book')}" AS b, "${col('chapter')}" AS c, "${col('verse')}" AS v, "${ctext}" AS t FROM "${tb}"`).iterate()) {
+        let t = String(r.t || '');
+        if (/\\[a-z]+/.test(t)) t = limpiarRTF(t);
+        t = limpiar(t.replace(/<RF[^>]*>[\s\S]*?<Rf>/g, '').replace(/<TS>[\s\S]*?<Ts>/g, '').replace(/<W[GH]\d+[^>]*>/g, ''));
+        const l = Number(r.b);
+        if (l >= 1 && l <= 66 && t) ((libros[l] ||= {})[r.c] ||= {})[r.v] = t;
+      }
+    }
+    return { nombre: limpiar(nombre), libros };
+  } finally { try { db.close(); } catch {} fs.rmSync(tmp, { force: true }); }
+}
+
+// Texto con cualquier codificación: UTF-8, UTF-16 o Windows/Latin-1 (acentos)
+function decodificar(buf) {
+  if (buf[0] === 0xFF && buf[1] === 0xFE) return buf.slice(2).toString('utf16le');
+  if (buf[0] === 0xFE && buf[1] === 0xFF) { const b = Buffer.from(buf.slice(2)); b.swap16(); return b.toString('utf16le'); }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf).replace(/^\uFEFF/, ''); }
+  catch { try { return new TextDecoder('windows-1252').decode(buf); } catch { return buf.toString('latin1'); } }
 }
 
 function importarJSON(txt) {
@@ -285,6 +380,39 @@ function importarJSON(txt) {
   return { nombre, libros };
 }
 
+// ---- Letras desde Word, RTF, OpenDocument o texto (el PDF se lee en el navegador con pdf.js) ----
+function xmlATexto(x, parrafo, salto) {
+  const ent = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+  return ent(x.replace(parrafo, '\n').replace(salto, '\n').replace(/<w:tab\/>|<text:tab\/>/g, ' ').replace(/<[^>]+>/g, ''));
+}
+function textoDeDocumento(nombre, buf) {
+  const ext = path.extname(nombre).toLowerCase();
+  if (ext === '.docx' || ext === '.odt') {
+    const zip = leerZIP(buf);
+    if (ext === '.docx') {
+      const doc = zip.find(f => f.nombre === 'word/document.xml');
+      if (!doc) throw new Error('Ese Word parece dañado.');
+      let x = doc.datos.toString('utf8');
+      x = x.replace(/<w:delText[^>]*>[\s\S]*?<\/w:delText>/g, '');            // texto borrado con control de cambios
+      return xmlATexto(x, /<\/w:p>|<w:p(?:\s[^>]*)?\/>/g, /<w:br[^>]*\/>|<w:cr\/>/g);
+    }
+    const doc = zip.find(f => f.nombre === 'content.xml');
+    if (!doc) throw new Error('Ese documento parece dañado.');
+    return xmlATexto(doc.datos.toString('utf8'), /<\/text:p>|<\/text:h>|<text:[ph](?:\s[^>]*)?\/>/g, /<text:line-break\/>/g);
+  }
+  if (ext === '.rtf') return limpiarRTF(buf.toString('latin1').replace(/\\par[d]?\b ?/g, '\n').replace(/\\line\b ?/g, '\n'));
+  if (ext === '.doc' || ext === '.pages' || ext === '.wpd') {
+    if (process.platform === 'darwin') {
+      const tmp = path.join(os.tmpdir(), 'jc-letra-' + crypto.randomUUID() + ext);
+      fs.writeFileSync(tmp, buf);
+      try { return require('child_process').execFileSync('/usr/bin/textutil', ['-convert', 'txt', '-stdout', '-encoding', 'UTF-8', tmp], { timeout: 20000 }).toString('utf8'); }
+      catch { throw new Error(`No pude leer ${nombre}. Ábrelo en Word y guárdalo como .docx.`); }
+      finally { try { fs.unlinkSync(tmp); } catch {} }
+    }
+    throw new Error(`Los .doc antiguos no se pueden leer aquí. Ábrelo en Word y usa «Guardar como → .docx».`);
+  }
+  return decodificar(buf);   // .txt y parecidos
+}
 function leerZIP(buf) {
   const archivos = [];
   let fin = -1;
@@ -304,29 +432,24 @@ function leerZIP(buf) {
     if (!nombre.endsWith('/') && !nombre.startsWith('__MACOSX')) {
       if (metodo === 0) archivos.push({ nombre, datos, modo });
       else if (metodo === 8) archivos.push({ nombre, datos: zlib.inflateRawSync(datos), modo });
+      else throw new Error('Ese ZIP usa una compresión especial. Descomprímelo y vuelve a comprimirlo con clic derecho → «Comprimir».');
     }
     p += 46 + largoNombre + extra + coment;
   }
   return archivos;
 }
 
-function importarArchivoBiblia(nombreArchivo, buf) {
+// Lee un archivo de Biblia de cualquier formato conocido → { nombre, libros }
+function leerBibliaDe(nombreArchivo, buf) {
+  if (buf.slice(0, 16).toString('latin1') === 'SQLite format 3\0') return importarSQLite(buf, nombreArchivo);
+  const txt = decodificar(buf);
+  if (/^\s*[\[{]/.test(txt)) return importarJSON(txt);
+  if (/^\s*</.test(txt)) return importarXML(txt);
+  return importarTexto(txt);
+}
+function guardarBibliaNueva(nombreArchivo, datos) {
   const ext = path.extname(nombreArchivo).toLowerCase();
-  if (ext === '.zip') {
-    const res = [];
-    for (const f of leerZIP(buf)) {
-      const e = path.extname(f.nombre).toLowerCase();
-      if (['.xml', '.json', '.fsb', '.zip'].includes(e)) res.push(...importarArchivoBiblia(path.basename(f.nombre), f.datos));
-    }
-    if (!res.length) throw new Error('El ZIP no trae Biblias en un formato que la app conozca (XML o JSON).');
-    return res;
-  }
-  let txt = buf.toString('utf8');
-  let datos;
-  if (ext === '.json' || ext === '.fsb' || /^\s*[\[{]/.test(txt)) datos = importarJSON(txt);
-  else datos = importarXML(txt);
   const nLibros = Object.keys(datos.libros).length;
-  if (!nLibros) throw new Error(`No encontré versículos en «${nombreArchivo}». Ese formato todavía no está soportado.`);
   const base = path.basename(nombreArchivo, ext);
   const abrev = (base.match(/rv\s*-?\s*1960|rvr\s*1960|rv60|tla|nvi|ntv|dhh|lbla|rv1909|rva/i)?.[0] || base).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'BIBLIA';
   let final = abrev, n = 2;
@@ -338,12 +461,41 @@ function importarArchivoBiblia(nombreArchivo, buf) {
   guardarJSON('biblias.json', biblias);
   return [info];
 }
+const BASURA = n => { const b = path.basename(n); return n.startsWith('__MACOSX') || b.startsWith('._') || b === '.DS_Store' || /^(thumbs\.db|desktop\.ini|readme.*|license.*|leeme.*)$/i.test(b) || /\.(png|jpe?g|gif|pdf|html?|css|js|md|ini|exe|dll)$/i.test(b); };
+function importarArchivoBiblia(nombreArchivo, buf, profundidad = 0) {
+  const esZip = buf.readUInt32LE(0) === 0x04034b50;
+  if (esZip) {
+    if (profundidad > 2) return [];
+    const res = [], errores = [], sueltas = [];
+    for (const f of leerZIP(buf)) {
+      if (BASURA(f.nombre)) continue;
+      try {
+        if (f.datos.length > 3 && f.datos.readUInt32LE(0) === 0x04034b50) { res.push(...importarArchivoBiblia(path.basename(f.nombre), f.datos, profundidad + 1)); continue; }
+        const d = leerBibliaDe(f.nombre, f.datos);
+        if (Object.keys(d.libros).length) sueltas.push({ nombre: f.nombre, d });
+      } catch (e) { errores.push(`${path.basename(f.nombre)}: ${e.message}`); }
+    }
+    // Una Biblia partida en un archivo por libro (o por testamento) → se une en una sola
+    const todosLibros = sueltas.flatMap(x => Object.keys(x.d.libros));
+    const separados = new Set(todosLibros).size === todosLibros.length; // ningún libro se repite entre archivos
+    if (sueltas.length >= 2 && separados) {
+      const libros = {};
+      for (const x of sueltas) Object.assign(libros, x.d.libros);
+      res.push(...guardarBibliaNueva(nombreArchivo, { nombre: sueltas.find(x => x.d.nombre)?.d.nombre || path.basename(nombreArchivo, path.extname(nombreArchivo)), libros }));
+    } else for (const x of sueltas) res.push(...guardarBibliaNueva(path.basename(x.nombre), x.d));
+    if (!res.length) throw new Error('El ZIP no trae Biblias que yo reconozca' + (errores.length ? ': ' + errores.slice(0, 3).join(' · ') : '.') + ' Mándame el archivo y agrego su formato.');
+    return res;
+  }
+  const d = leerBibliaDe(nombreArchivo, buf);
+  if (!Object.keys(d.libros).length) throw new Error(`No encontré versículos en «${nombreArchivo}». Puedo leer Zefania, OSIS, Beblia, OpenSong, USFM, FreeShow, MySword, e-Sword, MyBible, JSON y texto. Mándame el archivo y agrego su formato.`);
+  return guardarBibliaNueva(nombreArchivo, d);
+}
 
 // ---------------------------------------------------------------- HTTP
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
-  '.m4v': 'video/mp4', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
+  '.m4v': 'video/mp4', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.opus': 'audio/ogg', '.txt': 'text/plain; charset=utf-8' };
 const esVideo = n => /\.(mp4|webm|mov|m4v)$/i.test(n);
 const esImagen = n => /\.(png|jpe?g|gif|webp|svg)$/i.test(n);
 
@@ -413,6 +565,9 @@ function listaLogos() {
 }
 
 // Guarda un archivo nuevo en Multimedia sin pisar otro con el mismo nombre. Devuelve el nombre final.
+function listaMusica() {
+  try { return fs.readdirSync(MUSICA).filter(n => /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'es')); } catch { return []; }
+}
 function guardarMedioDesde(nombre, escribir) {
   const limpio = nombreSeguro(nombre);
   let final = limpio, n = 2;
@@ -843,6 +998,26 @@ async function api(req, res, url) {
     await new Promise((ok, mal) => { const w = fs.createWriteStream(destino); req.pipe(w); w.on('finish', ok); w.on('error', mal); });
     return json(res, { ok: true, nombre: final, medios: listaMedios() });
   }
+  if (p === '/api/letras/texto' && m === 'POST') {
+    const nombre = decodeURIComponent(req.headers['x-nombre'] || 'letra.txt');
+    try { return json(res, { texto: textoDeDocumento(nombre, await leerCuerpo(req, 30 * 1024 * 1024)) }); }
+    catch (e) { return json(res, { error: e.message }, 400); }
+  }
+  // ---- Música de fondo (MP3 y demás audio de la computadora) ----
+  if (p === '/api/musica' && m === 'GET') return json(res, { musica: listaMusica() });
+  if (p === '/api/musica' && m === 'POST') {
+    const nombre = nombreSeguro(req.headers['x-nombre'] || 'cancion.mp3');
+    if (!/\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(nombre)) return json(res, { error: 'Solo se aceptan archivos de audio (mp3, m4a, wav, ogg, flac).' }, 400);
+    fs.mkdirSync(MUSICA, { recursive: true });
+    let final = nombre, k = 1;
+    while (fs.existsSync(path.join(MUSICA, final))) final = nombre.replace(/(\.[^.]+)$/, ` (${++k})$1`);
+    await new Promise((ok, mal) => { const w = fs.createWriteStream(path.join(MUSICA, final)); req.pipe(w); w.on('finish', ok); w.on('error', mal); });
+    return json(res, { ok: true, nombre: final, musica: listaMusica() });
+  }
+  if (p.startsWith('/api/musica/') && m === 'DELETE') {
+    try { fs.unlinkSync(path.join(MUSICA, nombreSeguro(p.slice(12)))); } catch {}
+    return json(res, { ok: true, musica: listaMusica() });
+  }
   if (p === '/api/youtube' && m === 'POST') {
     const { url: enlace } = await cuerpoJSON(req);
     const id = idYouTube(enlace);
@@ -974,6 +1149,7 @@ const servidor = http.createServer(async (req, res) => {
     if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
     if (p === '/qr.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache' }); return res.end(require('./public/qr.js').svg(url.searchParams.get('t') || '', 6)); }
     if (p.startsWith('/logos/')) return enviarArchivo(req, res, path.join(LOGOS, nombreSeguro(url.pathname.slice(7))));
+    if (p.startsWith('/musica/')) return enviarArchivo(req, res, path.join(MUSICA, nombreSeguro(url.pathname.slice(8))));
     if (p.startsWith('/medios/')) return enviarArchivo(req, res, path.join(MEDIOS, nombreSeguro(url.pathname.slice(8))));
     const archivo = path.normalize(path.join(PUB, p));
     if (!archivo.startsWith(PUB)) { res.writeHead(403); return res.end(); }
@@ -1008,7 +1184,7 @@ function renovarLanzadorMac() {
     const app = path.join(os.homedir(), 'Applications', 'J.C. Lyrics.app');
     if (!fs.existsSync(app) || !fs.existsSync(path.join(RAIZ, 'instalar-mac.sh'))) return;
     const marca = path.join(app, 'Contents', 'Resources', 'jc-lanzador');
-    if (fs.existsSync(marca) && fs.readFileSync(marca, 'utf8').trim() === '2') return;
+    if (fs.existsSync(marca) && fs.readFileSync(marca, 'utf8').trim() === '3') return;
     const { spawn } = require('child_process');
     spawn('bash', [path.join(RAIZ, 'instalar-mac.sh'), '--silencioso'], { cwd: RAIZ, detached: true, stdio: 'ignore' }).unref();
     console.log('  Renovando el ícono de la app en Aplicaciones…');

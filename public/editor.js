@@ -46,10 +46,12 @@ function pintarDisenos() {
   ul.innerHTML = '';
   if (!(D.disenos || []).length) ul.append(el('li', { class: 'vacia', text: 'Todavía no hay diseños. Crea uno con una plantilla.' }));
   for (const d of D.disenos || []) {
-    ul.append(el('li', { class: 'item-diseno' + (pres && pres.tipo === 'diseno' && pres.id === d.id ? ' sel' : ''),
+    const li = el('li', { class: 'item-diseno' + (pres && pres.tipo === 'diseno' && pres.id === d.id ? ' sel' : ''),
       onclick: () => { abrirPres(presDiseno(d)); pintarDisenos(); }, ondblclick: () => abrirEditor(d) },
       miniatura(d.paginas[0], 96),
-      el('div', {}, el('div', { class: 't', text: d.titulo }), el('div', { class: 'sub', text: `${d.paginas.length} página${d.paginas.length > 1 ? 's' : ''} · doble clic para editar` }))));
+      el('div', {}, el('div', { class: 't', text: d.titulo }), el('div', { class: 'sub', text: `${d.paginas.length} página${d.paginas.length > 1 ? 's' : ''} · doble clic para editar` })));
+    if (typeof arrastrable === 'function') arrastrable(li, () => ({ tipo: 'diseno', id: d.id, titulo: d.titulo }), { opciones: () => [['✎', 'Editar diseño', () => abrirEditor(d)]] });
+    ul.append(li);
   }
 }
 

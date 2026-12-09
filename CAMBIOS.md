@@ -1,5 +1,19 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.5
+- Más espacio para el servicio: Capas, Estilo, Música y Celular ahora se abren con botones debajo de la lista (C abre y cierra Capas).
+- Agregar al servicio arrastrando canciones, versículos, imágenes, diseños o diapositivas, o con clic derecho → «Agregar al servicio». Clic derecho en el servicio: subir, bajar, duplicar o quitar. Doble clic lo pone al aire.
+- Subir letras desde Word, PDF o texto (botón «Subir…» o soltando los archivos en la lista). Quita acordes y números de página, y reconoce Coro, Verso, Puente…
+- Dividir la letra cada 2, 3 o 4 líneas.
+- Música de fondo: YouTube y tus MP3 con volumen propio cada uno, botón para bajarla poco a poco; Spotify también se puede poner.
+- Botón «Proyectar»: abre la letra en la otra pantalla. Un clic en el proyector la pone en pantalla completa y activa el sonido de los videos.
+- Arreglado: el sonido de los videos. La pantalla de prueba ahora suena (se puede silenciar).
+- Usa menos CPU: el fondo animado se detiene mientras lo tapa un video, una imagen o la pantalla negra, y el fondo difuminado de los videos ya no decodifica el video dos veces.
+- Se puede instalar como aplicación con su propio ícono (aparece un aviso «Instalar»). En Mac, el ícono de J.C. Lyrics abre esa aplicación.
+- Celular: botón «Celular» con el código QR para controlar desde el teléfono en el mismo Wi-Fi.
+- 9 animaciones de letras nuevas (estampa, elástico, revelar, balanceo, juntar, flotar, voltear, brillo, escalera), 8 transiciones nuevas (diagonal, rombo, abrir, inclinar, caer suave, respirar, remolino, niebla), 5 efectos nuevos (relieve 3D, neón doble, caja de vidrio, caja clara, subrayado) y 3 fondos nuevos (haces de luz, cuadrícula retro, luces que ascienden).
+- Biblias: lee más formatos (XML, JSON, MySword, e-Sword, MyBible, USFM y texto) y ZIP con varias Biblias adentro.
+
 ## 0.4.4
 - Arreglado: al cambiar la animación o el color de una canción que estaba al aire, ahora sí se aplica (antes las flechas seguían con la versión vieja).
 - «Estilo rápido» a la derecha: eliges cómo aparecen las letras y la transición viendo cada opción en movimiento, y se aplica a todo al momento.
