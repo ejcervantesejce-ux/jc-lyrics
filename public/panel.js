@@ -558,7 +558,7 @@ function pintarVersiones() {
       if (!confirm(`¿Quitar la versión ${b.abrev}?`)) return;
       D.biblias = (await pedir('/api/biblias/' + encodeURIComponent(b.abrev), { method: 'DELETE' })).biblias; pintarVersiones();
     } }))));
-  if (!D.biblias.length) $('pistaCita').innerHTML = 'Todavía no hay Biblias. Pulsa <b>Importar Biblia…</b> y elige el ZIP o los archivos XML/JSON.';
+  if (!D.biblias.length) $('pistaCita').innerHTML = 'Todavía no hay Biblias. Pulsa <b>Importar Biblia…</b> o <b>arrastra aquí</b> el ZIP o los archivos XML/JSON.';
   cargarEstructura();
 }
 async function cargarEstructura() {
@@ -739,8 +739,8 @@ $('selVersion').onchange = $('selVersion2').onchange = () => {
   if (pres && pres.tipo === 'biblia') { vistaClave = ''; abrirLoEscrito(true).then(p => { if (!p && pres && pres.cita) abrirCita(pres.cita); }); }
 };
 $('btnImportarBiblia').onclick = () => $('archivoBiblia').click();
-$('archivoBiblia').onchange = async e => {
-  for (const f of e.target.files) {
+async function importarBiblias(archivos) {
+  for (const f of archivos) {
     avisar(`Importando ${f.name}…`);
     try {
       const r = await pedir('/api/biblias', { method: 'POST', headers: { 'x-nombre': encodeURIComponent(f.name) }, body: f });
@@ -748,10 +748,24 @@ $('archivoBiblia').onchange = async e => {
       avisar(`Lista: ${r.nuevas.map(n => n.abrev).join(', ')}`);
     } catch (err) { avisar(`${f.name}: ${err.message}`, true); }
   }
-  e.target.value = '';
   estructura.version = '';
   pintarVersiones();
-};
+}
+$('archivoBiblia').onchange = async e => { await importarBiblias([...e.target.files]); e.target.value = ''; };
+// Arrastrar el ZIP o los archivos de Biblia encima de la pestaña Biblia
+{
+  const zona = $('p-biblia');
+  const esArchivo = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  zona.addEventListener('dragover', e => { if (!esArchivo(e)) return; e.preventDefault(); zona.classList.add('soltar'); });
+  zona.addEventListener('dragleave', e => { if (!zona.contains(e.relatedTarget)) zona.classList.remove('soltar'); });
+  zona.addEventListener('drop', e => {
+    if (!esArchivo(e)) return;
+    e.preventDefault(); zona.classList.remove('soltar');
+    const fs = [...e.dataTransfer.files].filter(f => /\.(zip|xml|json|fsb)$/i.test(f.name));
+    if (!fs.length) return avisar('Suelta aquí un ZIP, XML o JSON de Biblia.', true);
+    importarBiblias(fs);
+  });
+}
 
 // ------------------------------------------------------------------ medios
 function pintarMedios() {
