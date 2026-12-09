@@ -122,7 +122,7 @@ let panelesAbiertos = 0;
 let estadoPanel = {};
 function difundirPanel() {
   const msg = `event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`;
-  for (const res of clientesSSE) res.write(msg);
+  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
 }
 const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 function difundir() {
@@ -135,7 +135,7 @@ function difundir() {
   vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
   vivo.forzar = ajustes.forzar || {};
   const msg = `data: ${JSON.stringify(vivo)}\n\n`;
-  for (const res of clientesSSE) res.write(msg);
+  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
 }
 
 // ---------------------------------------------------------------- Biblia
@@ -541,22 +541,36 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
   '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
   '.m4v': 'video/mp4', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.flac': 'audio/flac', '.opus': 'audio/ogg', '.txt': 'text/plain; charset=utf-8' };
+// ---- Que la app nunca se caiga por un error: se anota y sigue funcionando
+const REGISTRO = path.join(DATOS, 'registro-errores.log');
+function registrarError(donde, e) {
+  const linea = `${new Date().toISOString()} [${VERSION}] ${donde}: ${(e && (e.stack || e.message)) || e}\n`;
+  try { console.error(linea); fs.mkdirSync(DATOS, { recursive: true }); fs.appendFileSync(REGISTRO, linea); const st = fs.statSync(REGISTRO); if (st.size > 512 * 1024) fs.writeFileSync(REGISTRO, fs.readFileSync(REGISTRO, 'utf8').slice(-200 * 1024)); } catch {}
+}
+process.on('uncaughtException', e => { if (e && e.code === 'EADDRINUSE') { console.error(`\n  El puerto ya está en uso: J.C. Lyrics ya está abierta.\n`); process.exit(1); } registrarError('error no controlado', e); });
+process.on('unhandledRejection', e => registrarError('promesa', e));
 const esVideo = n => /\.(mp4|webm|mov|m4v)$/i.test(n);
 const esImagen = n => /\.(png|jpe?g|gif|webp|svg)$/i.test(n);
 
 function enviarArchivo(req, res, archivo) {
   fs.stat(archivo, (err, st) => {
-    if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
-    const tipo = TIPOS[path.extname(archivo).toLowerCase()] || 'application/octet-stream';
-    const rango = req.headers.range;
-    if (rango && esVideo(archivo)) { // los videos necesitan rangos para poder adelantar y repetir
-      const [a, b] = rango.replace('bytes=', '').split('-');
-      const ini = Number(a), fin = b ? Number(b) : st.size - 1;
-      res.writeHead(206, { 'Content-Type': tipo, 'Content-Range': `bytes ${ini}-${fin}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': fin - ini + 1 });
-      return fs.createReadStream(archivo, { start: ini, end: fin }).pipe(res);
-    }
-    res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': st.size, 'Cache-Control': 'no-cache' });
-    fs.createReadStream(archivo).pipe(res);
+    try {
+      if (err || !st.isFile()) { res.writeHead(404); return res.end('No encontrado'); }
+      const tipo = TIPOS[path.extname(archivo).toLowerCase()] || 'application/octet-stream';
+      const rango = req.headers.range;
+      const flujo = (op) => { const f = fs.createReadStream(archivo, op); f.on('error', () => { try { res.destroy(); } catch {} }); res.on('close', () => f.destroy()); f.pipe(res); };
+      if (rango && (esVideo(archivo) || /^audio\//.test(tipo)) && st.size > 0) { // videos y audio necesitan rangos para adelantar y repetir
+        const m = /bytes=(\d*)-(\d*)/.exec(rango) || [];
+        let ini = m[1] === '' || m[1] == null ? NaN : Number(m[1]), fin = m[2] ? Number(m[2]) : st.size - 1;
+        if (Number.isNaN(ini)) { ini = Math.max(0, st.size - (Number(m[2]) || 0)); fin = st.size - 1; } // «bytes=-500»: los últimos 500
+        fin = Math.min(fin, st.size - 1);
+        if (!(ini >= 0) || ini > fin) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+        res.writeHead(206, { 'Content-Type': tipo, 'Content-Range': `bytes ${ini}-${fin}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': fin - ini + 1 });
+        return flujo({ start: ini, end: fin });
+      }
+      res.writeHead(200, { 'Content-Type': tipo, 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' });
+      flujo();
+    } catch (e) { registrarError('archivo', e); try { if (!res.headersSent) res.writeHead(500); res.end(); } catch {} }
   });
 }
 
@@ -610,6 +624,77 @@ function listaLogos() {
 }
 
 // Guarda un archivo nuevo en Multimedia sin pisar otro con el mismo nombre. Devuelve el nombre final.
+// ---------------------------------------------------------------- Spotify (reproductor dentro de la app)
+// Se usa la cuenta del usuario con su propio «Client ID» de developer.spotify.com (gratis). El código PKCE no necesita clave secreta.
+const SPOTIFY_ARCH = path.join(DATOS, 'spotify.json');
+const SPOTIFY_PERMISOS = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read';
+const redirSpotify = () => `http://127.0.0.1:${PUERTO}/spotify`;
+let spotifyPendiente = null; // { verificador, estado }
+const leerSpotify = () => { try { return JSON.parse(fs.readFileSync(SPOTIFY_ARCH, 'utf8')); } catch { return {}; } };
+const guardarSpotify = d => { fs.mkdirSync(DATOS, { recursive: true }); fs.writeFileSync(SPOTIFY_ARCH, JSON.stringify(d)); };
+async function pedirTokenSpotify(campos) {
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(campos), signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.error || `Spotify respondió ${r.status}`);
+  return j;
+}
+async function tokenSpotify() {
+  const d = leerSpotify();
+  if (!d.clientId || !d.refresh) return null;
+  if (d.access && d.vence > Date.now() + 60000) return d;
+  const j = await pedirTokenSpotify({ grant_type: 'refresh_token', refresh_token: d.refresh, client_id: d.clientId });
+  d.access = j.access_token; d.vence = Date.now() + (j.expires_in || 3600) * 1000; if (j.refresh_token) d.refresh = j.refresh_token;
+  guardarSpotify(d);
+  return d;
+}
+async function apiSpotify(req, res, p, m, url) {
+  if (!esLocal(req)) return json(res, { error: 'Spotify solo se maneja desde la computadora.' }, 403);
+  if (p === '/api/spotify/estado') {
+    const d = leerSpotify();
+    return json(res, { clientId: d.clientId || '', conectado: !!d.refresh, redirect: redirSpotify() });
+  }
+  if (p === '/api/spotify/config' && m === 'POST') {
+    const b = await cuerpoJSON(req); const id = String(b.clientId || '').trim();
+    if (!/^[0-9a-f]{32}$/i.test(id)) return json(res, { error: 'El Client ID son 32 letras y números. Cópialo de tu app en developer.spotify.com.' }, 400);
+    const d = leerSpotify(); if (d.clientId !== id) { delete d.refresh; delete d.access; } d.clientId = id; guardarSpotify(d);
+    return json(res, { ok: true });
+  }
+  if (p === '/api/spotify/login') {
+    const d = leerSpotify();
+    if (!d.clientId) { res.writeHead(302, { Location: '/' }); return res.end(); }
+    const verificador = crypto.randomBytes(48).toString('base64url'), estado = crypto.randomBytes(12).toString('hex');
+    spotifyPendiente = { verificador, estado };
+    const reto = crypto.createHash('sha256').update(verificador).digest('base64url');
+    const q = new URLSearchParams({ response_type: 'code', client_id: d.clientId, scope: SPOTIFY_PERMISOS, redirect_uri: redirSpotify(), state: estado, code_challenge_method: 'S256', code_challenge: reto, show_dialog: 'false' });
+    res.writeHead(302, { Location: 'https://accounts.spotify.com/authorize?' + q });
+    return res.end();
+  }
+  if (p === '/api/spotify/token') {
+    try { const d = await tokenSpotify(); return json(res, d ? { access_token: d.access, vence: d.vence } : { conectado: false }); }
+    catch (e) { return json(res, { error: 'No pude renovar la sesión de Spotify: ' + e.message + '. Conéctala de nuevo.', conectado: false }, 400); }
+  }
+  if (p === '/api/spotify/salir' && m === 'POST') {
+    const d = leerSpotify(); delete d.refresh; delete d.access; guardarSpotify(d);
+    return json(res, { ok: true });
+  }
+  return json(res, { error: 'No existe' }, 404);
+}
+async function volverDeSpotify(req, res, url) {
+  const pagina = (ok, msg) => { res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><meta charset="utf-8"><title>Spotify · J.C. Lyrics</title><body style="font:18px system-ui;background:#121212;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><div style="font-size:54px">${ok ? '✓' : '⚠'}</div><p>${msg}</p><p style="color:#aaa;font-size:14px">Puedes cerrar esta ventana.</p></div><script>setTimeout(() => window.close(), ${ok ? 1500 : 60000})</script>`); };
+  const code = url.searchParams.get('code'), estado = url.searchParams.get('state'), error = url.searchParams.get('error');
+  if (error) return pagina(false, error === 'access_denied' ? 'No diste permiso a J.C. Lyrics en Spotify.' : 'Spotify dijo: ' + error);
+  if (!spotifyPendiente || estado !== spotifyPendiente.estado) return pagina(false, 'Este enlace ya se usó. Vuelve a pulsar «Conectar Spotify» en J.C. Lyrics.');
+  try {
+    const d = leerSpotify();
+    const j = await pedirTokenSpotify({ grant_type: 'authorization_code', code, redirect_uri: redirSpotify(), client_id: d.clientId, code_verifier: spotifyPendiente.verificador });
+    spotifyPendiente = null;
+    d.access = j.access_token; d.refresh = j.refresh_token; d.vence = Date.now() + (j.expires_in || 3600) * 1000;
+    guardarSpotify(d);
+    const msg = `event: spotify\ndata: {"conectado":true}\n\n`;
+    for (const r of clientesSSE) { try { r.write(msg); } catch {} }
+    return pagina(true, '¡Spotify quedó conectado con J.C. Lyrics!');
+  } catch (e) { registrarError('spotify', e); return pagina(false, 'No se pudo conectar: ' + e.message); }
+}
 function listaMusica() {
   try { return fs.readdirSync(MUSICA).filter(n => /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'es')); } catch { return []; }
 }
@@ -904,7 +989,7 @@ async function api(req, res, url) {
     const orden = await cuerpoJSON(req);
     if (!panelesAbiertos) return json(res, { error: `Abre ${NOMBRE_APP} en la computadora para poder controlarlo.` }, 409);
     const msg = `event: control\ndata: ${JSON.stringify(orden)}\n\n`;
-    for (const r of clientesSSE) r.write(msg);
+    for (const r of clientesSSE) { try { r.write(msg); } catch { clientesSSE.delete(r); } }
     return json(res, { ok: true });
   }
   if (p === '/api/canciones' && m === 'POST') {
@@ -1147,10 +1232,20 @@ async function api(req, res, url) {
       return;
     } catch (e) { return json(res, { error: e.message }, 400); }
   }
+  if (p === '/api/ping') return json(res, { ok: true, version: VERSION });
+  if (p.startsWith('/api/spotify/')) return apiSpotify(req, res, p, m, url);
+  if (p === '/api/registro' && m === 'GET') {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    let t = ''; try { t = fs.readFileSync(REGISTRO, 'utf8').slice(-20000); } catch {}
+    return json(res, { registro: t });
+  }
   if (p === '/api/apagar' && m === 'POST') {
     if (!esLocal(req)) return json(res, { error: 'Solo se puede cerrar desde la computadora.' }, 403);
+    // Los lanzadores viejos de Mac pedían cerrar la app justo cuando se estaba reiniciando por una actualización: se ignora
+    if (/curl/i.test(req.headers['user-agent'] || '') && process.uptime() < 30) { registrarError('apagado', 'Se ignoró un pedido de cierre del lanzador recién reiniciada'); return json(res, { ok: true, ignorado: true }); }
     json(res, { ok: true });
     console.log('\n  J.C. Lyrics se cerró desde el panel.\n');
+    registrarError('apagado', `Se pidió cerrar la app (${req.headers['user-agent'] || '?'})`);
     setTimeout(() => process.exit(0), 300);
     return;
   }
@@ -1226,6 +1321,7 @@ const servidor = http.createServer(async (req, res) => {
     if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
     if (p === '/qr.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache' }); return res.end(require('./public/qr.js').svg(url.searchParams.get('t') || '', 6)); }
     if (p.startsWith('/logos/')) return enviarArchivo(req, res, path.join(LOGOS, nombreSeguro(url.pathname.slice(7))));
+    if (p === '/spotify') return await volverDeSpotify(req, res, url);
     if (p.startsWith('/musica/')) return enviarArchivo(req, res, path.join(MUSICA, nombreSeguro(url.pathname.slice(8))));
     if (p.startsWith('/medios/')) return enviarArchivo(req, res, path.join(MEDIOS, nombreSeguro(url.pathname.slice(8))));
     const archivo = path.normalize(path.join(PUB, p));
@@ -1261,7 +1357,7 @@ function renovarLanzadorMac() {
     const app = path.join(os.homedir(), 'Applications', 'J.C. Lyrics.app');
     if (!fs.existsSync(app) || !fs.existsSync(path.join(RAIZ, 'instalar-mac.sh'))) return;
     const marca = path.join(app, 'Contents', 'Resources', 'jc-lanzador');
-    if (fs.existsSync(marca) && fs.readFileSync(marca, 'utf8').trim() === '3') return;
+    if (fs.existsSync(marca) && fs.readFileSync(marca, 'utf8').trim() === '4') return;
     const { spawn } = require('child_process');
     spawn('bash', [path.join(RAIZ, 'instalar-mac.sh'), '--silencioso'], { cwd: RAIZ, detached: true, stdio: 'ignore' }).unref();
     console.log('  Renovando el ícono de la app en Aplicaciones…');

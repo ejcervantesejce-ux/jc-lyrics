@@ -685,7 +685,7 @@ function abrirPrueba(ver) {
   const caja = $('pruebaFlotante');
   if (!caja.hidden && !ver) { caja.hidden = true; $('pfMarco').src = 'about:blank'; return; }
   caja.hidden = false;
-  $('pfMarco').src = '/monitor?mini=1' + (ver ? '&ver=' + encodeURIComponent(ver) : '');
+  $('pfMarco').src = hostAparte('prueba') + '/monitor?mini=1' + (ver ? '&ver=' + encodeURIComponent(ver) : '');
   tamPrueba(PF.tam);
 }
 function tamPrueba(t) {
@@ -698,7 +698,7 @@ $('pfCerrar').onclick = () => { $('pruebaFlotante').hidden = true; $('pfMarco').
 $('pruebaFlotante').querySelectorAll('[data-t]').forEach(b => b.onclick = () => tamPrueba(b.dataset.t));
 $('pfVentana').onclick = () => {
   const w = Math.min(1280, screen.availWidth - 80), h = Math.min(800, screen.availHeight - 80);
-  window.open('/monitor', 'jc-prueba', `width=${w},height=${h}`);
+  window.open(hostAparte('prueba') + '/monitor', 'jc-prueba', `width=${w},height=${h}`);
 };
 { // arrastrar la pantalla de prueba por su barra
   let ini = null;

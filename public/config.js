@@ -84,7 +84,7 @@
 
   // ---------------- Música
   $('cfgAbrirMusica').onclick = ir(() => { const b = document.querySelector('.btn-der[data-panel=musica]'); if (b && !b.classList.contains('activa')) b.click(); });
-  $('cfgSpotify').onclick = () => window.open('https://accounts.spotify.com/es/login', 'spotify', 'popup,width=520,height=760');
+  $('cfgSpotify').onclick = () => $('cfgAbrirMusica').click();
 
   // ---------------- Biblias
   function pintarBiblias() {
@@ -108,6 +108,10 @@
     $('cfgInstalarTxt').textContent = instalada ? 'Ya está instalada como aplicación.' : 'En Chrome: menú ⋮ → «Instalar J.C. Lyrics» (o «Transmitir, guardar y compartir → Instalar»).';
     $('cfgInstalar').hidden = instalada;
   }
+  $('cfgRegistro').onclick = async () => {
+    try { const r = await pedir('/api/registro'); $('cfgRegistroTxt').hidden = false; $('cfgRegistroTxt').textContent = r.registro.trim() ? r.registro.trim().split('\n').slice(-40).join('\n') : 'No hay errores anotados. 👍'; }
+    catch (e) { avisar(e.message, true); }
+  };
   $('cfgBuscarAct').onclick = ir(() => $('btnActualizar').click());
   $('cfgInstalar').onclick = () => { if (!(window.JCInstalar && JCInstalar())) avisar('En Chrome: menú ⋮ (arriba a la derecha) → «Instalar J.C. Lyrics».'); };
   $('cfgTemas').onclick = ir(() => $('btnTemas').click());

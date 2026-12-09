@@ -376,3 +376,4 @@ document.getElementById('btnProyectar').onclick = () => proyectar();
   addEventListener('appinstalled', () => document.getElementById('bannerInstalar')?.remove());
   window.JCInstalar = () => { if (evento) { evento.prompt(); return true; } return false; };
 })();
+if (hostAparte('vista')) $('vistaPrevia').src = hostAparte('vista') + '/salida/horizontal?vista=1';

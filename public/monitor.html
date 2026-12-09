@@ -97,7 +97,9 @@
       p.innerHTML = `<div class="etiqueta"><b></b><span></span></div><div class="caja"><div class="marco${s.camara ? ' transparente' : ''}"><iframe allow="autoplay; fullscreen"></iframe></div></div>`;
       p.querySelector('b').textContent = s.nombre;
       p.querySelector('span').textContent = (s.formato === 'vertical' ? '1080 × 1920' : s.formato === 'clasico' ? '1440 × 1080 (4:3)' : '1920 × 1080') + (s.camara ? ' · fondo transparente (cuadritos = se ve la cámara)' : '');
-      p.querySelector('iframe').src = `/salida/${encodeURIComponent(s.id)}?monitor=1${conSonido ? '' : '&vista=1'}`;
+      // cada pantalla con su propia dirección para no pasar el límite de conexiones de Chrome
+      const sub = /\.localhost$/.test(location.hostname) ? `${location.protocol}//m-${s.id.toLowerCase().replace(/[^a-z0-9-]/g, '-')}.${location.hostname}:${location.port}` : '';
+      p.querySelector('iframe').src = `${sub}/salida/${encodeURIComponent(s.id)}?monitor=1${conSonido ? '' : '&vista=1'}`;
       return p;
     }));
     requestAnimationFrame(ajustar);
@@ -113,10 +115,10 @@
   }, 50));
   // Una sola conexión con la app; el estado se reparte a cada pantalla (el navegador permite pocas conexiones a la vez)
   let ultimo = null;
-  const repartir = () => document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage({ jcEstado: ultimo }, location.origin); } catch {} });
+  const repartir = () => document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage({ jcEstado: ultimo }, '*'); } catch {} });
   const es = new EventSource('/api/eventos');
   es.onmessage = ev => { ultimo = JSON.parse(ev.data); repartir(); };
-  addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.jcListo && ultimo) ev.source.postMessage({ jcEstado: ultimo }, location.origin); });
+  addEventListener('message', ev => { if ([...document.querySelectorAll('iframe')].some(f => f.contentWindow === ev.source) && ev.data && ev.data.jcListo && ultimo) ev.source.postMessage({ jcEstado: ultimo }, '*'); });
   pintar();
 })();
 </script>

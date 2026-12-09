@@ -1,5 +1,13 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.9
+- Arreglado: «Se perdió la conexión con el servidor» y los errores al proyectar.
+  - El ícono de la Mac apagaba la app sola cuando la computadora tardaba un segundo en responder. Ya no lo hace (se renueva solo).
+  - La vista previa, la pantalla de prueba y el proyector ya no se estorban entre sí: Chrome solo deja 6 conexiones por dirección y con videos se llenaban.
+  - La app ya no se cae por un error: lo anota y sigue funcionando (Ajustes → General → Ver registro de errores).
+  - Si de verdad se corta, sale un solo aviso fijo que se quita solo al reconectar.
+- Spotify dentro de la app (♫ Música): buscar canciones y listas, tus listas, anterior/siguiente, pausa, barra de tiempo y volumen propio. Se conecta una vez con tu cuenta (hace falta Spotify Premium).
+
 ## 0.4.8
 - Nuevo botón ⚙ Ajustes arriba: todo lo de configuración en un solo lugar.
   - Pantallas: ve el proyector o la TV conectados, elige qué salida va en cada pantalla y proyecta con un clic.

@@ -56,6 +56,7 @@ property carpeta : "$CARPETA_AS"
 property nodo : "$NODO_AS"
 property puerto : "4000"
 property seguirEncendida : false
+property fallos : 0
 
 on run
 	iniciar()
@@ -99,7 +100,7 @@ end iniciar
 
 on funcionando()
 	try
-		do shell script "curl -s -o /dev/null --max-time 1 http://localhost:" & puerto & "/api/panel-estado"
+		do shell script "curl -s -o /dev/null --max-time 4 http://localhost:" & puerto & "/api/ping"
 		return true
 	on error
 		return false
@@ -131,9 +132,19 @@ end abrirVentana
 
 on idle
 	if seguirEncendida then return 60
-	-- si cerraste la app desde el botón «Cerrar» del panel, el ícono también se va
-	if not funcionando() then quit
-	return 5
+	-- Si cerraste la app desde el botón «Cerrar» del panel, el ícono también se va.
+	-- Se espera a que falle varias veces seguidas (la computadora pudo estar ocupada un momento)
+	-- y en ese caso NO se manda a apagar nada.
+	if funcionando() then
+		set fallos to 0
+	else
+		set fallos to fallos + 1
+		if fallos > 3 then
+			set seguirEncendida to true
+			quit
+		end if
+	end if
+	return 10
 end idle
 
 on quit
@@ -147,6 +158,9 @@ on quit
 	continue quit
 end quit
 FIN_APPLESCRIPT
+# Si el lanzador anterior está abierto, se cierra sin apagar J.C. Lyrics (las versiones viejas a veces la apagaban solas)
+pkill -f "$APP/Contents/MacOS/applet" 2>/dev/null
+sleep 0.5
 rm -rf "$APP"
 if ! osacompile -s -o "$APP" "$TMP/jc.applescript"; then
   decir "  ✗ No pude crear la app. Puedes abrir J.C. Lyrics con «Iniciar con Terminal (Mac).command»."; pausa; exit 1
@@ -161,7 +175,7 @@ cp "$DIR/public/img/icono.icns" "$APP/Contents/Resources/applet.icns" 2>/dev/nul
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string gt.lrpeten.jclyrics" "$APP/Contents/Info.plist" 2>/dev/null
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$APP/Contents/Info.plist" 2>/dev/null
 /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string jclyrics" "$APP/Contents/Info.plist" 2>/dev/null
-echo "3" > "$APP/Contents/Resources/jc-lanzador"   # versión del lanzador (la app la renueva sola si cambia)
+echo "4" > "$APP/Contents/Resources/jc-lanzador"   # versión del lanzador (la app la renueva sola si cambia)
 codesign --force --deep -s - "$APP" >/dev/null 2>&1
 touch "$APP"
 # Acceso directo dentro de la carpeta también

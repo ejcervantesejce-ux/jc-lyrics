@@ -582,3 +582,44 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .cfg-pin b { font-size: 34px; letter-spacing: .18em; color: #d6b26a; margin-left: 8px; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .config-cuerpo { grid-template-columns: 1fr; } .config-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); } .cfg-celular { grid-template-columns: 1fr; } }
 #btnAyuda[hidden] { display: none !important; }
+
+.banner-conexion { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; gap: 12px; align-items: center; background: #2a1517; border: 1px solid #a33; border-radius: 12px; padding: 10px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: 640px; }
+.banner-conexion .pto-rojo { width: 10px; height: 10px; border-radius: 50%; background: #f44; animation: parpadeo 1s infinite; flex: none; }
+@keyframes parpadeo { 50% { opacity: .25; } }
+.registro { max-height: 240px; overflow: auto; background: #0b0e11; border: 1px solid var(--borde); border-radius: 8px; padding: 10px; font-size: 11px; white-space: pre-wrap; }
+
+/* Spotify */
+.sp-caja { margin: 8px 0 10px; }
+.sp-config, .sp-reproductor { background: #121212; border: 1px solid #2a2a2a; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sp-cab { display: flex; align-items: center; gap: 8px; }
+.sp-cab .flex { flex: 1; }
+.sp-logo { color: #1db954; font-size: 18px; line-height: 1; }
+.sp-verde { background: #1db954 !important; border-color: #1db954 !important; color: #000 !important; }
+.sp-copiar { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.sp-copiar code { background: #000; padding: 3px 6px; border-radius: 4px; font-size: 11px; word-break: break-all; }
+.sp-config .fila { display: flex; gap: 6px; }
+.sp-ahora { display: flex; gap: 10px; align-items: center; min-height: 48px; }
+.sp-ahora img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: #222; }
+.sp-t { display: flex; flex-direction: column; min-width: 0; }
+.sp-t b, .sp-t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-t span { font-size: 12px; color: #b3b3b3; }
+.sp-barra { width: 100%; accent-color: #1db954; }
+.sp-ctl { display: flex; gap: 4px; align-items: center; }
+.sp-ctl .pista { margin-left: auto; font-size: 11px; }
+.sp-play { min-width: 44px; background: #1db954 !important; color: #000 !important; border-color: #1db954 !important; }
+.sp-reproductor .vol { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--suave); }
+.sp-reproductor .vol input { flex: 1; accent-color: #1db954; }
+.sp-buscar { display: flex; gap: 4px; }
+.sp-buscar input { flex: 1; min-width: 0; }
+.sp-resultados { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow: auto; }
+.sp-res { display: flex; gap: 8px; align-items: center; background: none; border: 0; color: var(--texto); text-align: left; padding: 5px; border-radius: 6px; cursor: pointer; font: inherit; }
+.sp-res:hover { background: #2a2a2a; }
+.sp-res img { width: 36px; height: 36px; border-radius: 4px; object-fit: cover; background: #333; flex: none; }
+.sp-res span { display: flex; flex-direction: column; min-width: 0; }
+.sp-res b, .sp-res small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.sp-res small { color: #b3b3b3; font-size: 11px; }
+.sp-sub { font-size: 11px; font-weight: 700; color: #b3b3b3; margin: 6px 4px 2px; text-transform: uppercase; }
+.sp-error { color: #ffb4a8; font-size: 12px; margin: 0; }
+.btn-der.sp-sonando::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #1db954; margin-left: 4px; vertical-align: middle; }
+.panel-der[data-p=musica] { max-height: 62vh; }
+.sp-config a { color: #1ed760; }

@@ -404,8 +404,10 @@
   }
   // Dentro de la pantalla de prueba, el estado llega desde la ventana de prueba (una sola conexión para todas las salidas)
   if (q.get('monitor') === '1' && window.parent !== window) {
-    addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.jcEstado) pintar(ev.data.jcEstado); });
-    window.parent.postMessage({ jcListo: true }, location.origin);
+    // El estado llega de la pantalla de prueba que contiene a esta (puede tener otra dirección *.localhost)
+    const deConfianza = o => o === location.origin || /^https?:\/\/([a-z0-9-]+\.)*localhost(:\d+)?$/.test(o) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(o);
+    addEventListener('message', ev => { if (ev.source === window.parent && deConfianza(ev.origin) && ev.data && ev.data.jcEstado) pintar(ev.data.jcEstado); });
+    window.parent.postMessage({ jcListo: true }, '*');
   } else conectar();
 })();
 </script>

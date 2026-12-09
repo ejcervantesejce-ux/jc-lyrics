@@ -180,6 +180,7 @@
     </div>
     <div class="panel-der" data-p="musica" hidden>
       <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
+      <div class="sp-caja" id="spCaja"></div>
       <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
       <div id="musLista" class="mus-lista"></div>
     </div>
@@ -504,10 +505,11 @@
         <h3>Música de fondo</h3>
         <p>Abre <b>♫ Música</b> (abajo del servicio, a la derecha). Ahí pegas un link de YouTube o Spotify, o subes tus MP3. Cada uno tiene su volumen. Suena en esta computadora, no en la pantalla.</p>
         <div class="fila"><button type="button" class="btn primario" id="cfgAbrirMusica">Abrir Música</button></div>
-        <h3>Spotify</h3>
-        <ol class="cel-pasos"><li>Pulsa <b>Iniciar sesión en Spotify</b> y entra con tu cuenta (se hace una sola vez).</li><li>En la app de Spotify, en una canción o lista: <b>Compartir → Copiar enlace</b>.</li><li>Pégalo en Música → <b>Poner</b>.</li></ol>
-        <p class="pista">Sin iniciar sesión Spotify solo deja escuchar 30 segundos. Spotify no deja cambiar su volumen desde otra app: usa el volumen de la computadora.</p>
-        <div class="fila"><button type="button" class="btn" id="cfgSpotify">Iniciar sesión en Spotify</button></div>
+        <h3>Spotify dentro de la app</h3>
+        <p>En <b>♫ Música</b> está el reproductor de Spotify: buscas canciones o tus listas, cambias de canción, pausas y subes o bajas el volumen sin salir de J.C. Lyrics.</p>
+        <ol class="cel-pasos"><li>Abre Música y sigue los 4 pasos para conectar tu cuenta (una sola vez, unos 5 minutos).</li><li>Pulsa <b>Conectar Spotify</b> y acepta.</li><li>Listo: J.C. Lyrics aparece como un altavoz más de tu Spotify.</li></ol>
+        <p class="pista">Para que suene dentro de la app Spotify pide cuenta <b>Premium</b>. Sin Premium puedes pegar un enlace de Spotify (reproductor sencillo).</p>
+        <div class="fila"><button type="button" class="btn" id="cfgSpotify">Abrir Spotify en Música</button></div>
       </div>
       <div class="config-sec" data-s="biblias" hidden>
         <h3>Tus Biblias</h3>
@@ -522,6 +524,10 @@
         <div class="fila"><button type="button" class="btn" id="cfgInstalar">Instalar como aplicación</button><span class="pista" id="cfgInstalarTxt"></span></div>
         <h3>Apariencia y atajos</h3>
         <div class="fila"><button type="button" class="btn" id="cfgTemas">Temas…</button><button type="button" class="btn" id="cfgLogos">Logos…</button><button type="button" class="btn" id="cfgPerfiles">Perfiles…</button><button type="button" class="btn" id="cfgAtajos">Atajos de teclado…</button></div>
+        <h3>Si algo falla</h3>
+        <p class="pista">La app anota aquí los errores. Si algo no funciona, abre el registro y mándale una captura a quien te ayuda con la app.</p>
+        <div class="fila"><button type="button" class="btn" id="cfgRegistro">Ver registro de errores</button></div>
+        <pre id="cfgRegistroTxt" class="registro" hidden></pre>
         <h3>Inteligencia artificial</h3>
         <p class="pista">Funciona gratis sin cuenta. Si tienes clave de Google AI Studio, la pones dentro de <b>✦ Crear → Fondo con IA</b>.</p>
         <div class="fila"><button type="button" class="btn" id="cfgIA">Abrir Fondo con IA</button></div>
@@ -651,5 +657,6 @@
 <script src="/herramientas.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
+<script src="/spotify.js"></script>
 </body>
 </html>

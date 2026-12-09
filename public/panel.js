@@ -1094,6 +1094,13 @@ $('selTemaBiblia').onchange = e => enviar({ temaBiblia: e.target.value });
 const CAPAS_SALIDA = [['fondo', 'Fondo'], ['medio', 'Imagen/video'], ['texto', 'Texto'], ['reloj', 'Reloj'], ['logo', 'Logo']];
 let salidas = [];
 const urlSalida = s => `${location.origin}/salida/${encodeURIComponent(s.id)}`;
+// Chrome solo abre 6 conexiones a la vez con una misma dirección. La vista previa, la pantalla de prueba y cada proyector
+// usan su propia dirección (*.localhost) para que los videos y la conexión en vivo no se estorben.
+function hostAparte(nombre) {
+  const chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(b => /Chromium|Chrome|Edge|Brave|Opera/.test(b.brand)));
+  if (!chromium || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return '';
+  return `${location.protocol}//${nombre.toLowerCase().replace(/[^a-z0-9-]/g, '-')}.localhost:${location.port || 80}`;
+}
 // Abre la salida en la otra pantalla (proyector o TV), del tamaño de esa pantalla
 async function proyectar(s, pantallaElegida) {
   const todas = salidas.length ? salidas : ((typeof vivo !== 'undefined' && vivo.salidas) || []);
@@ -1114,7 +1121,7 @@ async function proyectar(s, pantallaElegida) {
   } catch {}
   if (hayOtra === false) { avisar('No encontré otra pantalla conectada. Te abro la pantalla de prueba.'); return abrirPrueba(s.id); }
   const p = pos || { left: screen.availLeft + 40, top: 40, width: 960, height: 540 };
-  const w = window.open(urlSalida(s), 'jc-proyectar-' + s.id, `popup,left=${p.left},top=${p.top},width=${p.width},height=${p.height}`);
+  const w = window.open(hostAparte('p-' + s.id) + '/salida/' + encodeURIComponent(s.id), 'jc-proyectar-' + s.id, `popup,left=${p.left},top=${p.top},width=${p.width},height=${p.height}`);
   if (!w) return avisar('El navegador bloqueó la ventana. Permite las ventanas emergentes para esta app.', true);
   avisar(pos ? 'Haz un clic en la pantalla del proyector: se pone en pantalla completa y se activa el sonido.' : 'Arrastra la ventana a la otra pantalla y haz clic en ella para pantalla completa.');
 }
@@ -1246,7 +1253,7 @@ $('btnEnviarOBS').onclick = async () => {
 document.querySelectorAll('#segVista button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#segVista button').forEach(x => x.classList.toggle('activa', x === b));
   const v = b.dataset.v;
-  $('vistaPrevia').src = `/salida/${v}?vista=1`;
+  $('vistaPrevia').src = `${hostAparte('vista')}/salida/${v}?vista=1`;
   $('marcoVista').classList.toggle('vertical', v === 'vertical');
 });
 
@@ -1483,8 +1490,34 @@ async function iniciar() {
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); pintarBotonesCapas(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
-  es.onopen = () => publicarPanel();
-  es.onerror = () => avisar('Se perdió la conexión con el servidor. ¿Cerraste la ventana negra?', true);
+  es.addEventListener('spotify', () => window.dispatchEvent(new Event('jc-spotify')));
+  let caidaDesde = 0, timerCaida = null;
+  es.onopen = () => {
+    publicarPanel();
+    if (caidaDesde) {
+      const largo = Date.now() - caidaDesde > 12000;
+      caidaDesde = 0; clearTimeout(timerCaida); $('bannerConexion')?.remove();
+      if (largo) return location.reload();          // la app se reinició: recargar para tener todo al día
+      avisar('Conectado otra vez');
+    }
+  };
+  es.onerror = () => {
+    if (caidaDesde) return;
+    caidaDesde = Date.now();
+    // Un corte de un segundo no se muestra; si sigue, aparece un aviso fijo (sin repetirse)
+    timerCaida = setTimeout(function mostrar() {
+      if (!caidaDesde) return;
+      const larga = Date.now() - caidaDesde > 10000;
+      let b = $('bannerConexion');
+      if (!b) { b = el('div', { id: 'bannerConexion', class: 'banner-conexion' }); document.body.append(b); }
+      const mac = /Mac/.test(navigator.platform || '');
+      b.replaceChildren(el('span', { class: 'pto-rojo' }),
+        el('div', {}, el('b', { text: larga ? 'J.C. Lyrics no responde' : 'Reconectando…' }),
+          el('div', { class: 'pista', text: larga ? (mac ? 'Ábrela de nuevo con su ícono (o pulsa Encender). Esta ventana se conectará sola.' : 'Ábrela de nuevo con su ícono. Esta ventana se conectará sola.') : 'Un momento, se está volviendo a conectar.' })),
+        larga && mac ? el('button', { class: 'btn primario', text: 'Encender', onclick: () => { location.href = 'jclyrics://abrir'; } }) : null);
+      timerCaida = setTimeout(mostrar, 3000);
+    }, 3000);
+  };
 }
 iniciar().catch(e => avisar('No se pudo iniciar: ' + e.message, true));
 
