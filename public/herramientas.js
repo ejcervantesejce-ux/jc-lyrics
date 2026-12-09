@@ -677,3 +677,11 @@ $('actInstalar').onclick = async () => {
   } catch (e) { $('actEstado').textContent = e.message; $('actInstalar').disabled = false; }
 };
 setTimeout(() => revisarAct(true), 5000);
+
+// ------------------------------------------------------------------ pantalla de prueba (proyector simulado, sin otra pantalla)
+function abrirPrueba(ver) {
+  const w = Math.min(1280, screen.availWidth - 80), h = Math.min(800, screen.availHeight - 80);
+  const v = window.open('/monitor' + (ver ? '?ver=' + encodeURIComponent(ver) : ''), 'jc-prueba', `width=${w},height=${h},left=${screen.availWidth - w - 20},top=40`);
+  if (v) v.focus(); else avisar('Tu navegador bloqueó la ventana. Permite ventanas emergentes para localhost.', true);
+}
+$('btnPrueba').onclick = () => abrirPrueba();

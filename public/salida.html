@@ -276,7 +276,11 @@
     es.onmessage = ev => { $('aviso').style.display = 'none'; pintar(JSON.parse(ev.data)); };
     es.onerror = () => { $('aviso').style.display = vista ? 'none' : 'block'; };
   }
-  conectar();
+  // Dentro de la pantalla de prueba, el estado llega desde la ventana de prueba (una sola conexión para todas las salidas)
+  if (q.get('monitor') === '1' && window.parent !== window) {
+    addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.jcEstado) pintar(ev.data.jcEstado); });
+    window.parent.postMessage({ jcListo: true }, location.origin);
+  } else conectar();
 })();
 </script>
 </body>

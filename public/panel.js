@@ -974,6 +974,7 @@ function pintarSalidas() {
     el('td', {},
       el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(urlSalida(s)); avisar('Dirección copiada'); } }), ' ',
       el('a', { class: 'btn mini', href: urlSalida(s), target: '_blank', text: 'Abrir' }), ' ',
+      el('button', { type: 'button', class: 'btn mini', text: 'Probar', title: 'Verla en la pantalla de prueba (sin otra pantalla conectada)', onclick: () => abrirPrueba(s.id) }), ' ',
       el('button', { type: 'button', class: 'btn mini peligro', text: '×', title: 'Quitar salida', onclick: () => {
         if (!confirm(`¿Quitar la salida «${s.nombre}»?`)) return; salidas.splice(i, 1); guardarSalidas(); pintarSalidas(); } }))));
   $('tablaSalidas').replaceChildren(el('tr', {}, ...['', 'Nombre', 'Formato', 'Modo', 'Capas que muestra', '', 'Dirección', ''].map(t => el('th', { text: t }))), ...filas,

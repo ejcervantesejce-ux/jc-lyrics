@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantalla de prueba · J.C. Lyrics</title>
+<link rel="icon" href="/img/icono-192.png">
+<link rel="stylesheet" href="/comun.css">
+<style>
+  :root { --fondo: #0b0d10; --panel: #15191e; --borde: #2a3038; --texto: #e8eaed; --suave: #8f98a3; --oro: #d6b26a; --vivo: #e5484d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font-family: 'Montserrat', system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+  header h1 { font-size: 14px; margin: 0 6px 0 0; display: flex; align-items: center; gap: 8px; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--vivo); box-shadow: 0 0 8px var(--vivo); }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 12px; font-weight: 600; color: var(--texto); background: #1f252c; border: 1px solid var(--borde); border-radius: 99px; padding: 5px 12px; cursor: pointer; }
+  button.activo { background: var(--oro); border-color: var(--oro); color: #111; }
+  .flex { flex: 1; }
+  .pista { font-size: 11.5px; color: var(--suave); }
+  main { flex: 1; min-height: 0; padding: 14px; display: grid; gap: 14px; }
+  main.una { grid-template-columns: 1fr; }
+  main.todas { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-content: start; overflow: auto; }
+  .pantalla { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+  .etiqueta { font-size: 12px; font-weight: 700; color: var(--suave); display: flex; gap: 8px; align-items: center; }
+  .etiqueta b { color: var(--texto); }
+  .caja { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .marco { position: relative; background: #000; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); outline: 1px solid #333; }
+  .marco.transparente { background: repeating-conic-gradient(#2b2b2b 0 25%, #1e1e1e 0 50%) 0 0 / 22px 22px; }
+  .marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  main.todas .caja { height: 300px; flex: none; }
+  main.todas .pantalla.vertical .caja { height: 520px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="punto"></span>Pantalla de prueba</h1>
+  <div class="chips" id="chips"></div>
+  <span class="flex"></span>
+  <span class="pista">Se ve igual que en el proyector o en OBS. Sirve para practicar sin otra pantalla conectada.</span>
+  <button id="sonido" title="Escuchar el sonido de los videos aquí">🔇 Sin sonido</button>
+  <button id="completa" title="Ver en pantalla completa (Esc para salir)">⛶ Pantalla completa</button>
+</header>
+<main id="main" class="una"></main>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  let salidas = [], modo = q.get('ver') || 'proyector', sonido = false;
+  try { salidas = ((await (await fetch('/api/inicio')).json()).ajustes.salidas || []).filter(s => s.activa !== false); } catch {}
+  if (!salidas.length) salidas = [{ id: 'proyector', nombre: 'Proyector', formato: 'horizontal' }];
+  if (modo !== 'todas' && !salidas.some(s => s.id === modo)) modo = salidas[0].id;
+
+  function pintarChips() {
+    $('chips').replaceChildren(...[...salidas.map(s => [s.id, s.nombre]), ['todas', 'Ver todas']].map(([id, n]) => {
+      const b = document.createElement('button'); b.textContent = n; b.className = id === modo ? 'activo' : '';
+      b.onclick = () => { modo = id; history.replaceState(null, '', '?ver=' + id); pintar(); };
+      return b;
+    }));
+  }
+  function ajustar() { // cada marco del tamaño más grande posible con su proporción
+    document.querySelectorAll('.pantalla').forEach(p => {
+      const caja = p.querySelector('.caja'), m = p.querySelector('.marco');
+      const r = p.classList.contains('vertical') ? 9 / 16 : 16 / 9;
+      const w = caja.clientWidth, h = caja.clientHeight;
+      const ancho = Math.min(w, h * r);
+      m.style.width = Math.floor(ancho) + 'px'; m.style.height = Math.floor(ancho / r) + 'px';
+    });
+  }
+  function pintar() {
+    pintarChips();
+    const lista = modo === 'todas' ? salidas : salidas.filter(s => s.id === modo);
+    $('main').className = modo === 'todas' ? 'todas' : 'una';
+    $('main').replaceChildren(...lista.map((s, i) => {
+      const p = document.createElement('div');
+      p.className = 'pantalla' + (s.formato === 'vertical' ? ' vertical' : '');
+      const conSonido = sonido && i === 0;
+      p.innerHTML = `<div class="etiqueta"><b></b><span></span></div><div class="caja"><div class="marco${s.camara ? ' transparente' : ''}"><iframe allow="autoplay; fullscreen"></iframe></div></div>`;
+      p.querySelector('b').textContent = s.nombre;
+      p.querySelector('span').textContent = (s.formato === 'vertical' ? '1080 × 1920' : '1920 × 1080') + (s.camara ? ' · fondo transparente (cuadritos = se ve la cámara)' : '');
+      p.querySelector('iframe').src = `/salida/${encodeURIComponent(s.id)}?monitor=1${conSonido ? '' : '&vista=1'}`;
+      return p;
+    }));
+    requestAnimationFrame(ajustar);
+  }
+  $('sonido').onclick = () => { sonido = !sonido; $('sonido').textContent = sonido ? '🔊 Con sonido' : '🔇 Sin sonido'; pintar(); };
+  $('completa').onclick = () => { const m = document.querySelector('.marco'); (document.fullscreenElement ? document.exitFullscreen() : (modo === 'todas' ? document.documentElement : m).requestFullscreen()).catch(() => {}); };
+  addEventListener('resize', ajustar);
+  document.addEventListener('fullscreenchange', () => setTimeout(() => {
+    const m = document.querySelector('.marco');
+    if (document.fullscreenElement === m) { m.style.width = '100vw'; m.style.height = '100vh'; } else ajustar();
+  }, 50));
+  // Una sola conexión con la app; el estado se reparte a cada pantalla (el navegador permite pocas conexiones a la vez)
+  let ultimo = null;
+  const repartir = () => document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage({ jcEstado: ultimo }, location.origin); } catch {} });
+  const es = new EventSource('/api/eventos');
+  es.onmessage = ev => { ultimo = JSON.parse(ev.data); repartir(); };
+  addEventListener('message', ev => { if (ev.origin === location.origin && ev.data && ev.data.jcListo && ultimo) ev.source.postMessage({ jcEstado: ultimo }, location.origin); });
+  pintar();
+})();
+</script>
+</body>
+</html>

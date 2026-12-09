@@ -1,5 +1,9 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.2
+- Pantalla de prueba: un botón debajo de la vista previa abre una ventana que simula el proyector (o todas las salidas a la vez), para practicar sin otra pantalla conectada.
+- Mac: nuevo instalador «Instalar en Mac» que crea la app en tu Mac, para que abra bien.
+
 ## 0.4.1
 - Nuevo botón ↻ arriba a la derecha: busca e instala las versiones nuevas sin volver a descargar ni instalar nada. Tus canciones, Biblias, temas y fotos no se tocan.
 

@@ -2,6 +2,10 @@
 
 App de proyección para los servicios de la iglesia LR Petén: letras de canciones, Biblia, anuncios, cuenta regresiva, logos y salida directa a OBS (Facebook, TikTok e Instagram). Se puede controlar desde el celular.
 
+## Nuevo en la versión 0.4.2
+- **Pantalla de prueba:** debajo de la vista previa, «Abrir pantalla de prueba» abre una ventana que simula el proyector. Arriba eliges qué salida ver o «Ver todas» (proyector, vertical, cámara) a la vez. Sirve para practicar sin otra pantalla conectada. En «Salidas y OBS» cada salida tiene también un botón «Probar».
+- **Actualizaciones:** el botón ↻ (arriba a la derecha) busca e instala las versiones nuevas sin volver a descargar nada.
+
 ## Nuevo en la versión 0.4
 
 ### Temas
@@ -32,7 +36,8 @@ App de proyección para los servicios de la iglesia LR Petén: letras de cancion
 
 1. Instala **Node.js** (versión 20 o más nueva) desde https://nodejs.org, solo la primera vez.
 2. **Windows:** doble clic en `Crear icono en el escritorio (Windows).vbs` (solo una vez). Desde ahí, abre la app con el ícono **J.C. Lyrics** del escritorio. Se abre en su propia ventana, sin la ventana negra.
-3. **Mac:** mueve la carpeta `JC-Lyrics` a Documentos y abre `J.C. Lyrics.app`. La primera vez, haz clic derecho → Abrir, porque la app no viene firmada por Apple.
+3. **Mac:** mueve la carpeta `JC-Lyrics` a Documentos. Abre la app **Terminal**, escribe `bash ` (con un espacio), arrastra el archivo `instalar-mac.sh` dentro de la Terminal y pulsa Enter. El instalador crea **J.C. Lyrics** en tus Aplicaciones (con su ícono) y la abre. Solo se hace una vez; después la abres desde Launchpad, Spotlight o el Dock.
+   - También puedes hacer clic derecho en `Instalar en Mac.command` → Abrir (si la Mac lo bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos).
 4. Para cerrar la app por completo, usa el botón **Cerrar** arriba a la derecha del panel.
 5. Si algo falla, abre `Iniciar con ventana (Windows).bat` o `Iniciar con Terminal (Mac).command`: muestran los mensajes de error.
 

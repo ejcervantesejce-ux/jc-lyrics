@@ -966,6 +966,7 @@ const servidor = http.createServer(async (req, res) => {
     if (p === '/' || p === '/panel') return enviarArchivo(req, res, path.join(PUB, 'panel.html'));
     if (p.startsWith('/salida')) return enviarArchivo(req, res, path.join(PUB, 'salida.html'));
     if (p === '/predicador') return enviarArchivo(req, res, path.join(PUB, 'predicador.html'));
+    if (p === '/monitor' || p === '/prueba') return enviarArchivo(req, res, path.join(PUB, 'monitor.html'));
     if (p === '/control' || p === '/c') return enviarArchivo(req, res, path.join(PUB, 'control.html'));
     if (p === '/fuentes-propias.css') { res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(cssFuentes()); }
     if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
