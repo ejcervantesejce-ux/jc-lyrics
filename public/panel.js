@@ -1095,15 +1095,19 @@ const CAPAS_SALIDA = [['fondo', 'Fondo'], ['medio', 'Imagen/video'], ['texto', '
 let salidas = [];
 const urlSalida = s => `${location.origin}/salida/${encodeURIComponent(s.id)}`;
 // Abre la salida en la otra pantalla (proyector o TV), del tamaño de esa pantalla
-async function proyectar(s) {
+async function proyectar(s, pantallaElegida) {
   const todas = salidas.length ? salidas : ((typeof vivo !== 'undefined' && vivo.salidas) || []);
   s = s || todas.find(x => x.activa !== false && x.formato !== 'vertical' && !x.camara) || todas[0];
   if (!s) return avisar('No hay salidas. Crea una en «Salidas y OBS».', true);
   let pos = null, hayOtra = null;
-  try {
+  if (pantallaElegida && pantallaElegida.availWidth) { pos = { left: pantallaElegida.availLeft, top: pantallaElegida.availTop, width: pantallaElegida.availWidth, height: pantallaElegida.availHeight }; hayOtra = true; }
+  else try {
     if ('getScreenDetails' in window) {
       const d = await window.getScreenDetails();
-      const otra = d.screens.find(x => x !== d.currentScreen && !x.isPrimary) || d.screens.find(x => x !== d.currentScreen);
+      // ¿Esta salida tiene una pantalla asignada en Configuración?
+      let asig = {}; try { asig = JSON.parse(localStorage.getItem('jc-pantallas') || '{}'); } catch {}
+      const elegida = asig[s.id] && d.screens.find(x => (x.label + '|' + x.width + 'x' + x.height) === asig[s.id]);
+      const otra = elegida || d.screens.find(x => x !== d.currentScreen && !x.isPrimary) || d.screens.find(x => x !== d.currentScreen);
       hayOtra = !!otra;
       if (otra) pos = { left: otra.availLeft, top: otra.availTop, width: otra.availWidth, height: otra.availHeight };
     } else if (screen.isExtended === false) hayOtra = false;
@@ -1114,7 +1118,7 @@ async function proyectar(s) {
   if (!w) return avisar('El navegador bloqueó la ventana. Permite las ventanas emergentes para esta app.', true);
   avisar(pos ? 'Haz un clic en la pantalla del proyector: se pone en pantalla completa y se activa el sonido.' : 'Arrastra la ventana a la otra pantalla y haz clic en ella para pantalla completa.');
 }
-const tamSalida = s => s.formato === 'vertical' ? [1080, 1920] : [1920, 1080];
+const tamSalida = s => s.formato === 'vertical' ? [1080, 1920] : s.formato === 'clasico' ? [1440, 1080] : [1920, 1080];
 function guardarSalidas() { enviar({ salidas }); }
 function pintarSalidas() {
   const filas = salidas.map((s, i) => el('tr', {},
@@ -1122,7 +1126,9 @@ function pintarSalidas() {
       onclick: () => { s.activa = s.activa === false; guardarSalidas(); pintarSalidas(); } })),
     el('td', {}, el('input', { type: 'text', value: s.nombre, onchange: e => { s.nombre = e.target.value.trim() || 'Salida'; guardarSalidas(); } })),
     el('td', {}, (() => { const sel = el('select', { onchange: e => { s.formato = e.target.value; guardarSalidas(); pintarSalidas(); } },
-      el('option', { value: 'horizontal', text: 'Horizontal 16:9' }), el('option', { value: 'vertical', text: 'Vertical 9:16' })); sel.value = s.formato; return sel; })()),
+      el('option', { value: 'horizontal', text: 'Horizontal 16:9' }), el('option', { value: 'clasico', text: 'Proyector antiguo 4:3' }), el('option', { value: 'vertical', text: 'Vertical 9:16' })); sel.value = s.formato || 'horizontal'; return sel; })(),
+      el('label', { class: 'pista', title: 'Achica la imagen si el proyector o la TV cortan los bordes', style: 'display:block;margin-top:4px' }, 'Margen ',
+        el('input', { type: 'range', min: 0, max: 15, value: s.margen || 0, style: 'width:80px;vertical-align:middle', oninput: e => { s.margen = +e.target.value; e.target.nextSibling.textContent = ' ' + s.margen + '%'; }, onchange: () => guardarSalidas() }), el('span', { text: ' ' + (s.margen || 0) + '%' }))),
     el('td', {}, el('label', { class: 'chk', title: 'Fondo transparente y la letra en una barra abajo, para ponerla encima de la cámara' },
       el('input', { type: 'checkbox', checked: !!s.camara, onchange: e => { s.camara = e.target.checked; if (s.camara) s.capas.fondo = false; guardarSalidas(); pintarSalidas(); } }), 'Sobre cámara')),
     el('td', {}, el('div', { class: 'capitas' }, ...CAPAS_SALIDA.map(([k, n]) => el('label', {},

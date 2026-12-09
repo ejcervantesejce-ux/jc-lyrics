@@ -27,7 +27,7 @@
     const ips = (D.ips || []);
     const url = ips.length ? `http://${ips[0]}:${D.puerto || location.port || 4000}/c` : '';
     $('celQR').replaceChildren(url ? el('img', { src: '/qr.svg?t=' + encodeURIComponent(url), alt: 'Código QR del control para celular' }) : el('p', { class: 'pista', text: 'Esta computadora no está conectada a una red Wi-Fi.' }));
-    $('celURL').replaceChildren(...(ips.length ? [el('span', { class: 'pista', text: 'O escribe en el navegador del teléfono: ' }), ...ips.map(ip => el('div', {}, el('code', { text: `http://${ip}:${D.puerto || 4000}/c` })))] : []));
+    $('celURL').replaceChildren(el('div', { class: 'cfg-pin', style: 'margin:0 0 4px' }, 'PIN ', el('b', { text: D.ajustes.pin || '—', style: 'font-size:22px' })), ...(ips.length ? [el('span', { class: 'pista', text: 'O escribe en el navegador del teléfono: ' }), ...ips.map(ip => el('div', {}, el('code', { text: `http://${ip}:${D.puerto || 4000}/c` })))] : []));
   }
 
   // ------------------------------------------------ música de fondo

@@ -551,3 +551,34 @@ a.btn { color: inherit; text-decoration: none; display: inline-block; }
 .banner-instalar { position: fixed; left: 16px; bottom: 16px; z-index: 500; display: flex; gap: 12px; align-items: center; max-width: 560px; background: #16202c; border: 1px solid #2c4a6b; border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
 .banner-instalar img { width: 44px; height: 44px; border-radius: 10px; }
 .banner-instalar .pista { font-size: 12px; }
+
+/* ---- Configuración ---- */
+dialog.config { width: min(1040px, 96vw); max-height: 92vh; padding: 0; }
+dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
+.config-cab { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--borde); }
+.config-cab h2 { margin: 0; }
+.config-cuerpo { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 0; flex: 1; }
+.config-nav { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-right: 1px solid var(--borde); overflow: auto; }
+.config-nav button { text-align: left; background: none; border: 0; color: var(--texto); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+.config-nav button:hover { background: var(--panel2); }
+.config-nav button.activa { background: var(--azul); color: #fff; }
+.config-sec { padding: 6px 22px 22px; overflow: auto; }
+.config-sec h3 { margin: 18px 0 6px; }
+.config-sec .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.cfg-pantallas { display: flex; flex-direction: column; gap: 8px; }
+.cfg-pantalla { display: flex; align-items: center; gap: 12px; background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; }
+.cfg-pantalla.actual { opacity: .8; }
+.cfg-pantalla .ico { font-size: 26px; }
+.cfg-pantalla .crece { flex: 1; min-width: 0; }
+.cfg-lista { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow: auto; }
+.cfg-fila { display: flex; align-items: center; gap: 10px; padding: 7px 10px; background: var(--panel2); border-radius: 8px; }
+.cfg-fila .flex { flex: 1; }
+.cfg-fila .punto { width: 9px; height: 9px; border-radius: 50%; background: #555; }
+.cfg-fila .punto.on { background: #3ecf6e; }
+.etiqueta-pred { font-size: 11px; font-weight: 700; color: #d6b26a; }
+.cfg-celular { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.cel-qr.grande img { width: 220px; height: 220px; padding: 10px; }
+.cfg-pin { font-size: 15px; margin: 14px 0 4px; }
+.cfg-pin b { font-size: 34px; letter-spacing: .18em; color: #d6b26a; margin-left: 8px; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .config-cuerpo { grid-template-columns: 1fr; } .config-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); } .cfg-celular { grid-template-columns: 1fr; } }
+#btnAyuda[hidden] { display: none !important; }

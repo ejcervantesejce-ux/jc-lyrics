@@ -1,5 +1,16 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.8
+- Nuevo botón ⚙ Ajustes arriba: todo lo de configuración en un solo lugar.
+  - Pantallas: ve el proyector o la TV conectados, elige qué salida va en cada pantalla y proyecta con un clic.
+  - Salidas: formato 16:9, proyector antiguo 4:3 o vertical, y margen por si el proyector corta los bordes.
+  - Celular: código QR, la dirección y el PIN a la vista; puedes cambiar el PIN.
+  - Música y Spotify: cómo usarla y botón para iniciar sesión en Spotify.
+  - Biblias: tu lista, cuál es la predeterminada e importar más.
+  - General: versión, actualizaciones, instalar como app, temas, logos, perfiles, atajos e IA.
+  - Respaldo: descarga en un archivo tus canciones, servicio, diseños, temas y ajustes, y cárgalo en otra computadora.
+- El PIN del celular también se ve en el panel «Celular».
+
 ## 0.4.7
 - Biblias: ahora se pueden importar archivos RAR y 7z directamente (arrástralos a la pestaña Biblia).
 - Cada Biblia recibe su sigla correcta (RVR1960, NVI, NTV, DHH, TLA, LBLA, RVC, PDT, BJ…).

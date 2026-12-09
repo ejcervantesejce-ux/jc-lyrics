@@ -816,6 +816,38 @@ async function api(req, res, url) {
     return json(res, { error: 'PIN incorrecto', pin: true }, 401);
   }
   if (p === '/api/pin' && m === 'POST') return json(res, { ok: true }); // solo sirve para comprobar el PIN
+  // Cambiar el PIN del celular (solo desde esta computadora)
+  if (p === '/api/pin/cambiar' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo se cambia desde la computadora.' }, 403);
+    const b = await cuerpoJSON(req);
+    const nuevo = b.pin ? String(b.pin).trim() : String(crypto.randomInt(1000, 10000));
+    if (!/^\d{4,8}$/.test(nuevo)) return json(res, { error: 'El PIN debe tener de 4 a 8 números.' }, 400);
+    ajustes.pin = nuevo; guardarJSON('ajustes.json', ajustes);
+    return json(res, { ok: true, pin: nuevo });
+  }
+  // Respaldo: canciones, servicio, diseños, temas propios y ajustes en un solo archivo
+  if (p === '/api/respaldo' && m === 'GET') {
+    if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
+    const fecha = new Date().toISOString().slice(0, 10);
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
+    return res.end(JSON.stringify(datos));
+  }
+  if (p === '/api/respaldo' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'El respaldo solo se carga desde la computadora.' }, 403);
+    let r; try { r = JSON.parse((await leerCuerpo(req, 100 * 1024 * 1024)).toString('utf8')); } catch { return json(res, { error: 'Ese archivo no es un respaldo de J.C. Lyrics.' }, 400); }
+    if (!r || !Array.isArray(r.canciones)) return json(res, { error: 'Ese archivo no es un respaldo de J.C. Lyrics.' }, 400);
+    const unir = (lista, nuevos) => { let n = 0; for (const x of nuevos || []) { if (!x || !x.id) continue; const i = lista.findIndex(y => y.id === x.id); if (i >= 0) lista[i] = x; else { lista.push(x); n++; } } return n; };
+    const nc = unir(canciones, r.canciones), nd = unir(disenos, r.disenos), nt = unir(temasUsuario, r.temas);
+    canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    guardarJSON('canciones.json', canciones); guardarJSON('disenos.json', disenos); guardarJSON('temas.json', temasUsuario);
+    if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
+    if (r.ajustes && typeof r.ajustes === 'object') {
+      for (const k of ['tema', 'temaBiblia', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      guardarJSON('ajustes.json', ajustes);
+    }
+    return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
+  }
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });

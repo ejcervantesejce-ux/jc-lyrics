@@ -41,7 +41,8 @@
   </div>
   <div class="separa"></div>
   <button class="btn sutil" id="btnSalidas" title="Proyector, OBS y celular">Salidas y OBS</button>
-  <button class="btn sutil" id="btnAyuda" title="Ver y cambiar los atajos de teclado">Atajos</button>
+  <button class="btn sutil" id="btnConfig" title="Configuración: pantallas, celular y PIN, música, Biblias, atajos, respaldo">⚙ Ajustes</button>
+  <button class="btn sutil" id="btnAyuda" title="Ver y cambiar los atajos de teclado" hidden>Atajos</button>
   <div class="reloj" id="reloj"></div>
   <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
   <button class="btn sutil" id="btnCerrarApp" title="Cerrar J.C. Lyrics por completo">Cerrar</button>
@@ -185,7 +186,7 @@
     <div class="panel-der" data-p="celular" hidden>
       <div class="capas-encab">Controlar desde el celular</div>
       <div class="cel-caja"><div id="celQR" class="cel-qr"></div>
-        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
+        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace y escribe el PIN. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
         <div class="cel-url" id="celURL"></div></div></div>
     </div>
     <div class="capas-panel panel-der" data-p="capas" hidden>
@@ -467,6 +468,74 @@
   </form>
 </dialog>
 
+<dialog id="dlgConfig" class="ventana ancha config">
+  <form method="dialog">
+    <div class="config-cab"><h2>Configuración</h2><span class="pista" id="cfgVersion"></span><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
+    <div class="config-cuerpo">
+      <nav class="config-nav" id="cfgNav">
+        <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
+        <button type="button" data-s="celular">📱 Celular y PIN</button>
+        <button type="button" data-s="musica">♫ Música y Spotify</button>
+        <button type="button" data-s="biblias">📖 Biblias</button>
+        <button type="button" data-s="general">⚙ General</button>
+        <button type="button" data-s="respaldo">💾 Respaldo</button>
+      </nav>
+      <div class="config-sec" data-s="pantallas">
+        <h3>Pantallas conectadas</h3>
+        <p class="pista">Elige en qué pantalla sale cada cosa. El botón «Proyectar» abre la salida en la pantalla elegida; luego haz un clic en esa pantalla para que quede completa y con sonido.</p>
+        <div id="cfgPantallas" class="cfg-pantallas"></div>
+        <div class="fila"><button type="button" class="btn" id="cfgDetectar">Detectar pantallas</button><button type="button" class="btn" id="cfgPrueba">🖥 Abrir pantalla de prueba</button></div>
+        <h3>Salidas</h3>
+        <p class="pista">Formato (16:9, proyector antiguo 4:3 o vertical), margen si el proyector corta los bordes, capas, modo cámara y OBS.</p>
+        <div id="cfgSalidas" class="cfg-lista"></div>
+        <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato, margen y OBS…</button></div>
+        <h3>Imágenes y videos que no son 16:9</h3>
+        <select id="cfgAjuste"><option value="difuminado">Completas, con los lados difuminados (recomendado)</option><option value="llenar">Llenar la pantalla (recorta un poco)</option><option value="barras">Completas con barras negras</option><option value="estirar">Estirar (deforma)</option></select>
+      </div>
+      <div class="config-sec" data-s="celular" hidden>
+        <h3>Controlar desde el celular</h3>
+        <div class="cfg-celular"><div id="cfgQR" class="cel-qr grande"></div>
+          <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b> que esta computadora.</li><li>Escanea el código con la cámara.</li><li>La primera vez te pide el PIN.</li><li>Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
+          <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
+          <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
+          <div id="cfgURL" class="cel-url"></div></div></div>
+      </div>
+      <div class="config-sec" data-s="musica" hidden>
+        <h3>Música de fondo</h3>
+        <p>Abre <b>♫ Música</b> (abajo del servicio, a la derecha). Ahí pegas un link de YouTube o Spotify, o subes tus MP3. Cada uno tiene su volumen. Suena en esta computadora, no en la pantalla.</p>
+        <div class="fila"><button type="button" class="btn primario" id="cfgAbrirMusica">Abrir Música</button></div>
+        <h3>Spotify</h3>
+        <ol class="cel-pasos"><li>Pulsa <b>Iniciar sesión en Spotify</b> y entra con tu cuenta (se hace una sola vez).</li><li>En la app de Spotify, en una canción o lista: <b>Compartir → Copiar enlace</b>.</li><li>Pégalo en Música → <b>Poner</b>.</li></ol>
+        <p class="pista">Sin iniciar sesión Spotify solo deja escuchar 30 segundos. Spotify no deja cambiar su volumen desde otra app: usa el volumen de la computadora.</p>
+        <div class="fila"><button type="button" class="btn" id="cfgSpotify">Iniciar sesión en Spotify</button></div>
+      </div>
+      <div class="config-sec" data-s="biblias" hidden>
+        <h3>Tus Biblias</h3>
+        <p class="pista">Arrastra aquí un archivo (XML, JSON, MySword, e-Sword, MyBible, USFM, texto) o un ZIP, RAR o 7z con varias.</p>
+        <div id="cfgBiblias" class="cfg-lista"></div>
+        <div class="fila"><button type="button" class="btn primario" id="cfgImportarBiblia">Importar Biblia…</button></div>
+      </div>
+      <div class="config-sec" data-s="general" hidden>
+        <h3>Actualizaciones</h3>
+        <div class="fila"><span id="cfgVer2"></span><button type="button" class="btn" id="cfgBuscarAct">Buscar actualizaciones</button></div>
+        <h3>Aplicación</h3>
+        <div class="fila"><button type="button" class="btn" id="cfgInstalar">Instalar como aplicación</button><span class="pista" id="cfgInstalarTxt"></span></div>
+        <h3>Apariencia y atajos</h3>
+        <div class="fila"><button type="button" class="btn" id="cfgTemas">Temas…</button><button type="button" class="btn" id="cfgLogos">Logos…</button><button type="button" class="btn" id="cfgPerfiles">Perfiles…</button><button type="button" class="btn" id="cfgAtajos">Atajos de teclado…</button></div>
+        <h3>Inteligencia artificial</h3>
+        <p class="pista">Funciona gratis sin cuenta. Si tienes clave de Google AI Studio, la pones dentro de <b>✦ Crear → Fondo con IA</b>.</p>
+        <div class="fila"><button type="button" class="btn" id="cfgIA">Abrir Fondo con IA</button></div>
+      </div>
+      <div class="config-sec" data-s="respaldo" hidden>
+        <h3>Respaldo</h3>
+        <p>Guarda en un archivo tus <b>canciones, servicio, diseños, temas, perfiles y ajustes</b>. Sirve para pasarlos a otra computadora o por si algo falla.</p>
+        <p class="pista">Las Biblias, imágenes, videos y música no van en el respaldo (son muy pesados): guarda esos archivos aparte.</p>
+        <div class="fila"><a class="btn primario" id="cfgDescargar" href="/api/respaldo" download>Descargar respaldo</a><button type="button" class="btn" id="cfgCargar">Cargar un respaldo…</button><input type="file" id="cfgRespaldoIn" accept=".json,application/json" hidden></div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgSalidas" class="ventana ancha">
   <form method="dialog">
     <h2>Salidas</h2>
@@ -581,5 +650,6 @@
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
 <script src="/extras.js"></script>
+<script src="/config.js"></script>
 </body>
 </html>

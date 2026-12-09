@@ -80,7 +80,7 @@
   function ajustar() { // cada marco del tamaño más grande posible con su proporción
     document.querySelectorAll('.pantalla').forEach(p => {
       const caja = p.querySelector('.caja'), m = p.querySelector('.marco');
-      const r = p.classList.contains('vertical') ? 9 / 16 : 16 / 9;
+      const r = p.classList.contains('vertical') ? 9 / 16 : p.classList.contains('clasico') ? 4 / 3 : 16 / 9;
       const w = caja.clientWidth, h = caja.clientHeight;
       const ancho = Math.min(w, h * r);
       m.style.width = Math.floor(ancho) + 'px'; m.style.height = Math.floor(ancho / r) + 'px';
@@ -92,11 +92,11 @@
     $('main').className = modo === 'todas' ? 'todas' : 'una';
     $('main').replaceChildren(...lista.map((s, i) => {
       const p = document.createElement('div');
-      p.className = 'pantalla' + (s.formato === 'vertical' ? ' vertical' : '');
+      p.className = 'pantalla' + (s.formato === 'vertical' ? ' vertical' : s.formato === 'clasico' ? ' clasico' : '');
       const conSonido = sonido && i === 0;
       p.innerHTML = `<div class="etiqueta"><b></b><span></span></div><div class="caja"><div class="marco${s.camara ? ' transparente' : ''}"><iframe allow="autoplay; fullscreen"></iframe></div></div>`;
       p.querySelector('b').textContent = s.nombre;
-      p.querySelector('span').textContent = (s.formato === 'vertical' ? '1080 × 1920' : '1920 × 1080') + (s.camara ? ' · fondo transparente (cuadritos = se ve la cámara)' : '');
+      p.querySelector('span').textContent = (s.formato === 'vertical' ? '1080 × 1920' : s.formato === 'clasico' ? '1440 × 1080 (4:3)' : '1920 × 1080') + (s.camara ? ' · fondo transparente (cuadritos = se ve la cámara)' : '');
       p.querySelector('iframe').src = `/salida/${encodeURIComponent(s.id)}?monitor=1${conSonido ? '' : '&vista=1'}`;
       return p;
     }));

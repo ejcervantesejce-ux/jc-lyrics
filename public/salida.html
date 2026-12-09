@@ -91,9 +91,11 @@
   // Formato inicial: lo recordamos para no parpadear; si la configuración dice otro, se recarga
   let memo = {}; try { memo = JSON.parse(localStorage.getItem('salida:' + tipo) || '{}'); } catch {}
   const camara = q.has('camara') ? q.get('camara') === '1' : (memo.camara ?? /camara/.test(tipo));
-  const vertical = q.has('formato') ? q.get('formato') === 'vertical' : (memo.formato ? memo.formato === 'vertical' : /vertical/.test(tipo));
+  const formato = q.get('formato') || memo.formato || (/vertical/.test(tipo) ? 'vertical' : 'horizontal');
+  const vertical = formato === 'vertical', clasico = formato === 'clasico';
   let cfg = { activa: true, capas: { fondo: !camara, medio: true, texto: true, reloj: true, logo: true } };
-  const W = vertical ? 1080 : 1920, H = vertical ? 1920 : 1080;
+  const W = vertical ? 1080 : clasico ? 1440 : 1920, H = vertical ? 1920 : 1080;
+  let margen = Number(memo.margen) || 0;      // % para achicar si el proyector corta los bordes
   JC.asegurarCSS();
 
   const escena = document.getElementById('escena');
@@ -103,7 +105,7 @@
   document.title = `J.C. Lyrics · ${tipo}${camara ? ' (cámara)' : ''}`;
 
   function escalar() {
-    const s = Math.min(innerWidth / W, innerHeight / H);
+    const s = Math.min(innerWidth / W, innerHeight / H) * (vista ? 1 : 1 - margen / 100);
     escena.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
   }
   addEventListener('resize', escalar); escalar();
@@ -282,8 +284,9 @@
     const c = (e.salidas || []).find(x => x.id === tipo);
     if (c && !vista) {
       // Si cambiaron el formato o el modo cámara de esta salida, recargar con el nuevo tamaño
-      try { localStorage.setItem('salida:' + tipo, JSON.stringify({ formato: c.formato, camara: c.camara })); } catch {}
-      if (!q.has('camara') && !q.has('formato') && (c.camara !== camara || (c.formato === 'vertical') !== vertical)) return location.reload();
+      try { localStorage.setItem('salida:' + tipo, JSON.stringify({ formato: c.formato, camara: c.camara, margen: c.margen || 0 })); } catch {}
+      if (!q.has('camara') && !q.has('formato') && (c.camara !== camara || (c.formato || 'horizontal') !== formato)) return location.reload();
+      if ((Number(c.margen) || 0) !== margen) { margen = Number(c.margen) || 0; escalar(); }
     }
     if (c) cfg = c;
     const ver = k => cfg.activa !== false && (!cfg.capas || cfg.capas[k] !== false);
