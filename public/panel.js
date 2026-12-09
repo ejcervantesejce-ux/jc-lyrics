@@ -1450,7 +1450,13 @@ async function manejarControl(o) {
         const m = D.medios.find(x => x.nombre === o.nombre); if (!m) return;
         if (o.como === 'fondo') return enviar({ fondo: { src: m.src, tipo: m.tipo }, usarFondoTema: true });
         const p = { tipo: 'anuncios', titulo: m.nombre, medios: [m.nombre], diapos: [diapoMedio(m.nombre)] };
-        abrirPres(p); alAire(p, 0); avisar('Imagen enviada desde el celular'); return;
+        abrirPres(p); alAire(p, 0); avisar(m.tipo === 'video' ? 'Video enviado desde el celular' : 'Imagen enviada desde el celular'); return;
+      }
+      case 'video': {
+        const accion = o.accion;
+        if (accion === 'silencio') { const v = !vivo.medioMudo; return enviar({ medioMudo: v, medioCtl: { accion, valor: v, n: Date.now() } }); }
+        if (['play', 'pausa', 'reiniciar'].includes(accion)) return enviar({ medioCtl: { accion, n: Date.now() } });
+        return;
       }
       case 'agregarServicio': return $('btnAgregarServicio').click();
     }

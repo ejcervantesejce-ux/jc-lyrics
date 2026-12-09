@@ -1,5 +1,9 @@
 # Novedades de J.C. Lyrics
 
+## 0.4.6
+- Celular: envía fotos y videos a la pantalla. Eliges varios de la galería, o tomas una foto o grabas un video ahí mismo. Puedes proyectarlo, ponerlo de fondo o solo guardarlo.
+- Celular: cuando hay un video al aire aparecen Play, Pausa, Inicio y Sonido.
+
 ## 0.4.5
 - Más espacio para el servicio: Capas, Estilo, Música y Celular ahora se abren con botones debajo de la lista (C abre y cierra Capas).
 - Agregar al servicio arrastrando canciones, versículos, imágenes, diseños o diapositivas, o con clic derecho → «Agregar al servicio». Clic derecho en el servicio: subir, bajar, duplicar o quitar. Doble clic lo pone al aire.

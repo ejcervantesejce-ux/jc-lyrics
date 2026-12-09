@@ -60,6 +60,8 @@
   .etq { font-size: 10px; font-weight: 700; background: #2d343c; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
   .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel2); border-radius: 10px; padding: 3px; }
   .seg button { background: none; border: 0; padding: 9px; border-radius: 8px; font-weight: 700; color: var(--suave); }
+  [hidden] { display: none !important; }
+  #segModo { grid-template-columns: 1fr 1fr 1fr; }
   .seg button.activa { background: var(--panel); color: var(--texto); }
   .galeria { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .gal { background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); }
@@ -94,6 +96,10 @@
         <button class="btn" id="bTexto">Texto</button><button class="btn" id="bNegro">Negro</button>
         <button class="btn" id="bLogo">Logo</button><button class="btn" data-c="limpiarTodo">Limpiar</button>
       </div>
+      <div class="fila4" id="ctlVideoCel" hidden>
+        <button class="btn" data-v="play">▶ Play</button><button class="btn" data-v="pausa">❚❚ Pausa</button>
+        <button class="btn" data-v="reiniciar">⟲ Inicio</button><button class="btn" data-v="silencio" id="bMudoCel">🔊 Sonido</button>
+      </div>
     </div>
   </section>
 
@@ -120,11 +126,15 @@
 
   <!-- FOTO -->
   <section class="vista" id="v-foto">
-    <div class="titulo">Proyectar una foto o video</div>
-    <div class="sub">Toma una foto o elige una de tu galería. Se sube a la computadora y sale en pantalla.</div>
-    <button class="btn vivo grande" id="bFotoAire">Subir y proyectar</button>
-    <button class="btn" id="bFotoFondo">Subir como fondo</button>
-    <input type="file" id="archivo" accept="image/*,video/*" hidden>
+    <div class="titulo">Enviar fotos y videos a la pantalla</div>
+    <div class="sub">Se suben a la computadora por el Wi-Fi. Puedes elegir varios a la vez.</div>
+    <div class="seg" id="segModo"><button data-m="aire" class="activa">Proyectar</button><button data-m="fondo">Como fondo</button><button data-m="guardar">Solo guardar</button></div>
+    <button class="btn vivo grande" id="bGaleria">🖼 Elegir de la galería</button>
+    <div class="fila"><button class="btn" id="bCamFoto">📷 Tomar foto</button><button class="btn" id="bCamVideo">🎥 Grabar video</button></div>
+    <input type="file" id="archivo" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="archivoFoto" accept="image/*" capture="environment" hidden>
+    <input type="file" id="archivoVideo" accept="video/*" capture="environment" hidden>
+    <div class="sub" id="progresoTxt"></div>
     <div class="progreso" id="progreso"><div></div></div>
     <h3>Ya subidos</h3>
     <div class="galeria" id="galeria"></div>
@@ -151,7 +161,7 @@
   <button data-v="vivo" class="activa"><span class="ic">●</span>En vivo</button>
   <button data-v="servicio"><span class="ic">☰</span>Servicio</button>
   <button data-v="buscar"><span class="ic">⌕</span>Buscar</button>
-  <button data-v="foto"><span class="ic">▣</span>Foto</button>
+  <button data-v="foto"><span class="ic">▣</span>Fotos</button>
   <button data-v="mas"><span class="ic">⋯</span>Más</button>
 </nav>
 
@@ -218,7 +228,7 @@ function pintarPanel() {
   $('presSub').textContent = panel.vivoTitulo && panel.vivoTitulo !== panel.titulo ? 'Al aire: ' + panel.vivoTitulo : (panel.diapos && panel.diapos.length ? 'Toca una diapositiva para ponerla al aire' : '');
   const cont = $('diapos'); cont.innerHTML = '';
   (panel.diapos || []).forEach((d, i) => cont.append(el('div', { class: 'diapo' + (i === panel.idxVivo ? ' vivo' : ''), onclick: () => control('irA', { i }) },
-    d.etiqueta ? el('span', { class: 'eti', text: d.etiqueta }) : null, d.medio ? el('img', { src: d.medio, loading: 'lazy' }) : document.createTextNode(d.texto))));
+    d.etiqueta ? el('span', { class: 'eti', text: d.etiqueta }) : null, d.medio ? (/\.(mp4|webm|mov|m4v)$/i.test(d.medio) ? el('video', { src: d.medio + '#t=1', muted: '', preload: 'metadata', playsinline: '', style: 'width:100%;border-radius:8px;display:block' }) : el('img', { src: d.medio, loading: 'lazy' })) : document.createTextNode(d.texto))));
   const v = cont.querySelector('.vivo'); if (v && $('v-vivo').classList.contains('activa')) v.scrollIntoView({ block: 'center', behavior: 'smooth' });
   const s = $('servicio'); s.innerHTML = '';
   if (!(panel.servicio || []).length) s.append(el('div', { class: 'vacio', text: 'El servicio está vacío. Ármalo en la computadora.' }));
@@ -233,6 +243,9 @@ function pintarVivo() {
   $('bTexto').classList.toggle('on', !!vivo.texto);
   document.querySelectorAll('#logoEsq button').forEach(b => b.classList.toggle('on', vivo.logoCfg && vivo.logoCfg.posicion === b.dataset.pos));
   if (vivo.logoCfg) $('logoSel').value = vivo.logoCfg.nombre;
+  const hayVideo = vivo.anuncio && (vivo.anuncio.tipo === 'video' || vivo.anuncio.tipo === 'youtube');
+  $('ctlVideoCel').hidden = !hayVideo;
+  $('bMudoCel').textContent = vivo.medioMudo ? '🔇 Sin sonido' : '🔊 Sonido';
 }
 
 // Buscar
@@ -265,8 +278,14 @@ $('cita').onkeydown = e => { if (e.key === 'Enter') $('bVerCita').click(); };
 
 // Foto: se achica a 1920 px antes de subir para que sea rápido
 let modoFoto = 'aire';
-$('bFotoAire').onclick = () => { modoFoto = 'aire'; $('archivo').click(); };
-$('bFotoFondo').onclick = () => { modoFoto = 'fondo'; $('archivo').click(); };
+document.querySelectorAll('#segModo button').forEach(b => b.onclick = () => {
+  modoFoto = b.dataset.m; document.querySelectorAll('#segModo button').forEach(x => x.classList.toggle('activa', x === b));
+});
+$('bGaleria').onclick = () => $('archivo').click();
+$('bCamFoto').onclick = () => $('archivoFoto').click();
+$('bCamVideo').onclick = () => $('archivoVideo').click();
+// Controles del video que está al aire
+document.querySelectorAll('#ctlVideoCel [data-v]').forEach(b => b.onclick = () => control('video', { accion: b.dataset.v }));
 async function achicar(f) {
   if (!f.type.startsWith('image/') || f.type === 'image/gif') return f;
   try {
@@ -289,20 +308,27 @@ function subirConProgreso(archivo) {
     x.send(archivo);
   });
 }
-$('archivo').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  $('progreso').style.display = 'block'; $('progreso').firstElementChild.style.width = '0';
+async function subirVarios(lista) {
+  if (!lista.length) return;
+  $('progreso').style.display = 'block';
+  let ultimo = null, n = 0;
   try {
-    const listo = await achicar(f);
-    const antes = new Set(D.medios.map(m => m.nombre));
-    const r = await subirConProgreso(listo);
-    const nuevo = r.medios.find(m => !antes.has(m.nombre)) || r.medios.find(m => m.nombre === listo.name);
-    if (nuevo) { await control('medio', { nombre: nuevo.nombre, como: modoFoto }); toast(modoFoto === 'fondo' ? 'Fondo cambiado' : '¡En pantalla!'); }
+    for (const f of lista) {
+      n++; $('progreso').firstElementChild.style.width = '0';
+      $('progresoTxt').textContent = lista.length > 1 ? `Subiendo ${n} de ${lista.length}: ${f.name}` : `Subiendo ${f.name}…`;
+      const listo = await achicar(f);
+      const antes = new Set(D.medios.map(m => m.nombre));
+      const r = await subirConProgreso(listo);
+      D.medios = r.medios || D.medios;
+      ultimo = r.medios.find(m => !antes.has(m.nombre)) || r.medios.find(m => m.nombre === listo.name) || ultimo;
+    }
+    if (ultimo && modoFoto !== 'guardar') { await control('medio', { nombre: ultimo.nombre, como: modoFoto }); toast(modoFoto === 'fondo' ? 'Fondo cambiado' : '¡En pantalla!'); }
+    else toast(lista.length > 1 ? `${lista.length} archivos guardados` : 'Guardado en la computadora');
     cargar();
   } catch (err) { toast(err.message, true); }
-  finally { setTimeout(() => ($('progreso').style.display = 'none'), 600); }
-};
+  finally { $('progresoTxt').textContent = ''; setTimeout(() => ($('progreso').style.display = 'none'), 600); }
+}
+for (const id of ['archivo', 'archivoFoto', 'archivoVideo']) $(id).onchange = e => { const l = [...e.target.files]; e.target.value = ''; subirVarios(l); };
 
 // Más
 $('bTextoAire').onclick = () => { if ($('texto').value.trim()) { control('texto', { texto: $('texto').value, ref: $('textoRef').value }); irA('vivo'); } };
