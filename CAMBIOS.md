@@ -1,5 +1,16 @@
 # Novedades de J.C. Lyrics
 
+## 0.5.0 · Nuevo diseño (estilo FreeShow)
+- Pantalla nueva y más limpia:
+  - Arriba, pestañas: Servicio, Editar, Pantallas y Ajustes.
+  - A la izquierda, el servicio; en el centro, las diapositivas; a la derecha, la salida en vivo con botones grandes (Fondo, Texto, Logo, Negro y Limpiar todo).
+  - Abajo, la biblioteca (Canciones, Biblia, Imágenes y videos, Diseños, Texto y avisos, Reloj) en un cajón que sube, baja o se esconde.
+- Ajusta el tamaño a tu gusto: arrastra las líneas entre columnas y el borde de la biblioteca (doble clic vuelve a como estaba). Se recuerda.
+- Música en una barra pequeña: muestra lo que suena (Spotify, YouTube o MP3) con play/pausa, y al tocarla se abre la ventanita completa.
+- Biblia: botón × para borrar la cita de un toque. Después de proyectar, escribe la siguiente cita encima (se reemplaza sola) o pulsa Esc.
+- YouTube: pega el link (Ctrl+V en cualquier parte) y se proyecta al instante; queda guardado en Imágenes y videos.
+- Arriba se ve si hay algo en vivo o la pantalla negra.
+
 ## 0.4.9
 - Arreglado: «Se perdió la conexión con el servidor» y los errores al proyectar.
   - El ícono de la Mac apagaba la app sola cuando la computadora tardaba un segundo en responder. Ya no lo hace (se renueva solo).

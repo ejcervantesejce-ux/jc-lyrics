@@ -13,6 +13,13 @@
 <body>
 <header class="barra">
   <div class="marca"><span class="jc">J<i>.</i>C<i>.</i></span><span>Lyrics</span></div>
+  <nav class="tabs-app" id="tabsApp">
+    <button class="activa" data-t="servicio" title="Proyectar en vivo">Servicio</button>
+    <button data-t="editar" title="Editar la canción o el diseño que tienes abierto">Editar</button>
+    <button data-t="pantallas" title="Proyector, TV, OBS, formato y margen">Pantallas</button>
+    <button data-t="ajustes" id="btnConfig" title="Configuración: celular y PIN, música, Biblias, atajos, respaldo">Ajustes</button>
+  </nav>
+  <span class="flex"></span>
   <button class="btn sutil perfil" id="btnPerfil" title="Perfiles: cada uno recuerda tu tema, logo, salidas y atajos"><span class="ico-perfil"></span><span id="nombrePerfil">Perfil</span></button>
   <label class="tema-sel">Tema
     <select id="selTema" title="Cambia el estilo de todo lo que sale en pantalla"></select>
@@ -31,35 +38,124 @@
       <button data-crear="drive"><b>Traer de Google Drive</b><span>Por link o desde tu carpeta de Drive</span></button>
     </div>
   </div>
-  <div class="separa"></div>
-  <div class="capas">
-    <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo <kbd data-acc="logo">L</kbd></button>
-    <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo <kbd data-acc="fondo">F2</kbd></button>
-    <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Quitar texto <kbd data-acc="texto">F3</kbd></button>
-    <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro <kbd data-acc="negro">B</kbd></button>
-    <button class="btn peligro" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo <kbd data-acc="limpiarTodo">Esc</kbd></button>
-  </div>
-  <div class="separa"></div>
-  <button class="btn sutil" id="btnSalidas" title="Proyector, OBS y celular">Salidas y OBS</button>
-  <button class="btn sutil" id="btnConfig" title="Configuración: pantallas, celular y PIN, música, Biblias, atajos, respaldo">⚙ Ajustes</button>
-  <button class="btn sutil" id="btnAyuda" title="Ver y cambiar los atajos de teclado" hidden>Atajos</button>
+  <span class="estado-vivo" id="estadoVivo" title="Lo que está saliendo en pantalla"><span class="pto"></span><span id="estadoVivoTxt">En vivo</span></span>
   <div class="reloj" id="reloj"></div>
   <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
   <button class="btn sutil" id="btnCerrarApp" title="Cerrar J.C. Lyrics por completo">Cerrar</button>
+  <button class="btn sutil" id="btnSalidas" hidden>Salidas y OBS</button>
+  <button class="btn sutil" id="btnAyuda" hidden>Atajos</button>
 </header>
 
 <main class="principal">
-  <!-- Biblioteca -->
+
+  <!-- Servicio -->
   <section class="col izq">
-    <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas, imágenes y diseños (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar todo… <kbd>Ctrl K</kbd></button>
-    <nav class="pestanas grandes" id="pestanas">
+    <div class="encab-servicio"><span class="encab-tit">Servicio</span>
+      <input id="tituloServicio" class="titulo-editable" title="Nombre del servicio">
+      <button class="btn sutil" id="btnNuevoServicio" title="Empezar una lista nueva">Nuevo</button>
+    </div>
+    <ol class="servicio" id="listaServicio"></ol>
+    <div class="pie-servicio">Arrastra aquí desde la biblioteca de abajo · clic derecho para más</div>
+  </section>
+  <div class="divisor" data-d="izq" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
+
+  <!-- Diapositivas -->
+  <section class="col centro">
+    <div class="barra-pres">
+      <div class="titulo-pres" id="tituloPres">Elige una canción, un versículo o un medio</div>
+      <div class="acciones-pres">
+        <button class="btn" id="btnEditarCancion" hidden>Editar</button>
+        <label class="carrusel" title="Pasa solas las diapositivas (útil para anuncios)"><input type="checkbox" id="chkCarrusel"> Pasar solas cada
+          <select id="selCarrusel"><option>5</option><option selected>8</option><option>12</option><option>20</option></select> s</label>
+        <button class="btn primario" id="btnAgregarServicio" disabled>Agregar al servicio</button>
+      </div>
+    </div>
+    <div class="diapos" id="diapos">
+      <div class="vacio">
+        <h2>¿Cómo se usa?</h2>
+        <ol>
+          <li>Elige algo a la izquierda: una canción, una cita de la Biblia o un medio.</li>
+          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>.</li>
+          <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
+          <li>Arma el orden del servicio a la derecha antes de empezar.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- Servicio y vista previa -->
+  <div class="divisor" data-d="der" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
+  <section class="col der">
+    <div class="vista">
+      <div class="vista-encab"><span class="punto-vivo"></span> Salida
+        <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
+      </div>
+      <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
+      <div class="limpiar-rejilla">
+        <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo<kbd data-acc="fondo">F2</kbd></button>
+        <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Texto<kbd data-acc="texto">F3</kbd></button>
+        <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo<kbd data-acc="logo">L</kbd></button>
+        <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro<kbd data-acc="negro">B</kbd></button>
+      </div>
+      <button class="btn limpiar-todo" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo <kbd data-acc="limpiarTodo">Esc</kbd></button>
+      <div class="dos-botones"><button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa">📽 Proyectar</button><button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Prueba</button></div>
+      <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
+    </div>
+    <div class="barra-der" id="barraDer">
+      <button class="btn-der" data-panel="capas" title="Logo, reloj, texto, video y fondo que están al aire">☰ Capas</button>
+      <button class="btn-der" data-panel="estilo" title="Cómo aparecen las letras y la transición">✨ Estilo</button>
+      <button class="btn-der" data-panel="musica" title="YouTube, Spotify o tu música, con su volumen">♫ Música</button>
+      <button class="btn-der" data-panel="celular" title="Controla la app desde tu teléfono">📱 Celular</button>
+    </div>
+    <div class="panel-der pop-musica" data-p="musica" hidden>
+      <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
+      <div class="sp-caja" id="spCaja"></div>
+      <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
+      <div id="musLista" class="mus-lista"></div>
+    </div>
+    <div class="panel-der" data-p="celular" hidden>
+      <div class="capas-encab">Controlar desde el celular</div>
+      <div class="cel-caja"><div id="celQR" class="cel-qr"></div>
+        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace y escribe el PIN. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
+        <div class="cel-url" id="celURL"></div></div></div>
+    </div>
+    <div class="capas-panel panel-der" data-p="capas" hidden>
+      <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
+      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos">Elegir…</button></div>
+      <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
+      <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
+      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span>
+        <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
+      <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
+    </div>
+    <div class="estilo-rapido panel-der" data-p="estilo" hidden>
+      <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
+      <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
+      <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
+    </div>
+    <div class="mus-mini" id="musMini">
+      <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música: Spotify, YouTube y MP3"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Spotify, YouTube o MP3</small></span></button>
+      <button class="mus-mini-play" id="musMiniPlay" title="Reproducir / pausa" hidden>▶</button>
+    </div>
+  </section>
+
+  <!-- Biblioteca (cajón de abajo) -->
+  <section class="cajon" id="cajon">
+    <div class="cajon-asa" id="cajonAsa" title="Arrastra para hacerlo más alto o más bajo (doble clic: como estaba)"></div>
+    <div class="cajon-barra">
+      <nav class="pestanas cajon-tabs" id="pestanas">
       <button data-p="canciones" class="activa" title="Canciones (Ctrl+1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Canciones</span></button>
       <button data-p="biblia" title="Biblia (Ctrl+2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M12 6v7M9.5 8.5h5"/></svg><span>Biblia</span></button>
       <button data-p="medios" title="Imágenes y videos (Ctrl+3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Imágenes y videos</span></button>
       <button data-p="disenos" title="Diseños (Ctrl+4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg><span>Diseños</span></button>
       <button data-p="texto" title="Texto y avisos (Ctrl+5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span>Texto y avisos</span></button>
       <button data-p="cuenta" title="Reloj (Ctrl+6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Reloj</span></button>
-    </nav>
+      </nav>
+      <span class="flex"></span>
+      <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas, imágenes y diseños (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar todo… <kbd>Ctrl K</kbd></button>
+      <button class="btn sutil mini" id="cajonPlegar" title="Esconder o mostrar la biblioteca">▾</button>
+    </div>
+    <div class="cajon-cuerpo">
 
     <div class="pestana activa" id="p-canciones">
       <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn" id="btnSubirLetras" title="Subir letras desde Word, PDF o texto (puedes elegir varios archivos o soltarlos en la lista)">Subir…</button><button class="btn primario" id="btnNuevaCancion">+ Nueva</button><input type="file" id="archivoLetras" accept=".pdf,.docx,.doc,.rtf,.odt,.txt,.pages,application/pdf" multiple hidden></div>
@@ -68,10 +164,11 @@
 
     <div class="pestana" id="p-biblia">
       <div class="fila"><select id="selVersion" title="Versión principal"></select><select id="selVersion2" title="Mostrar también otra versión debajo"></select></div>
-      <div class="campo-cita">
+      <div class="campo-cita vacia" id="campoCita">
         <input id="citaBiblia" type="text" placeholder="Escribe: ef 2 8" autocomplete="off" spellcheck="false">
+        <button type="button" class="borrar-cita" id="borrarCita" title="Borrar para escribir otra cita (Esc)" aria-label="Borrar la cita">×</button>
       </div>
-      <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo</div>
+      <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo · después de proyectar, <b>escribe la siguiente cita encima</b> o pulsa <b>Esc</b> / <b>×</b> para borrar</div>
       <div class="selector-biblia" id="selectorBiblia"></div>
       <details class="por-palabra"><summary>Buscar por palabra</summary>
         <input id="buscarPalabra" type="search" placeholder="amor paciente">
@@ -85,7 +182,7 @@
     </div>
 
     <div class="pestana" id="p-medios">
-      <div class="fila"><input id="linkYouTube" type="url" placeholder="Pega un link de YouTube…"><button class="btn primario" id="btnYouTube">Agregar</button></div>
+      <div class="fila"><input id="linkYouTube" type="url" placeholder="Pega un link de YouTube (o Ctrl+V en cualquier parte)"><button class="btn primario" id="btnYouTube">Proyectar</button></div>
       <div class="fila tres-btn"><button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button><button class="btn" data-crear="rapido">Fondo rápido</button></div>
       <div class="soltar" id="zonaSoltar">Arrastra aquí imágenes o videos<br><small>o</small> <button class="btn" id="btnSubir">Elegir archivos…</button>
         <input type="file" id="archivoMedio" accept="image/*,video/*" multiple hidden></div>
@@ -139,78 +236,6 @@
       <p class="pista">Para Año Nuevo: elige un tema de «Fin de año», pon «hasta las 00:00» y el mensaje final.</p>
       <div class="cuenta-grande" id="cuentaRestante"></div>
     </div>
-  </section>
-
-  <!-- Diapositivas -->
-  <section class="col centro">
-    <div class="barra-pres">
-      <div class="titulo-pres" id="tituloPres">Elige una canción, un versículo o un medio</div>
-      <div class="acciones-pres">
-        <button class="btn" id="btnEditarCancion" hidden>Editar</button>
-        <label class="carrusel" title="Pasa solas las diapositivas (útil para anuncios)"><input type="checkbox" id="chkCarrusel"> Pasar solas cada
-          <select id="selCarrusel"><option>5</option><option selected>8</option><option>12</option><option>20</option></select> s</label>
-        <button class="btn primario" id="btnAgregarServicio" disabled>Agregar al servicio</button>
-      </div>
-    </div>
-    <div class="diapos" id="diapos">
-      <div class="vacio">
-        <h2>¿Cómo se usa?</h2>
-        <ol>
-          <li>Elige algo a la izquierda: una canción, una cita de la Biblia o un medio.</li>
-          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>.</li>
-          <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
-          <li>Arma el orden del servicio a la derecha antes de empezar.</li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <!-- Servicio y vista previa -->
-  <section class="col der">
-    <div class="encab-servicio">
-      <input id="tituloServicio" class="titulo-editable" title="Nombre del servicio">
-      <button class="btn sutil" id="btnNuevoServicio" title="Empezar una lista nueva">Nuevo</button>
-    </div>
-    <ol class="servicio" id="listaServicio"></ol>
-    <div class="barra-der" id="barraDer">
-      <button class="btn-der" data-panel="capas" title="Logo, reloj, texto, video y fondo que están al aire">☰ Capas</button>
-      <button class="btn-der" data-panel="estilo" title="Cómo aparecen las letras y la transición">✨ Estilo</button>
-      <button class="btn-der" data-panel="musica" title="YouTube, Spotify o tu música, con su volumen">♫ Música</button>
-      <button class="btn-der" data-panel="celular" title="Controla la app desde tu teléfono">📱 Celular</button>
-    </div>
-    <div class="panel-der" data-p="musica" hidden>
-      <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
-      <div class="sp-caja" id="spCaja"></div>
-      <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
-      <div id="musLista" class="mus-lista"></div>
-    </div>
-    <div class="panel-der" data-p="celular" hidden>
-      <div class="capas-encab">Controlar desde el celular</div>
-      <div class="cel-caja"><div id="celQR" class="cel-qr"></div>
-        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace y escribe el PIN. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
-        <div class="cel-url" id="celURL"></div></div></div>
-    </div>
-    <div class="capas-panel panel-der" data-p="capas" hidden>
-      <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
-      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos">Elegir…</button></div>
-      <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
-      <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
-      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span>
-        <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
-      <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
-    </div>
-    <div class="estilo-rapido panel-der" data-p="estilo" hidden>
-      <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
-      <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
-      <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
-    </div>
-    <div class="vista">
-      <div class="vista-encab"><span class="punto-vivo"></span> Al aire
-        <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
-      </div>
-      <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
-      <div class="dos-botones"><button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa">📽 Proyectar</button><button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Prueba</button></div>
-      <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
     </div>
   </section>
 </main>
@@ -658,5 +683,6 @@
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
 <script src="/spotify.js"></script>
+<script src="/diseno-a.js"></script>
 </body>
 </html>

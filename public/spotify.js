@@ -50,7 +50,11 @@
     reproductor.addListener('authentication_error', () => { errorCuenta = 'La sesión de Spotify venció. Pulsa «Conectar de nuevo».'; pintar(); });
     reproductor.addListener('initialization_error', ({ message }) => { errorCuenta = 'Este navegador no puede reproducir Spotify (' + message + '). Usa Google Chrome.'; pintar(); });
     reproductor.addListener('playback_error', ({ message }) => avisar('Spotify: ' + message, true));
-    reproductor.addListener('player_state_changed', st => { ahora = st; pintarAhora(); marcar(); });
+    reproductor.addListener('player_state_changed', st => {
+      ahora = st; pintarAhora(); marcar();
+      const t = st && st.track_window && st.track_window.current_track;
+      if (t && window.JCMusica) { window.JCMusica.actual = { nombre: t.name, fuente: 'Spotify · ' + t.artists.map(a => a.name).join(', '), sonando: !st.paused, alternar: () => reproductor.togglePlay() }; window.pintarMusMini && pintarMusMini(); }
+    });
     reproductor.connect();
   }
   function marcar() {

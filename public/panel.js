@@ -612,9 +612,11 @@ $('btnYouTube').onclick = async () => {
     const r = await postJSON('/api/youtube', { url });
     D.medios = r.medios; $('linkYouTube').value = ''; pintarMedios();
     const m = D.medios.find(x => x.nombre === r.nombre);
-    avisar(`Agregado: ${m ? m.titulo : 'video de YouTube'}. Pasa el mouse encima y pulsa «Al aire».`);
+    proyectarMedio(r.nombre, m ? m.titulo : 'YouTube');
+    avisar(`En pantalla y guardado en Imágenes y videos: ${m ? m.titulo : 'video de YouTube'}`);
   } catch (e) { avisar(e.message, true); }
 };
+function proyectarMedio(nombre, titulo) { const p = { tipo: 'anuncios', titulo: titulo || nombre, medios: [nombre], diapos: [diapoMedio(nombre)].filter(Boolean) }; abrirPres(p); alAire(p, 0); }
 $('linkYouTube').onkeydown = e => { if (e.key === 'Enter') $('btnYouTube').click(); };
 let pararesAnim = [];
 function pintarAnim() {
@@ -732,7 +734,7 @@ function pintarSelector() {
     nv ? el('div', { class: 'rejilla-num' }, ...Array.from({ length: nv }, (_, i) => botonNum(i + 1, (c.v1 || 0) === i + 1, () => ponerCita(`${nombre} ${c.cap}:${i + 1}`), () => { ponerCita(`${nombre} ${c.cap}:${i + 1}`); alAireCita(); })))
       : el('p', { class: 'pista', text: D.biblias.length ? 'Ese capítulo no está en esta versión.' : 'Importa una Biblia para ver los versículos.' }));
 }
-function ponerCita(v) { const i = $('citaBiblia'); i.value = v; i.focus(); i.setSelectionRange(v.length, v.length); candIdx = 0; pintarSelector(); programarVista(); }
+function ponerCita(v) { const i = $('citaBiblia'); i.value = v; try { marcarCitaProyectada(false); } catch {} $('campoCita').classList.toggle('vacia', !v); i.focus(); i.setSelectionRange(v.length, v.length); candIdx = 0; pintarSelector(); programarVista(); }
 
 // Autocompletar el libro dentro del campo (lo que falta queda seleccionado)
 function completar() {
@@ -805,7 +807,16 @@ $('citaBiblia').addEventListener('input', e => {
   pintarSelector(); programarVista();
 });
 $('citaBiblia').addEventListener('focus', pintarSelector);
+let citaProyectada = false;
+function marcarCitaProyectada(si) { citaProyectada = si; $('citaBiblia').classList.toggle('proyectada', si); }
+function borrarCita() { const i = $('citaBiblia'); i.value = ''; marcarCitaProyectada(false); i.focus(); candIdx = 0; pintarSelector(); $('campoCita').classList.add('vacia'); }
+$('borrarCita').onclick = borrarCita;
+$('citaBiblia').addEventListener('input', e => $('campoCita').classList.toggle('vacia', !e.target.value));
 $('citaBiblia').addEventListener('keydown', e => {
+  // Ya proyectada: lo que escribas reemplaza la cita anterior (sin borrar tecla por tecla)
+  if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); borrarCita(); return; }
+  if (citaProyectada && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.target.value = ''; marcarCitaProyectada(false); }
+  else if (citaProyectada && e.key === 'Backspace') { e.preventDefault(); borrarCita(); return; }
   const comp = hayCompletado();
   if (comp && (e.key === ' ' || e.key === 'Tab' || e.key === 'ArrowRight')) { e.preventDefault(); aceptarLibro(); return; }
   if (comp && /^\d$/.test(e.key)) { e.preventDefault(); aceptarLibro(' ' + e.key); return; }
@@ -831,6 +842,7 @@ $('citaBiblia').addEventListener('keydown', e => {
     if (comp) { aceptarLibro(); return; }
     if (e.ctrlKey || e.metaKey) { abrirLoEscrito().then(p => { if (p) $('btnAgregarServicio').click(); }); return; }
     alAireCita();
+    marcarCitaProyectada(true);
   }
 });
 let buscarT = null;

@@ -131,7 +131,8 @@
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin, ...(it.lista ? { listType: 'playlist', list: it.lista } : {}), ...(it.lista && !it.ref ? {} : {}) },
         events: {
           onReady: e => { e.target.setVolume(it.vol); const d = e.target.getVideoData && e.target.getVideoData(); if (d && d.title && it.titulo === 'YouTube') { it.titulo = d.title; guardar(); nombre.textContent = d.title; } },
-          onStateChange: e => { v.sonando = e.data === 1; btnPlay.textContent = v.sonando ? '❚❚' : '▶'; marcarBoton(); if (e.data === 1) { const d = e.target.getVideoData(); if (d && d.title && d.title !== it.titulo) { it.titulo = d.title; guardar(); nombre.textContent = d.title; } } },
+          onStateChange: e => { v.sonando = e.data === 1; btnPlay.textContent = v.sonando ? '❚❚' : '▶'; marcarBoton();
+            if ((e.data === 1 || e.data === 2) && window.JCMusica) { JCMusica.actual = { nombre: it.titulo, fuente: 'YouTube', sonando: e.data === 1, alternar: () => (v.sonando ? v.reproductor.pauseVideo() : v.reproductor.playVideo()) }; window.pintarMusMini && pintarMusMini(); } if (e.data === 1) { const d = e.target.getVideoData(); if (d && d.title && d.title !== it.titulo) { it.titulo = d.title; guardar(); nombre.textContent = d.title; } } },
           onError: () => avisar('YouTube no deja reproducir ese video fuera de su página. Prueba con otro.', true),
         },
       });
@@ -160,8 +161,9 @@
     const btnPlay = el('button', { class: 'btn mini', text: a.paused ? '▶' : '❚❚', title: 'Reproducir / pausa' });
     const repetir = el('button', { class: 'btn mini' + (a.loop ? ' activo' : ''), text: '🔁', title: 'Repetir' });
     repetir.onclick = () => { a.loop = !a.loop; repetir.classList.toggle('activo', a.loop); };
-    a.onplay = () => { v.sonando = true; btnPlay.textContent = '❚❚'; marcarBoton(); };
-    a.onpause = a.onended = () => { v.sonando = false; btnPlay.textContent = '▶'; marcarBoton(); };
+    const mini = son => { if (window.JCMusica) { JCMusica.actual = { nombre: nombreArchivo.replace(/\.[^.]+$/, ''), fuente: 'MP3', sonando: son, alternar: () => (a.paused ? a.play() : a.pause()) }; window.pintarMusMini && pintarMusMini(); } };
+    a.onplay = () => { v.sonando = true; btnPlay.textContent = '❚❚'; marcarBoton(); mini(true); };
+    a.onpause = a.onended = () => { v.sonando = false; btnPlay.textContent = '▶'; marcarBoton(); mini(false); };
     btnPlay.onclick = () => (a.paused ? a.play().catch(er => avisar(er.message, true)) : a.pause());
     v.pausa = () => a.pause(); v.ponerVol = x => { a.volume = x / 100; }; v.leerVol = () => a.volume * 100;
     const nombre = el('span', { class: 'n', text: nombreArchivo.replace(/\.[^.]+$/, ''), title: nombreArchivo });

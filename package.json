@@ -1,6 +1,6 @@
 {
   "name": "jc-lyrics",
-  "version": "0.4.9",
+  "version": "0.5.0",
   "description": "J.C. Lyrics: app de proyección para la iglesia LR Petén: letras, Biblia, anuncios y salida a OBS.",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
