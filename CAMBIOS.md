@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.6.2
+- Programa instalado: la primera vez pregunta si ya usabas J.C. Lyrics y trae tus canciones, Biblias, medios, temas y ajustes de la carpeta anterior.
+
 ## 0.6.1
 - Primeros instaladores: J.C. Lyrics como programa para Windows (.exe) y Mac (.dmg), en la página de descargas.
 

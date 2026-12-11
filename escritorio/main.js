@@ -118,6 +118,24 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, permiso, cb) => cb(permitidos.has(permiso)));
   session.defaultSession.setPermissionCheckHandler((wc, permiso) => permitidos.has(permiso));
   app.on('web-contents-created', (_, wc) => prepararVentanasHijas(wc));
+  // Primera vez: traer canciones, Biblias, medios y ajustes de la versión anterior (la que se abría con el ícono de la carpeta)
+  const fs = require('fs');
+  if (!fs.existsSync(process.env.JC_DATOS)) {
+    const r = dialog.showMessageBoxSync({ type: 'question', title: 'J.C. Lyrics', message: '¿Ya usabas J.C. Lyrics en esta computadora?',
+      detail: 'Si la abrías antes desde su carpeta, puedo traer tus canciones, Biblias, imágenes, videos, temas y ajustes.',
+      buttons: ['Sí, traer mis datos…', 'No, empezar de cero'], defaultId: 0, cancelId: 1 });
+    if (r === 0) {
+      const sel = dialog.showOpenDialogSync({ title: 'Elige la carpeta «J.C. Lyrics» de antes (la que tiene la carpeta «datos»)', properties: ['openDirectory'] });
+      if (sel && sel[0]) {
+        const origen = fs.existsSync(path.join(sel[0], 'datos')) ? path.join(sel[0], 'datos') : sel[0];
+        try {
+          if (!fs.existsSync(path.join(origen, 'canciones.json')) && !fs.existsSync(path.join(origen, 'ajustes.json'))) throw new Error('En esa carpeta no encontré los datos de J.C. Lyrics (canciones.json).');
+          fs.cpSync(origen, process.env.JC_DATOS, { recursive: true });
+          dialog.showMessageBoxSync({ type: 'info', title: 'J.C. Lyrics', message: '¡Listo! Tus datos están en el programa.' });
+        } catch (e) { dialog.showMessageBoxSync({ type: 'warning', title: 'J.C. Lyrics', message: 'No pude traer los datos', detail: e.message + '\n\nPuedes intentarlo después con Ajustes → Respaldo.' }); }
+      }
+    }
+  }
   // Arranca el servidor de siempre (avisa con jcElectron.listo cuando ya escucha)
   require(path.join(__dirname, '..', 'server.js'));
   // Revisa actualizaciones del instalador en Windows al abrir
