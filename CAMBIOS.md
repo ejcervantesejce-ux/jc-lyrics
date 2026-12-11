@@ -1,5 +1,14 @@
 # Novedades de J.C. Lyrics
 
+## 0.6.0
+- Traer canciones de otros programas: Holyrics (TXT y JSON), FreeShow (.show), ProPresenter 6 y 7 (.pro6 y .pro), OpenLP/OpenLyrics (.xml), CCLI SongSelect (.usr) y ZIP con muchas. Las que ya tienes no se repiten. (Canciones → Subir…, o Ajustes → Respaldo)
+- Monitor de escenario nuevo para músicos y predicador:
+  - Muestra la letra actual en grande, lo que sigue, en qué parte va la canción (Verso, Coro…) y el orden completo.
+  - También la hora, la cuenta regresiva, un cronómetro con meta de tiempo y mensajes del director («Repetir el coro», «5 minutos»…).
+  - Se controla desde el botón 🎤 Escenario.
+- OBS en otra computadora: en Ajustes → Pantallas están las direcciones para usar como fuente de navegador por la red (como NDI, sin instalar nada).
+- Preparada para convertirse en programa instalable (Windows .exe y Mac .dmg).
+
 ## 0.5.1
 - 4 temas nuevos inspirados en videos de letras:
   - Neón y la cruz y Neón amarillo: cruz de neón sobre humo y letras de tubo neón que parpadean al entrar.

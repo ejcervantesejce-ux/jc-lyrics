@@ -58,6 +58,13 @@
       el('span', { class: 'flex' }),
       el('button', { type: 'button', class: 'btn mini', text: 'Proyectar', onclick: () => proyectar(s) }),
       el('button', { type: 'button', class: 'btn mini', text: 'Probar', onclick: ir(() => abrirPrueba(s.id)) }))));
+    const ip = D.ips && D.ips[0];
+    $('cfgOBS').replaceChildren(...(ip ? (vivo.salidas || []).map(s => { const u = `http://${ip}:${D.puerto || 4000}/salida/${encodeURIComponent(s.id)}`; return el('div', { class: 'cfg-fila' },
+      el('b', { text: s.nombre, style: 'min-width:120px' }), el('code', { text: u, style: 'font-size:12px' }), el('span', { class: 'flex' }),
+      el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(u); avisar('Copiado'); } })); }).concat([el('div', { class: 'cfg-fila' },
+      el('b', { text: 'Escenario', style: 'min-width:120px' }), el('code', { text: `http://${ip}:${D.puerto || 4000}/predicador`, style: 'font-size:12px' }), el('span', { class: 'flex' }),
+      el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(`http://${ip}:${D.puerto || 4000}/predicador`); avisar('Copiado'); } }))])
+      : [el('p', { class: 'pista', text: 'Esta computadora no está conectada a una red.' })]));
     $('cfgAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   }
   $('cfgDetectar').onclick = () => pintarPantallas(true);
@@ -121,6 +128,7 @@
   $('cfgIA').onclick = ir(() => document.querySelector('[data-crear="ia"]').click());
 
   // ---------------- Respaldo
+  $('cfgImportarCanciones').onclick = () => { $('archivoLetras').dataset.modo = 'lista'; $('archivoLetras').click(); };
   $('cfgCargar').onclick = () => $('cfgRespaldoIn').click();
   $('cfgRespaldoIn').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;

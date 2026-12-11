@@ -1,0 +1,31 @@
+# Construye los instaladores de J.C. Lyrics (Windows .exe y Mac .dmg) y los publica en «Releases».
+# Se ejecuta solo al subir una etiqueta de versión (por ejemplo v0.6.0), o a mano desde la pestaña «Actions».
+name: Instaladores
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construir:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar herramientas
+        run: npm install --no-audit --no-fund
+      - name: Construir y publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --publish always

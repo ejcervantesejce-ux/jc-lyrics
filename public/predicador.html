@@ -3,46 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>J.C. Lyrics · Predicador</title>
+<title>J.C. Lyrics · Escenario</title>
 <link rel="stylesheet" href="/comun.css">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: 'Montserrat', sans-serif; }
-  body { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; border-bottom: 1px solid #222; }
-  #reloj { font-size: 7vh; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #cuenta { font-size: 5vh; font-weight: 700; color: #f0d6a0; font-variant-numeric: tabular-nums; }
-  main { padding: 3vh 4vw; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
-  .rotulo { font-size: 2.4vh; letter-spacing: .15em; text-transform: uppercase; color: #888; margin-bottom: 1vh; }
-  #actual { font-size: 6vh; line-height: 1.25; white-space: pre-line; font-weight: 600; }
-  #ref { color: #f0d6a0; font-size: 3.2vh; margin-top: 1.5vh; }
-  footer { padding: 2vh 4vw 3vh; border-top: 1px solid #222; background: #0b0b0b; }
-  #siguiente { font-size: 3.6vh; line-height: 1.3; color: #9ad; white-space: pre-line; max-height: 18vh; overflow: hidden; }
+  :root { --tam: 1; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: 'Montserrat', 'Outfit', sans-serif; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; height: 100vh; }
+  header { grid-row: 1; } #mensaje { grid-row: 2; } #mapa { grid-row: 3; } main { grid-row: 4; } footer { grid-row: 5; }
+  header { display: flex; align-items: center; gap: 3vw; padding: 1.4vh 2.5vw; background: #0b0b0b; border-bottom: 1px solid #222; }
+  .dato { display: flex; flex-direction: column; }
+  .dato small { font-size: 1.6vh; letter-spacing: .14em; text-transform: uppercase; color: #777; }
+  .dato b { font-size: 5.4vh; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  #cuenta b { color: #ffd27a; } #crono b { color: #7fe3a1; } #crono.alerta b { color: #ff6b6b; }
+  .flex { flex: 1; }
+  [hidden] { display: none !important; }
+  #cancion { text-align: right; }
+  #cancion b { font-size: 3.2vh; } #cancion small { letter-spacing: .06em; }
+  #mapa { display: flex; flex-wrap: wrap; gap: .6vh .5vw; padding: 1.2vh 2.5vw; background: #070707; border-bottom: 1px solid #1a1a1a; min-height: 0; }
+  #mapa span { font-size: 2vh; font-weight: 700; padding: .5vh .9vw; border-radius: 99px; background: #1b1b1b; color: #9a9a9a; }
+  #mapa span.ya { opacity: .45; } #mapa span.vivo { background: #e02d3c; color: #fff; } #mapa span.sig { outline: 2px solid #4fa3ff; color: #cfe5ff; }
+  main { padding: 2.5vh 4vw; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
+  .rotulo { font-size: 2.2vh; letter-spacing: .16em; text-transform: uppercase; color: #888; margin-bottom: 1vh; display: flex; gap: 1vw; align-items: center; }
+  .rotulo .parte { color: #fff; background: #e02d3c; border-radius: 6px; padding: .2vh .7vw; letter-spacing: .05em; }
+  #actual { font-size: calc(7vh * var(--tam)); line-height: 1.22; white-space: pre-line; font-weight: 700; }
+  #ref { color: #f0d6a0; font-size: 3.4vh; margin-top: 1.5vh; }
+  footer { padding: 1.8vh 4vw 2.4vh; border-top: 1px solid #222; background: #0b0b0b; }
+  footer .rotulo .parte { background: #245a9a; }
+  #siguiente { font-size: calc(4.2vh * var(--tam)); line-height: 1.28; color: #9cc8ff; white-space: pre-line; max-height: 22vh; overflow: hidden; }
+  #mensaje { background: #ffd400; color: #111; font-weight: 800; font-size: 6vh; text-align: center; padding: 2vh 3vw; display: none; animation: aviso 1s ease-in-out 3; }
+  #mensaje.on { display: block; }
+  @keyframes aviso { 50% { background: #fff; } }
+  #ajustes { position: fixed; right: 1vw; bottom: 1vh; display: flex; gap: 6px; opacity: 0; transition: opacity .3s; }
+  body:hover #ajustes { opacity: 1; }
+  #ajustes button { background: #222; color: #ccc; border: 1px solid #333; border-radius: 8px; padding: 6px 10px; font: 600 13px system-ui; cursor: pointer; }
+  body.sin-mapa #mapa, body.sin-sig footer { display: none; }
 </style>
 </head>
 <body>
-<header><div id="reloj"></div><div id="cuenta"></div></header>
-<main><div class="rotulo">En pantalla</div><div id="actual"></div><div id="ref"></div></main>
-<footer><div class="rotulo">Sigue</div><div id="siguiente"></div></footer>
+<header>
+  <div class="dato"><small>Hora</small><b id="reloj">--:--</b></div>
+  <div class="dato" id="cuenta" hidden><small>Inicia en</small><b></b></div>
+  <div class="dato" id="crono" hidden><small>Tiempo</small><b></b></div>
+  <div class="flex"></div>
+  <div class="dato" id="cancion"><small id="cancionTipo">En pantalla</small><b id="cancionTitulo">—</b></div>
+</header>
+<div id="mensaje"></div>
+<nav id="mapa" aria-label="Orden de la canción"></nav>
+<main><div class="rotulo">Ahora <span class="parte" id="parteAhora" hidden></span></div><div id="actual"></div><div id="ref"></div></main>
+<footer><div class="rotulo">Sigue <span class="parte" id="parteSig" hidden></span></div><div id="siguiente"></div></footer>
+<div id="ajustes">
+  <button id="bMenos" title="Letra más pequeña">A−</button><button id="bMas" title="Letra más grande">A+</button>
+  <button id="bMapa" title="Mostrar u ocultar el orden de la canción">Orden</button><button id="bSig" title="Mostrar u ocultar lo que sigue">Sigue</button>
+  <button id="bCompleta" title="Pantalla completa">⛶</button>
+</div>
 <script>
-  let e = {};
+  // Monitor de escenario: para músicos y predicador. Muestra lo que está en pantalla, lo que sigue,
+  // el orden de la canción, la hora, la cuenta regresiva, el cronómetro y los mensajes del director.
+  let e = {}, panel = {};
   const $ = id => document.getElementById(id);
+  const lim = t => String(t || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
+  const pref = (k, d) => { try { const v = localStorage.getItem('jc-esc-' + k); return v == null ? d : v; } catch { return d; } };
+  const guardar = (k, v) => { try { localStorage.setItem('jc-esc-' + k, v); } catch {} };
+  let tam = Number(pref('tam', 1));
+  const aplicarTam = () => document.documentElement.style.setProperty('--tam', tam);
+  aplicarTam();
+  $('bMas').onclick = () => { tam = Math.min(1.8, +(tam + .1).toFixed(2)); aplicarTam(); guardar('tam', tam); };
+  $('bMenos').onclick = () => { tam = Math.max(.5, +(tam - .1).toFixed(2)); aplicarTam(); guardar('tam', tam); };
+  const alternar = (clase, k) => { document.body.classList.toggle(clase); guardar(k, document.body.classList.contains(clase) ? '1' : '0'); };
+  if (pref('sinMapa', '0') === '1') document.body.classList.add('sin-mapa');
+  if (pref('sinSig', '0') === '1') document.body.classList.add('sin-sig');
+  $('bMapa').onclick = () => alternar('sin-mapa', 'sinMapa');
+  $('bSig').onclick = () => alternar('sin-sig', 'sinSig');
+  $('bCompleta').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  const mmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
+
   function reloj() {
     const d = new Date();
     $('reloj').textContent = d.toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
     const c = e.cuenta;
-    if (c && c.hasta > Date.now()) {
-      const s = Math.ceil((c.hasta - Date.now()) / 1000);
-      $('cuenta').textContent = `Inicia en ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-    } else $('cuenta').textContent = '';
+    $('cuenta').hidden = !(c && c.hasta > Date.now());
+    if (!$('cuenta').hidden) $('cuenta').querySelector('b').textContent = mmss((c.hasta - Date.now()) / 1000);
+    const cr = e.cronometro;
+    $('crono').hidden = !(cr && cr.desde);
+    if (cr && cr.desde) {
+      const s = ((cr.pausa || Date.now()) - cr.desde) / 1000;
+      $('crono').querySelector('b').textContent = mmss(s) + (cr.meta ? ' / ' + mmss(cr.meta * 60) : '');
+      $('crono').classList.toggle('alerta', !!cr.meta && s > cr.meta * 60);
+    }
   }
   setInterval(reloj, 500); reloj();
-  new EventSource('/api/eventos').onmessage = ev => {
-    e = JSON.parse(ev.data);
-    $('actual').textContent = e.anuncio ? '(Anuncio en pantalla)' : (e.texto && e.texto.texto || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
+
+  function pintarMapa() {
+    const m = $('mapa'); m.replaceChildren();
+    const d = panel.diapos || [], vivo = panel.idxVivo;
+    if (!d.length || panel.tipo !== 'cancion') { m.style.display = 'none'; return; }
+    m.style.display = '';
+    // Una «pastilla» por cada parte (Verso 1, Coro…), en orden
+    let ultima = null;
+    d.forEach((x, i) => {
+      const et = x.etiqueta || ultima || '';
+      if (x.etiqueta && x.etiqueta !== ultima || i === 0) {
+        const s = document.createElement('span'); s.textContent = et || '·'; s.dataset.desde = i; m.append(s);
+      }
+      if (x.etiqueta) ultima = x.etiqueta;
+    });
+    const pastillas = [...m.children];
+    pastillas.forEach((s, k) => {
+      const desde = +s.dataset.desde, hasta = k + 1 < pastillas.length ? +pastillas[k + 1].dataset.desde - 1 : d.length - 1;
+      if (vivo >= desde && vivo <= hasta) s.className = 'vivo';
+      else if (vivo >= 0 && hasta < vivo) s.className = 'ya';
+      else if (vivo >= 0 && desde === vivo + 1 || (vivo >= 0 && desde > vivo && !m.querySelector('.sig'))) s.className = 'sig';
+    });
+  }
+  function parteDe(i) { const d = panel.diapos || []; for (let k = i; k >= 0; k--) if (d[k] && d[k].etiqueta) return d[k].etiqueta; return ''; }
+  function pintar() {
+    $('actual').textContent = e.anuncio ? '(Imagen o video en pantalla)' : e.negro ? '(Pantalla negra)' : lim(e.texto && e.texto.texto);
     $('ref').textContent = (e.texto && e.texto.ref) || '';
-    $('siguiente').textContent = e.siguiente || '—';
+    $('siguiente').textContent = lim(e.siguiente) || '—';
+    $('cancionTitulo').textContent = panel.vivoTitulo || panel.titulo || '—';
+    $('cancionTipo').textContent = { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncios', diseno: 'Diseño', texto: 'Texto' }[panel.tipo] || 'En pantalla';
+    const i = panel.idxVivo;
+    const pa = i >= 0 ? parteDe(i) : '', ps = i >= 0 ? parteDe(i + 1) : '';
+    $('parteAhora').hidden = !pa; $('parteAhora').textContent = pa;
+    $('parteSig').hidden = !ps || ps === pa && !(panel.diapos[i + 1] && panel.diapos[i + 1].etiqueta); $('parteSig').textContent = ps;
+    pintarMapa();
+    // mensaje del director
+    const msg = e.escenario && e.escenario.mensaje;
+    $('mensaje').textContent = msg || ''; $('mensaje').classList.toggle('on', !!msg);
+    if (msg && e.escenario.n !== pintar.ultimoN) { pintar.ultimoN = e.escenario.n; $('mensaje').style.animation = 'none'; void $('mensaje').offsetWidth; $('mensaje').style.animation = ''; }
     reloj();
-  };
+  }
+  const es = new EventSource('/api/eventos');
+  es.onmessage = ev => { e = JSON.parse(ev.data); pintar(); };
+  es.addEventListener('panel', ev => { panel = JSON.parse(ev.data); pintar(); });
 </script>
 </body>
 </html>

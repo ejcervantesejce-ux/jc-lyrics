@@ -1,9 +1,89 @@
 {
   "name": "jc-lyrics",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "J.C. Lyrics: app de proyección para la iglesia LR Petén: letras, Biblia, anuncios y salida a OBS.",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "programa": "electron .",
+    "instalador": "electron-builder --publish never"
+  },
   "license": "UNLICENSED",
-  "private": true
+  "private": true,
+  "author": "J.C. (LR Petén)",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "gt.lrpeten.jclyrics",
+    "productName": "J.C. Lyrics",
+    "copyright": "LR Petén",
+    "directories": {
+      "output": "instaladores",
+      "buildResources": "electron"
+    },
+    "files": [
+      "**/*",
+      "!datos{,/**}",
+      "!instaladores{,/**}",
+      "!*.command",
+      "!*.bat",
+      "!*.vbs",
+      "!instalar-mac.sh",
+      "!.github{,/**}",
+      "!**/*.md"
+    ],
+    "asarUnpack": [
+      "public/vendor/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/img/icono-512.png",
+      "artifactName": "JC-Lyrics-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "J.C. Lyrics",
+      "language": "3082",
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/img/icono-512.png",
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "artifactName": "JC-Lyrics-${version}-Mac-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ejcervantesejce-ux",
+        "repo": "jc-lyrics",
+        "releaseType": "release"
+      }
+    ]
+  }
 }

@@ -1,3 +1,5 @@
 datos/
 node_modules/
 .DS_Store
+instaladores/
+package-lock.json

@@ -294,9 +294,24 @@
   }
   const tituloDe = nombre => nombre.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+-\s+(letra|lyrics|acordes)$/i, '').trim();
 
+  // Canciones de otros programas (Holyrics, FreeShow, ProPresenter, OpenLP, CCLI) y ZIP: las lee la app y las guarda todas
+  const DE_PROGRAMA = /\.(show|pro|pro6|json|xml|usr|zip)$/i;
+  async function importarDeProgramas(archivos) {
+    let nuevas = 0, repetidas = 0, errores = [];
+    for (const f of archivos) {
+      avisar(`Leyendo ${f.name}…`);
+      try { const r = await pedir('/api/canciones/importar', { method: 'POST', headers: { 'x-nombre': encodeURIComponent(f.name) }, body: f }); nuevas += r.nuevas; repetidas += r.repetidas; D.canciones = r.canciones; }
+      catch (er) { errores.push(er.message); }
+    }
+    pintarCanciones();
+    avisar((nuevas === 1 ? '1 canción nueva' : `${nuevas} canciones nuevas`) + (repetidas ? ` · ${repetidas} ya estaba${repetidas === 1 ? '' : 'n'}` : '') + (errores.length ? ` · no pude leer: ${errores.join('; ')}` : ''), !!errores.length && !nuevas);
+  }
+  window.importarDeProgramas = importarDeProgramas;
   async function importar(archivos) {
     archivos = [...archivos];
     if (!archivos.length) return;
+    const deProg = archivos.filter(f => DE_PROGRAMA.test(f.name) || (archivos.length > 1 && /\.txt$/i.test(f.name)));
+    if (deProg.length) { await importarDeProgramas(deProg); archivos = archivos.filter(f => !deProg.includes(f)); if (!archivos.length) return; }
     if (archivos.length === 1) {
       const f = archivos[0];
       try {
@@ -349,7 +364,7 @@
   lista.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); lista.classList.add('encima'); } });
   lista.addEventListener('dragleave', () => lista.classList.remove('encima'));
   lista.addEventListener('drop', e => {
-    const fs = [...e.dataTransfer.files].filter(f => /\.(pdf|docx?|rtf|odt|txt|pages)$/i.test(f.name));
+    const fs = [...e.dataTransfer.files].filter(f => /\.(pdf|docx?|rtf|odt|txt|pages|show|pro|pro6|json|xml|usr|zip)$/i.test(f.name));
     lista.classList.remove('encima');
     if (!fs.length) return; e.preventDefault(); importar(fs);
   });
@@ -379,3 +394,26 @@ document.getElementById('btnProyectar').onclick = () => proyectar();
   window.JCInstalar = () => { if (evento) { evento.prompt(); return true; } return false; };
 })();
 if (hostAparte('vista')) $('vistaPrevia').src = hostAparte('vista') + '/salida/horizontal?vista=1';
+
+/* ---------- Monitor de escenario: mensajes y cronómetro ---------- */
+(() => {
+  const url = () => (D.ips && D.ips[0] ? `http://${D.ips[0]}:${D.puerto || 4000}` : location.origin) + '/predicador';
+  $('escAbrir').onclick = () => window.open((typeof hostAparte === 'function' ? hostAparte('escenario') : '') + '/predicador', 'jc-escenario', 'popup,width=1280,height=720');
+  $('escCopiar').onclick = () => { navigator.clipboard?.writeText(url()); avisar('Copiado: ' + url() + ' (ábrelo en la tablet o TV del escenario, en el mismo Wi-Fi)'); };
+  const enviarMsg = t => { enviar({ escenario: t ? { mensaje: t, n: Date.now() } : null }); avisar(t ? 'Mensaje enviado al escenario' : 'Mensaje quitado'); };
+  $('escEnviar').onclick = () => enviarMsg($('escMensaje').value.trim());
+  $('escMensaje').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); enviarMsg(ev.target.value.trim()); } };
+  $('escQuitar').onclick = () => { $('escMensaje').value = ''; enviarMsg(''); };
+  for (const t of ['Repetir el coro', 'Una vez más', 'Último coro', 'Subir tono', 'Bajar volumen', 'Terminar', '5 minutos', '1 minuto']) {
+    $('escRapidos').append(el('button', { type: 'button', text: t, onclick: () => { $('escMensaje').value = t; enviarMsg(t); } }));
+  }
+  const cr = () => (vivo && vivo.cronometro) || null;
+  $('cronoIniciar').onclick = () => {
+    const c = cr(), meta = Number($('cronoMeta').value) || 0;
+    if (c && c.pausa) enviar({ cronometro: { desde: c.desde + (Date.now() - c.pausa), meta } });   // seguir después de la pausa
+    else enviar({ cronometro: { desde: Date.now(), meta } });
+    avisar('Cronómetro en marcha (se ve en el monitor de escenario)');
+  };
+  $('cronoPausa').onclick = () => { const c = cr(); if (c && !c.pausa) enviar({ cronometro: { ...c, pausa: Date.now() } }); };
+  $('cronoQuitar').onclick = () => enviar({ cronometro: null });
+})();

@@ -1,0 +1,125 @@
+/* J.C. Lyrics como programa de escritorio (Electron).
+   Arranca el mismo servidor de siempre dentro del programa y muestra el panel en su propia ventana.
+   Las salidas (proyector, TV) se abren a pantalla completa en la pantalla elegida, sin clic. */
+const { app, BrowserWindow, screen, shell, Menu, session, dialog } = require('electron');
+const path = require('path');
+const http = require('http');
+
+// Videos con sonido sin tener que hacer clic primero
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// Una sola copia del programa abierta
+if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+
+let ventana = null, puerto = Number(process.env.PUERTO) || 4000;
+const salidas = new Map();   // nombre de la ventana → BrowserWindow
+
+// Los datos (canciones, Biblias, ajustes…) van en la carpeta del usuario, para que las actualizaciones no los toquen
+process.env.JC_DATOS = path.join(app.getPath('userData'), 'datos');
+process.argv.push('--no-abrir');
+
+// ------------------------------------------------ actualizaciones (instalador desde GitHub)
+let actualizador = null;
+function cargarActualizador() {
+  if (actualizador !== null) return actualizador;
+  try { actualizador = require('electron-updater').autoUpdater; actualizador.autoDownload = true; actualizador.autoInstallOnAppQuit = true; }
+  catch { actualizador = false; }
+  return actualizador;
+}
+
+global.jcElectron = {
+  listo(p) { puerto = p; if (!ventana) crearVentana(); },
+  errorServidor(e) {
+    if (e.code === 'EADDRINUSE') {
+      dialog.showErrorBox('J.C. Lyrics', `El puerto ${puerto} ya lo está usando otro programa (¿J.C. Lyrics abierta con el método anterior?). Ciérralo y vuelve a abrir.`);
+    } else dialog.showErrorBox('J.C. Lyrics', String(e && e.message || e));
+    app.quit();
+  },
+  async actualizar() {
+    const au = cargarActualizador();
+    if (!au) return { instalada: false, electron: true, mensaje: 'Este programa no puede actualizarse solo. Descarga la versión nueva desde la página de J.C. Lyrics.' };
+    if (process.platform === 'darwin') {
+      // En Mac, sin firma de Apple, el instalador no se puede cambiar solo: se abre la página de descarga
+      shell.openExternal('https://github.com/ejcervantesejce-ux/jc-lyrics/releases/latest');
+      return { instalada: false, electron: true, mensaje: 'Se abrió la página de descarga. Baja el .dmg nuevo y reemplaza la app.' };
+    }
+    const r = await au.checkForUpdates();
+    if (!r || !r.updateInfo || r.updateInfo.version === app.getVersion()) return { instalada: false, electron: true, mensaje: 'El instalador de la versión nueva todavía se está preparando. Prueba en unos minutos.' };
+    au.once('update-downloaded', () => au.quitAndInstall(false, true));
+    return { instalada: false, electron: true, descargando: true, mensaje: `Descargando la versión ${r.updateInfo.version}… El programa se cerrará y se instalará solo.` };
+  },
+};
+
+// ------------------------------------------------ ventanas
+function crearVentana() {
+  ventana = new BrowserWindow({
+    width: 1600, height: 950, minWidth: 1100, minHeight: 680, backgroundColor: '#17181f', title: 'J.C. Lyrics',
+    icon: path.join(__dirname, '..', 'public', 'img', 'icono-512.png'),
+    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  ventana.maximize();
+  ventana.loadURL(`http://localhost:${puerto}/`);
+  ventana.on('closed', () => { ventana = null; for (const w of salidas.values()) if (!w.isDestroyed()) w.close(); app.quit(); });
+  prepararVentanasHijas(ventana.webContents);
+}
+
+// Ventanas que abre el panel: las salidas van a pantalla completa en la pantalla indicada; los enlaces de internet, al navegador
+function prepararVentanasHijas(wc) {
+  wc.setWindowOpenHandler(({ url, features, frameName }) => {
+    const u = new URL(url);
+    const local = /^(localhost|127\.0\.0\.1|.*\.localhost)$/.test(u.hostname);
+    if (!local) { shell.openExternal(url); return { action: 'deny' }; }
+    if (u.pathname.startsWith('/salida/') || frameName.startsWith('jc-proyectar')) {
+      const f = Object.fromEntries(String(features || '').split(',').map(x => x.split('=')).filter(x => x.length === 2).map(([k, v]) => [k.trim(), Number(v)]));
+      const punto = Number.isFinite(f.left) ? { x: f.left + 20, y: (f.top || 0) + 20 } : null;
+      abrirSalida(url, frameName || u.pathname, punto);
+      return { action: 'deny' };
+    }
+    return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#000000', webPreferences: { backgroundThrottling: false } } };
+  });
+}
+function abrirSalida(url, nombre, punto) {
+  // Pantalla: la que pidió el panel; si no, la que no es la principal
+  const todas = screen.getAllDisplays(), principal = screen.getPrimaryDisplay();
+  const destino = (punto && screen.getDisplayNearestPoint(punto)) || todas.find(d => d.id !== principal.id) || principal;
+  let w = salidas.get(nombre);
+  if (w && !w.isDestroyed()) { w.setFullScreen(false); w.setBounds(destino.bounds); w.loadURL(url); w.setFullScreen(true); w.focus(); return; }
+  w = new BrowserWindow({
+    x: destino.bounds.x, y: destino.bounds.y, width: destino.bounds.width, height: destino.bounds.height,
+    frame: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'J.C. Lyrics · Salida',
+    webPreferences: { backgroundThrottling: false, sandbox: true },
+  });
+  w.setFullScreen(true);
+  w.loadURL(url);
+  // Esc o doble clic dentro de la salida la cierra o la saca de pantalla completa (lo maneja la página); aquí: tecla F11
+  w.webContents.on('before-input-event', (e, inp) => { if (inp.type === 'keyDown' && inp.key === 'F11') w.setFullScreen(!w.isFullScreen()); });
+  w.on('closed', () => salidas.delete(nombre));
+  salidas.set(nombre, w);
+}
+
+// Menú sencillo (en Mac hace falta para copiar y pegar)
+function menu() {
+  const plantilla = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu', label: 'J.C. Lyrics' }] : []),
+    { label: 'Editar', submenu: [{ role: 'undo', label: 'Deshacer' }, { role: 'redo', label: 'Rehacer' }, { type: 'separator' }, { role: 'cut', label: 'Cortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }, { role: 'selectAll', label: 'Seleccionar todo' }] },
+    { label: 'Ver', submenu: [{ role: 'reload', label: 'Recargar' }, { role: 'togglefullscreen', label: 'Pantalla completa' }, { type: 'separator' }, { role: 'zoomIn', label: 'Más grande' }, { role: 'zoomOut', label: 'Más pequeño' }, { role: 'resetZoom', label: 'Tamaño normal' }, { type: 'separator' }, { role: 'toggleDevTools', label: 'Herramientas de desarrollo' }] },
+    { label: 'Ventana', submenu: [{ role: 'minimize', label: 'Minimizar' }, { role: 'close', label: 'Cerrar ventana' }] },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(plantilla));
+}
+
+app.on('second-instance', () => { if (ventana) { if (ventana.isMinimized()) ventana.restore(); ventana.focus(); } });
+app.on('window-all-closed', () => app.quit());
+
+app.whenReady().then(() => {
+  menu();
+  // Permisos que usa la app: ver las pantallas conectadas, pantalla completa, portapapeles
+  const permitidos = new Set(['window-management', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'media', 'notifications']);
+  session.defaultSession.setPermissionRequestHandler((wc, permiso, cb) => cb(permitidos.has(permiso)));
+  session.defaultSession.setPermissionCheckHandler((wc, permiso) => permitidos.has(permiso));
+  app.on('web-contents-created', (_, wc) => prepararVentanasHijas(wc));
+  // Arranca el servidor de siempre (avisa con jcElectron.listo cuando ya escucha)
+  require(path.join(__dirname, '..', 'server.js'));
+  // Revisa actualizaciones del instalador en Windows al abrir
+  if (process.platform === 'win32' && app.isPackaged) { const au = cargarActualizador(); if (au) au.checkForUpdatesAndNotify().catch(() => {}); }
+});

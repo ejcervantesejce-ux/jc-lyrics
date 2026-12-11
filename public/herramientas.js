@@ -665,6 +665,7 @@ $('actInstalar').onclick = async () => {
   $('actInstalar').disabled = true; $('actEstado').textContent = 'Descargando e instalando…';
   try {
     const r = await postJSON('/api/actualizar/instalar', {});
+    if (r.electron) { $('actEstado').textContent = r.mensaje || ''; if (!r.descargando) $('actInstalar').disabled = false; return; }
     if (!r.instalada) { $('actEstado').textContent = 'Ya tienes la versión más nueva.'; return; }
     $('actEstado').textContent = `Listo. Reiniciando con la versión ${r.nueva}…`;
     // esperar a que la app vuelva a responder con la versión nueva y recargar

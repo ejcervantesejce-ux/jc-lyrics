@@ -106,12 +106,22 @@
       <button class="btn-der" data-panel="estilo" title="Cómo aparecen las letras y la transición">✨ Estilo</button>
       <button class="btn-der" data-panel="musica" title="YouTube, Spotify o tu música, con su volumen">♫ Música</button>
       <button class="btn-der" data-panel="celular" title="Controla la app desde tu teléfono">📱 Celular</button>
+      <button class="btn-der" data-panel="escenario" title="Monitor de escenario para músicos y predicador: mensajes y cronómetro">🎤 Escenario</button>
     </div>
     <div class="panel-der pop-musica" data-p="musica" hidden>
       <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
       <div class="sp-caja" id="spCaja"></div>
       <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
       <div id="musLista" class="mus-lista"></div>
+    </div>
+    <div class="panel-der" data-p="escenario" hidden>
+      <div class="capas-encab">Monitor de escenario <span class="pista">para los músicos y el predicador: letra actual, lo que sigue, orden de la canción, hora y mensajes</span></div>
+      <div class="fila esc-fila"><button class="btn mini primario" id="escAbrir">Abrir en otra pantalla</button><button class="btn mini" id="escCopiar">Copiar dirección para tablet</button></div>
+      <div class="esc-sub">Mensaje para el escenario</div>
+      <div class="fila esc-fila"><input id="escMensaje" placeholder="Ej.: Repetir el coro · 5 minutos · Subir tono" maxlength="80"><button class="btn mini primario" id="escEnviar">Enviar</button><button class="btn mini" id="escQuitar">Quitar</button></div>
+      <div class="esc-rapidos" id="escRapidos"></div>
+      <div class="esc-sub">Cronómetro (predicación)</div>
+      <div class="fila esc-fila"><button class="btn mini" id="cronoIniciar">Iniciar</button><button class="btn mini" id="cronoPausa">Pausa</button><button class="btn mini" id="cronoQuitar">Quitar</button><label class="pista">Meta <input id="cronoMeta" type="number" min="0" max="240" value="40" style="width:56px"> min</label></div>
     </div>
     <div class="panel-der" data-p="celular" hidden>
       <div class="capas-encab">Controlar desde el celular</div>
@@ -158,7 +168,7 @@
     <div class="cajon-cuerpo">
 
     <div class="pestana activa" id="p-canciones">
-      <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn" id="btnSubirLetras" title="Subir letras desde Word, PDF o texto (puedes elegir varios archivos o soltarlos en la lista)">Subir…</button><button class="btn primario" id="btnNuevaCancion">+ Nueva</button><input type="file" id="archivoLetras" accept=".pdf,.docx,.doc,.rtf,.odt,.txt,.pages,application/pdf" multiple hidden></div>
+      <div class="fila"><input id="buscarCancion" type="search" placeholder="Buscar por título o letra…"><button class="btn" id="btnSubirLetras" title="Subir letras: Word, PDF, texto, o canciones de Holyrics, FreeShow, ProPresenter, OpenLP (puedes elegir varios o un ZIP, o soltarlos en la lista)">Subir…</button><button class="btn primario" id="btnNuevaCancion">+ Nueva</button><input type="file" id="archivoLetras" accept=".pdf,.docx,.doc,.rtf,.odt,.txt,.pages,.show,.pro,.pro6,.json,.xml,.usr,.zip,application/pdf" multiple hidden></div>
       <ul class="lista" id="listaCanciones"></ul>
     </div>
 
@@ -515,6 +525,9 @@
         <p class="pista">Formato (16:9, proyector antiguo 4:3 o vertical), margen si el proyector corta los bordes, capas, modo cámara y OBS.</p>
         <div id="cfgSalidas" class="cfg-lista"></div>
         <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato, margen y OBS…</button></div>
+        <h3>OBS en otra computadora (sin cables)</h3>
+        <p class="pista">En OBS: <b>Fuentes → + → Navegador</b>, pega la dirección, ancho 1920 y alto 1080 (vertical: 1080 × 1920). Las dos computadoras en la misma red. Así funciona como NDI, pero sin instalar nada.</p>
+        <div id="cfgOBS" class="cfg-lista"></div>
         <h3>Imágenes y videos que no son 16:9</h3>
         <select id="cfgAjuste"><option value="difuminado">Completas, con los lados difuminados (recomendado)</option><option value="llenar">Llenar la pantalla (recorta un poco)</option><option value="barras">Completas con barras negras</option><option value="estirar">Estirar (deforma)</option></select>
       </div>
@@ -558,6 +571,15 @@
         <div class="fila"><button type="button" class="btn" id="cfgIA">Abrir Fondo con IA</button></div>
       </div>
       <div class="config-sec" data-s="respaldo" hidden>
+        <h3>Traer canciones de otro programa</h3>
+        <ul class="cel-pasos">
+          <li><b>Holyrics:</b> Músicas → selecciona todas → Exportar → <b>Texto (.txt)</b> o <b>JSON</b>.</li>
+          <li><b>FreeShow:</b> los archivos <b>.show</b> están en Documentos → FreeShow → Shows.</li>
+          <li><b>ProPresenter:</b> los archivos <b>.pro</b> (versión 7) o <b>.pro6</b> están en Documentos → ProPresenter → Libraries.</li>
+          <li><b>OpenLP y otros:</b> exporta en <b>OpenLyrics (.xml)</b>. También sirve <b>CCLI SongSelect (.usr)</b>.</li>
+        </ul>
+        <p class="pista">Puedes elegir muchos archivos a la vez o un ZIP con todos. Las que ya tienes no se repiten.</p>
+        <div class="fila"><button type="button" class="btn primario" id="cfgImportarCanciones">Elegir archivos…</button></div>
         <h3>Respaldo</h3>
         <p>Guarda en un archivo tus <b>canciones, servicio, diseños, temas, perfiles y ajustes</b>. Sirve para pasarlos a otra computadora o por si algo falla.</p>
         <p class="pista">Las Biblias, imágenes, videos y música no van en el respaldo (son muy pesados): guarda esos archivos aparte.</p>

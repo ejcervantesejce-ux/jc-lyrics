@@ -17,7 +17,8 @@ const REPO_ACTUALIZACIONES = 'ejcervantesejce-ux/jc-lyrics';
 const PUERTO = Number(process.env.PUERTO || 4000);
 const RAIZ = __dirname;
 const PUB = path.join(RAIZ, 'public');
-const DATOS = path.join(RAIZ, 'datos');
+const DATOS = process.env.JC_DATOS || path.join(RAIZ, 'datos');   // en el programa instalado (Electron) los datos van en la carpeta del usuario
+const EN_ELECTRON = !!process.versions.electron;
 const MEDIOS = path.join(DATOS, 'medios');
 const MUSICA = path.join(DATOS, 'musica');
 const BIBLIAS = path.join(DATOS, 'biblias');
@@ -382,6 +383,195 @@ function importarJSON(txt) {
   return { nombre, libros };
 }
 
+// ---------------------------------------------------------------- Importar canciones de otros programas
+// Holyrics (TXT y JSON), FreeShow (.show), ProPresenter 6 (.pro6) y 7 (.pro), OpenLyrics/OpenLP (.xml),
+// CCLI SongSelect (.usr), texto, y ZIP con cualquiera de ellos.
+function rtfATexto(rtf) {
+  // Lector pequeño de RTF: salta las partes que no son texto (tablas de letras y colores, imágenes…)
+  const SALTAR = /^(fonttbl|colortbl|expandedcolortbl|stylesheet|info|pict|listtable|listoverridetable|rsidtbl|generator|xmlnstbl|mmathPr|themedata|colorschememapping|datastore|latentstyles|filetbl|revtbl)$/;
+  let out = '', i = 0, pila = [{ saltar: false }], uc = 1;
+  const est = () => pila[pila.length - 1];
+  while (i < rtf.length) {
+    const ch = rtf[i];
+    if (ch === '{') { pila.push({ saltar: est().saltar }); i++; continue; }
+    if (ch === '}') { if (pila.length > 1) pila.pop(); i++; continue; }
+    if (ch === '\\') {
+      const n = rtf[i + 1];
+      if (n === '\\' || n === '{' || n === '}') { if (!est().saltar) out += n; i += 2; continue; }
+      if (n === '*') { est().saltar = true; i += 2; continue; }
+      if (n === "'") { if (!est().saltar) out += Buffer.from([parseInt(rtf.substr(i + 2, 2), 16)]).toString('latin1'); i += 4; continue; }
+      if (n === '\n' || n === '\r') { if (!est().saltar) out += '\n'; i += 2; continue; }
+      const m = /^\\([a-zA-Z]+)(-?\d+)? ?/.exec(rtf.slice(i, i + 40));
+      if (!m) { i += 2; continue; }
+      const pal = m[1], num = m[2];
+      i += m[0].length;
+      if (SALTAR.test(pal)) { est().saltar = true; continue; }
+      if (est().saltar) continue;
+      if (pal === 'par' || pal === 'line' || pal === 'sect' || pal === 'row') out += '\n';
+      else if (pal === 'tab') out += ' ';
+      else if (pal === 'uc') uc = Number(num) || 1;
+      else if (pal === 'u') { out += String.fromCharCode((Number(num) + 65536) % 65536); i += uc; }
+      else if (pal === 'emdash') out += '—'; else if (pal === 'endash') out += '–';
+      else if (pal === 'lquote' || pal === 'rquote') out += "'"; else if (pal === 'ldblquote' || pal === 'rdblquote') out += '"';
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') { i++; continue; }
+    if (!est().saltar) out += ch;
+    i++;
+  }
+  return out.replace(/ /g, ' ').split('\n').map(l => l.trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const ETIQ_CANCION = [[/^(coro|chorus|refr[aã]o|refrain|estribillo|c)\s*(\d*)$/i, 'Coro'], [/^(verso|verse|estrofa|estrofe|v)\s*(\d*)$/i, 'Verso'], [/^(puente|bridge|ponte|b)\s*(\d*)$/i, 'Puente'],
+  [/^(pre-?\s?coro|pre-?\s?chorus|pr[eé]-?\s?refr[aã]o|p)\s*(\d*)$/i, 'Pre-coro'], [/^(intro|introdu[cç][aã]o|i)\s*(\d*)$/i, 'Intro'], [/^(final|outro|ending|e|fim|tag)\s*(\d*)$/i, 'Final'], [/^(interludio|interlude|instrumental)\s*(\d*)$/i, 'Interludio']];
+function nombreEtiqueta(t) {
+  const x = String(t || '').trim().replace(/[\[\]():]/g, '').trim();
+  for (const [re, n] of ETIQ_CANCION) { const m = re.exec(x); if (m) return n + (m[2] ? ' ' + m[2] : ''); }
+  return x;
+}
+// Une partes [{etiqueta, texto}] en la letra de J.C. Lyrics
+function letraDePartes(partes) {
+  const bloques = [];
+  let ultima = null;
+  for (const p of partes) {
+    const txt = String(p.texto || '').replace(/\r/g, '').split('\n').map(l => l.trim()).join('\n').replace(/\n{2,}/g, '\n').trim();
+    if (!txt) continue;
+    const et = p.etiqueta ? nombreEtiqueta(p.etiqueta) : '';
+    bloques.push((et && et !== ultima ? `[${et}]\n` : '') + txt);
+    if (et) ultima = et;
+  }
+  return bloques.join('\n\n');
+}
+function cancionesDeTexto(nombre, txt) {
+  // Holyrics TXT: 1.ª línea título, 2.ª (opcional) artista, línea en blanco entre diapositivas, [Coro] en su línea
+  txt = String(txt).replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
+  const lineas = txt.split('\n');
+  let titulo = path.basename(nombre, path.extname(nombre)).replace(/_/g, ' ').trim(), autor = '', cuerpo = txt;
+  if (lineas.length > 2 && lineas[0].trim() && lineas[0].length < 80 && !/^\[/.test(lineas[0])) {
+    if (lineas[1].trim() === '') { titulo = lineas[0].trim(); cuerpo = lineas.slice(2).join('\n'); }
+    else if (lineas[2] !== undefined && lineas[2].trim() === '' && lineas[1].length < 60) { titulo = lineas[0].trim(); autor = lineas[1].trim(); cuerpo = lineas.slice(3).join('\n'); }
+  }
+  const partes = cuerpo.split(/\n\s*\n/).map(b => {
+    const ls = b.split('\n');
+    const m = /^\s*\[([^\]]+)\]\s*$/.exec(ls[0]) || /^\s*\(([^)]+)\)\s*$/.exec(ls[0]);
+    return m ? { etiqueta: m[1], texto: ls.slice(1).join('\n') } : { texto: b };
+  });
+  return [{ titulo, autor, letra: letraDePartes(partes) }];
+}
+function cancionDeFreeShow(obj, nombre) {
+  // FreeShow: ["id", { name, meta, slides: { id: { group, items: [{ lines: [{ text: [{ value }] }] }] } }, layouts: { id: { slides: [{ id }] } } }]
+  const show = Array.isArray(obj) ? obj[1] : obj;
+  if (!show || !show.slides) return null;
+  const capa = show.layouts && (show.layouts[show.settings && show.settings.activeLayout] || Object.values(show.layouts)[0]);
+  const orden = capa && Array.isArray(capa.slides) ? capa.slides.map(s => s.id) : Object.keys(show.slides);
+  const partes = [];
+  const textoDe = sl => (sl.items || []).map(it => (it.lines || []).map(l => (l.text || []).map(t => t.value || '').join('')).join('\n')).filter(Boolean).join('\n');
+  for (const id of orden) {
+    const sl = show.slides[id]; if (!sl) continue;
+    partes.push({ etiqueta: sl.group || '', texto: textoDe(sl) });
+    for (const hijo of sl.children || []) { const h = show.slides[hijo]; if (h) partes.push({ etiqueta: sl.group || '', texto: textoDe(h) }); }
+  }
+  return { titulo: show.name || path.basename(nombre, path.extname(nombre)), autor: (show.meta && (show.meta.artist || show.meta.author)) || '', letra: letraDePartes(partes) };
+}
+function cancionesDeJSON(nombre, txt) {
+  const obj = JSON.parse(String(txt).replace(/^﻿/, ''));
+  if (Array.isArray(obj) && obj.length === 2 && typeof obj[0] === 'string' && obj[1] && obj[1].slides) return [cancionDeFreeShow(obj, nombre)];
+  if (obj && obj.slides && obj.layouts) return [cancionDeFreeShow(obj, nombre)];
+  // Holyrics y otros JSON: una canción o una lista de canciones
+  const lista = Array.isArray(obj) ? obj : (obj.songs || obj.musicas || obj.music || obj.lyrics_list || obj.canciones || obj.data || [obj]);
+  const out = [];
+  for (const c of [].concat(lista)) {
+    if (!c || typeof c !== 'object') continue;
+    const titulo = c.title || c.titulo || c.name || c.nome || '';
+    let letra = '';
+    const sl = c.slides || c.paragraphs || c.estrofas || c.lyrics && Array.isArray(c.lyrics) && c.lyrics;
+    if (Array.isArray(sl)) letra = letraDePartes(sl.map(s => typeof s === 'string' ? { texto: s } : { etiqueta: s.slide_description || s.description || s.label || s.name || s.group || '', texto: s.text || s.texto || s.content || s.lyrics || '' }));
+    else letra = String(c.lyrics || c.letra || c.text || c.content || c.paragraph || '');
+    if (/^\s*\[|\n\s*\n/.test(letra) || !Array.isArray(sl)) letra = cancionesDeTexto('x', 'x\n\n' + letra)[0].letra;
+    if (titulo && letra.trim()) out.push({ titulo: String(titulo).trim(), autor: String(c.artist || c.author || c.autor || c.artista || '').trim(), letra });
+  }
+  return out;
+}
+function cancionesDeXML(nombre, txt) {
+  txt = String(txt).replace(/^﻿/, '');
+  const ent = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
+  // ProPresenter 6
+  if (/<RVPresentationDocument/i.test(txt)) {
+    const titulo = (/CCLISongTitle="([^"]*)"/.exec(txt) || [])[1] || path.basename(nombre, path.extname(nombre));
+    const autor = (/CCLIAuthor="([^"]*)"/.exec(txt) || [])[1] || (/CCLIArtistCredits="([^"]*)"/.exec(txt) || [])[1] || '';
+    const partes = [];
+    const grupos = txt.split(/<RVSlideGrouping\b/i).slice(1);
+    for (const g of grupos.length ? grupos : [txt]) {
+      const etiqueta = ent((/^[^>]*\bname="([^"]*)"/i.exec(g) || [])[1] || '');
+      for (const d of g.split(/<RVDisplaySlide\b/i).slice(1)) {
+        const textos = [];
+        for (const m of d.matchAll(/<NSString[^>]*rvXMLIvarName="(RTFData|PlainText)"[^>]*>([^<]*)<\/NSString>/gi)) {
+          if (m[1] === 'PlainText' && textos.length) continue;
+          try { const raw = Buffer.from(m[2].trim(), 'base64').toString('latin1'); textos.push(m[1] === 'RTFData' ? rtfATexto(raw) : Buffer.from(m[2].trim(), 'base64').toString('utf8')); } catch {}
+        }
+        if (!textos.length) for (const m of d.matchAll(/\bRTFData="([^"]*)"/gi)) { try { textos.push(rtfATexto(Buffer.from(m[1], 'base64').toString('latin1'))); } catch {} }
+        partes.push({ etiqueta, texto: textos.filter(Boolean).join('\n') });
+      }
+    }
+    return [{ titulo: ent(titulo), autor: ent(autor), letra: letraDePartes(partes) }];
+  }
+  // OpenLyrics (OpenLP, Worship Extreme, etc.)
+  if (/<song\b[^>]*openlyrics/i.test(txt) || /<lyrics>[\s\S]*<verse/i.test(txt)) {
+    const titulo = ent((/<title(?:\s[^>]*)?>([\s\S]*?)<\/title>/i.exec(txt) || [])[1] || path.basename(nombre, path.extname(nombre))).trim();
+    const autor = ent((/<author(?:\s[^>]*)?>([\s\S]*?)<\/author>/i.exec(txt) || [])[1] || '').trim();
+    const versos = {}, ordenDef = [];
+    for (const m of txt.matchAll(/<verse\b([^>]*)>([\s\S]*?)<\/verse>/gi)) {
+      const nm = (/name="([^"]*)"/i.exec(m[1]) || [])[1] || '';
+      const cuerpo = [...m[2].matchAll(/<lines\b[^>]*>([\s\S]*?)<\/lines>/gi)].map(l => ent(l[1].replace(/<br\s*\/?>/gi, '\n').replace(/<chord[^>]*\/>/gi, '').replace(/<comment>[\s\S]*?<\/comment>/gi, '').replace(/<[^>]+>/g, ''))).join('\n');
+      const letraNombre = { v: 'Verso', c: 'Coro', b: 'Puente', p: 'Pre-coro', i: 'Intro', e: 'Final', o: 'Final' }[nm[0] && nm[0].toLowerCase()] || nm;
+      const num = (/\d+/.exec(nm) || [''])[0];
+      versos[nm] = { etiqueta: letraNombre + (num && letraNombre !== nm ? ' ' + num : ''), texto: cuerpo };
+      ordenDef.push(nm);
+    }
+    const orden = ((/<verseOrder>([\s\S]*?)<\/verseOrder>/i.exec(txt) || [])[1] || '').trim().split(/\s+/).filter(n => versos[n]);
+    return [{ titulo, autor, letra: letraDePartes((orden.length ? orden : ordenDef).map(n => versos[n])) }];
+  }
+  return [];
+}
+function cancionesDePro7(nombre, buf) {
+  // ProPresenter 7 guarda en binario (protobuf); el texto de cada diapositiva va en RTF adentro
+  const s = buf.toString('latin1'), partes = [];
+  let i = 0;
+  while ((i = s.indexOf('{\\rtf', i)) >= 0) {
+    let prof = 0, j = i;
+    for (; j < s.length; j++) { const c = s[j]; if (c === '\\') { j++; continue; } if (c === '{') prof++; else if (c === '}') { prof--; if (!prof) break; } }
+    const texto = rtfATexto(s.slice(i, j + 1));
+    if (texto && !partes.some(p => p.texto === texto)) partes.push({ texto });
+    i = j + 1;
+  }
+  if (!partes.length) throw new Error('No encontré letras en ese archivo de ProPresenter.');
+  return [{ titulo: path.basename(nombre, path.extname(nombre)).replace(/_/g, ' '), autor: '', letra: letraDePartes(partes) }];
+}
+function cancionesDeUSR(nombre, txt) {
+  // CCLI SongSelect (.usr): Title=, Author=, Fields=Verse 1/tChorus, Words=línea/nlínea/t…
+  const campo = k => (new RegExp('^' + k + '=(.*)$', 'mi').exec(txt) || [])[1] || '';
+  const nombres = campo('Fields').split('/t'), letras = campo('Words').split('/t');
+  const partes = letras.map((w, k) => ({ etiqueta: nombres[k] || '', texto: w.replace(/\/n/g, '\n') }));
+  return [{ titulo: campo('Title') || path.basename(nombre, path.extname(nombre)), autor: campo('Author').replace(/\|/g, ', '), letra: letraDePartes(partes) }];
+}
+function leerCancionesDe(nombre, buf, profundidad = 0) {
+  const ext = path.extname(nombre).toLowerCase();
+  if (buf.length > 3 && buf.readUInt32LE(0) === 0x04034b50) {
+    if (profundidad > 2) return [];
+    const out = [];
+    for (const f of leerZIP(buf)) {
+      if (BASURA(f.nombre)) continue;
+      try { out.push(...leerCancionesDe(f.nombre, f.datos, profundidad + 1)); } catch {}
+    }
+    return out;
+  }
+  if (ext === '.pro') return cancionesDePro7(nombre, buf);
+  if (['.docx', '.odt', '.rtf', '.doc', '.pages'].includes(ext)) return cancionesDeTexto(nombre, textoDeDocumento(nombre, buf));
+  const txt = decodificar(buf);
+  if (ext === '.usr' || /^\[File\]/m.test(txt) && /^Words=/m.test(txt)) return cancionesDeUSR(nombre, txt);
+  if (/^\s*[\[{]/.test(txt) && ext !== '.txt') { try { return cancionesDeJSON(nombre, txt); } catch {} }
+  if (/^\s*</.test(txt)) return cancionesDeXML(nombre, txt);
+  return cancionesDeTexto(nombre, txt);
+}
 // ---- Letras desde Word, RTF, OpenDocument o texto (el PDF se lee en el navegador con pdf.js) ----
 function xmlATexto(x, parrafo, salto) {
   const ent = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&amp;/g, '&');
@@ -971,7 +1161,7 @@ async function api(req, res, url) {
         guardarJSON('ajustes.json', ajustes);
       }
     });
-    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta']) if (k in cambio) vivo[k] = cambio[k];
+    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
@@ -991,6 +1181,23 @@ async function api(req, res, url) {
     const msg = `event: control\ndata: ${JSON.stringify(orden)}\n\n`;
     for (const r of clientesSSE) { try { r.write(msg); } catch { clientesSSE.delete(r); } }
     return json(res, { ok: true });
+  }
+  if (p === '/api/canciones/importar' && m === 'POST') {
+    const nombre = decodeURIComponent(req.headers['x-nombre'] || 'canciones.txt');
+    let lista;
+    try { lista = leerCancionesDe(nombre, await leerCuerpo(req, 300 * 1024 * 1024)); }
+    catch (e) { return json(res, { error: `${nombre}: ${e.message}` }, 400); }
+    const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    let nuevas = 0, repetidas = 0, vacias = 0;
+    for (const c of lista) {
+      if (!c || !c.titulo || !String(c.letra || '').trim()) { vacias++; continue; }
+      if (canciones.some(x => norm(x.titulo) === norm(c.titulo) && norm(x.letra).slice(0, 200) === norm(c.letra).slice(0, 200))) { repetidas++; continue; }
+      canciones.push({ id: crypto.randomUUID(), titulo: String(c.titulo).trim(), autor: String(c.autor || '').trim(), letra: String(c.letra) });
+      nuevas++;
+    }
+    canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    if (nuevas) guardarJSON('canciones.json', canciones);
+    return json(res, { ok: true, nuevas, repetidas, vacias, canciones });
   }
   if (p === '/api/canciones' && m === 'POST') {
     const c = await cuerpoJSON(req);
@@ -1225,6 +1432,8 @@ async function api(req, res, url) {
   }
   if (p === '/api/actualizar/instalar' && m === 'POST') {
     if (!esLocal(req)) return json(res, { error: 'Solo se puede actualizar desde la computadora.' }, 403);
+    // En el programa instalado, la actualización la hace el instalador (descarga la versión nueva y la instala al cerrar)
+    if (EN_ELECTRON && global.jcElectron) { try { return json(res, await global.jcElectron.actualizar()); } catch (e) { return json(res, { error: e.message }, 400); } }
     try {
       const r = await instalarActualizacion();
       json(res, r);
@@ -1352,6 +1561,7 @@ function abrirVentana(url) {
 
 // Mac: si la app del Dock es de una versión anterior, se renueva sola (después de actualizar con ↻)
 function renovarLanzadorMac() {
+  if (EN_ELECTRON) return;
   if (process.platform !== 'darwin') return;
   try {
     const app = path.join(os.homedir(), 'Applications', 'J.C. Lyrics.app');
@@ -1366,6 +1576,7 @@ function renovarLanzadorMac() {
 
 servidor.listen(PUERTO, '0.0.0.0', () => {
   renovarLanzadorMac();
+  if (EN_ELECTRON && global.jcElectron) global.jcElectron.listo(PUERTO);
   const panel = `http://localhost:${PUERTO}`;
   console.log(`\n  ${NOMBRE_APP} está funcionando`);
   console.log(`  Panel del operador:   ${panel}`);
@@ -1384,6 +1595,7 @@ servidor.on('error', e => {
   if (e.code === 'EADDRINUSE' && process.argv.includes('--app')) { abrirVentana(`http://localhost:${PUERTO}`); setTimeout(() => process.exit(0), 1500); return; }
   if (e.code === 'EADDRINUSE') console.error(`\n  El puerto ${PUERTO} ya está en uso. ¿La app ya está abierta en otra ventana?\n`);
   else console.error(e);
+  if (EN_ELECTRON && global.jcElectron) return global.jcElectron.errorServidor(e);
   process.exit(1);
 });
 
