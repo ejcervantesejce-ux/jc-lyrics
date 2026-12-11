@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.6.1
+- Primeros instaladores: J.C. Lyrics como programa para Windows (.exe) y Mac (.dmg), en la página de descargas.
+
 ## 0.6.0
 - Traer canciones de otros programas: Holyrics (TXT y JSON), FreeShow (.show), ProPresenter 6 y 7 (.pro6 y .pro), OpenLP/OpenLyrics (.xml), CCLI SongSelect (.usr) y ZIP con muchas. Las que ya tienes no se repiten. (Canciones → Subir…, o Ajustes → Respaldo)
 - Monitor de escenario nuevo para músicos y predicador:

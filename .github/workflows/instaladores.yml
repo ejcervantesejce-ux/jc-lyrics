@@ -6,19 +6,36 @@ on:
   push:
     branches: [main]
     paths: ['package.json']
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
+  # Primero se crea la versión en «Releases» (si se crean desde dos lugares a la vez, GitHub da error)
+  preparar:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Crear la versión
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          v="v${{ steps.v.outputs.version }}"
+          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "J.C. Lyrics ${{ steps.v.outputs.version }}" --notes "Descarga el instalador: Windows (.exe) o Mac (.dmg). Novedades: ver CAMBIOS.md."
+
   construir:
+    needs: preparar
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
