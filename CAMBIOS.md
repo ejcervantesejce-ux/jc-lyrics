@@ -1,5 +1,15 @@
 # Novedades de J.C. Lyrics
 
+## 0.5.1
+- 4 temas nuevos inspirados en videos de letras:
+  - Neón y la cruz y Neón amarillo: cruz de neón sobre humo y letras de tubo neón que parpadean al entrar.
+  - Remolino: remolino de pintura naranja y letras escritas a mano que ondulan sin parar.
+  - Impacto: letras gigantes sobre una franja naranja, con la última línea en una etiqueta amarilla.
+- 22 letras nuevas de Google Fonts (con internet): Tilt Neon, Neonderthaw, Bungee, Dela Gothic One, Unbounded, Teko, League Gothic, Gochi Hand, Kalam, Sedgwick Ave, Luckiest Guy, Bodoni Moda y más. Sin internet se usa una parecida incluida.
+- Efectos nuevos: Neón de contorno (tubo) y Última línea en etiqueta.
+- Animación nueva: Letras que ondulan (no paran).
+- Fondos animados nuevos: Humo, Remolino de color y Franja diagonal.
+
 ## 0.5.0 · Nuevo diseño (estilo FreeShow)
 - Pantalla nueva y más limpia:
   - Arriba, pestañas: Servicio, Editar, Pantallas y Ajustes.

@@ -16,8 +16,9 @@
     ['Permanent Marker', 'Con internet'], ['Caveat', 'Con internet'], ['Pacifico', 'Con internet'], ['Dancing Script', 'Con internet'],
     ['Great Vibes', 'Con internet'], ['Kaushan Script', 'Con internet'], ['Lobster', 'Con internet'], ['Special Elite', 'Con internet'],
     ['Monoton', 'Con internet'],
+    ['Tilt Neon', 'Con internet'], ['Neonderthaw', 'Con internet'], ['Bungee', 'Con internet'], ['Rubik Mono One', 'Con internet'], ['Dela Gothic One', 'Con internet'], ['Unbounded', 'Con internet'], ['Syne', 'Con internet'], ['Teko', 'Con internet'], ['Staatliches', 'Con internet'], ['League Gothic', 'Con internet'], ['Gochi Hand', 'Con internet'], ['Kalam', 'Con internet'], ['Shadows Into Light', 'Con internet'], ['Amatic SC', 'Con internet'], ['Sedgwick Ave Display', 'Con internet'], ['Luckiest Guy', 'Con internet'], ['Fredoka', 'Con internet'], ['Cormorant Garamond', 'Con internet'], ['Bodoni Moda', 'Con internet'], ['Allura', 'Con internet'], ['Satisfy', 'Con internet'], ['Barlow Condensed', 'Con internet'],
   ].map(([nombre, grupo]) => ({ nombre, grupo }));
-  const GOOGLE = 'https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;600;700&family=Caveat+Brush&family=Rock+Salt&family=Bebas+Neue&family=Oswald:wght@500;700&family=Playfair+Display:wght@700;900&family=Cinzel:wght@700&family=Abril+Fatface&family=Raleway:wght@800&family=Righteous&family=Bangers&family=Permanent+Marker&family=Caveat:wght@700&family=Pacifico&family=Dancing+Script:wght@700&family=Great+Vibes&family=Kaushan+Script&family=Lobster&family=Special+Elite&family=Monoton&display=swap';
+  const GOOGLE = 'https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;600;700&family=Caveat+Brush&family=Rock+Salt&family=Bebas+Neue&family=Oswald:wght@500;700&family=Playfair+Display:wght@700;900&family=Cinzel:wght@700&family=Abril+Fatface&family=Raleway:wght@800&family=Righteous&family=Bangers&family=Permanent+Marker&family=Caveat:wght@700&family=Pacifico&family=Dancing+Script:wght@700&family=Great+Vibes&family=Kaushan+Script&family=Lobster&family=Special+Elite&family=Monoton&family=Tilt+Neon&family=Neonderthaw&family=Bungee&family=Rubik+Mono+One&family=Dela+Gothic+One&family=Unbounded:wght@800&family=Syne:wght@800&family=Teko:wght@600&family=Staatliches&family=League+Gothic&family=Gochi+Hand&family=Kalam:wght@700&family=Shadows+Into+Light&family=Amatic+SC:wght@700&family=Sedgwick+Ave+Display&family=Luckiest+Guy&family=Fredoka:wght@600&family=Cormorant+Garamond:wght@600;700&family=Bodoni+Moda:wght@700&family=Allura&family=Satisfy&family=Barlow+Condensed:wght@700;900&display=swap';
 
   const ANIMACIONES = [
     ['video', 'Lyric video (palabras con humo y brocha)'], ['ninguna', 'Sin animación'], ['maquina', 'Máquina de escribir'], ['palabras', 'Palabra por palabra'], ['lineas', 'Línea por línea'],
@@ -25,9 +26,9 @@
     ['deslizar', 'Deslizar de lado'], ['neon', 'Neón parpadeante'], ['humo', 'Humo (sin brocha)'], ['letras', 'Letra por letra'], ['rebote', 'Palabras que rebotan'],
     ['caer', 'Letras que caen'], ['girar', 'Letras que giran (3D)'], ['grande', 'De grande a normal'], ['destello', 'Destello de luz'], ['glitch', 'Glitch (letras que se arman)'],
     ['estampa', 'Estampa (golpe)'], ['elastico', 'Elástico'], ['revelar', 'Revelar desde abajo'], ['balanceo', 'Balanceo'], ['juntar', 'Letras que se juntan'],
-    ['flotar', 'Letras que flotan'], ['voltear', 'Voltear palabras (3D)'], ['brillo', 'Brillo que recorre'], ['escalera', 'Escalera de letras'],
+    ['flotar', 'Letras que flotan'], ['voltear', 'Voltear palabras (3D)'], ['brillo', 'Brillo que recorre'], ['escalera', 'Escalera de letras'], ['ondulante', 'Letras que ondulan (no paran)'],
   ].map(([id, nombre]) => ({ id, nombre }));
-  const EFECTOS = [['sombra', 'Sombra'], ['suave', 'Sombra suave (fondos claros)'], ['resplandor', 'Resplandor'], ['contorno', 'Contorno'], ['brillo', 'Brillo de color'], ['caja', 'Caja oscura'], ['relieve', 'Relieve 3D'], ['neon2', 'Neón doble'], ['vidrio', 'Caja de vidrio'], ['clara', 'Caja clara'], ['subrayado', 'Subrayado de color'], ['ninguno', 'Ninguno']].map(([id, nombre]) => ({ id, nombre }));
+  const EFECTOS = [['sombra', 'Sombra'], ['suave', 'Sombra suave (fondos claros)'], ['resplandor', 'Resplandor'], ['contorno', 'Contorno'], ['brillo', 'Brillo de color'], ['caja', 'Caja oscura'], ['relieve', 'Relieve 3D'], ['neon2', 'Neón doble'], ['vidrio', 'Caja de vidrio'], ['clara', 'Caja clara'], ['subrayado', 'Subrayado de color'], ['neontubo', 'Neón de contorno (tubo)'], ['etiqueta', 'Última línea en etiqueta'], ['ninguno', 'Ninguno']].map(([id, nombre]) => ({ id, nombre }));
   const TRANSICIONES = [['fundido', 'Fundido'], ['disolver', 'Deshacer como humo'], ['desenfoque', 'Desenfoque'], ['luz', 'Destello de luz'], ['zoom', 'Zoom'], ['alejar', 'Acercar desde lejos'],
     ['rebote', 'Rebote'], ['subir', 'Subir'], ['bajar', 'Bajar'], ['deslizar', 'Deslizar a la izquierda'], ['izquierda', 'Deslizar a la derecha'], ['voltear', 'Voltear (3D)'], ['cubo', 'Girar como cubo (3D)'],
     ['cortina', 'Cortina'], ['persiana', 'Persiana'], ['iris', 'Círculo (iris)'], ['diagonal', 'Barrido en diagonal'], ['rombo', 'Rombo desde el centro'],
@@ -38,7 +39,7 @@
     ['nieve', 'Nieve'], ['estrellas', 'Estrellas'], ['bokeh', 'Luces bokeh'], ['aurora', 'Aurora'], ['ondas', 'Ondas'], ['led', 'Pared LED'],
     ['esferas', 'Esferas navideñas'], ['luces', 'Luces de Navidad'], ['arboles', 'Árboles de luces'], ['copos', 'Copos de nieve'], ['cintas', 'Cintas de luz'],
     ['geometrico', 'Navidad geométrica'], ['fuegos', 'Fuegos artificiales'], ['confeti', 'Confeti'], ['burbujas', 'Burbujas (brindis)'],
-    ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz'], ['prisma', 'Haces de luz (prisma)'], ['cuadricula', 'Cuadrícula retro'], ['ascender', 'Luces que ascienden']].map(([id, nombre]) => ({ id, nombre }));
+    ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz'], ['prisma', 'Haces de luz (prisma)'], ['cuadricula', 'Cuadrícula retro'], ['ascender', 'Luces que ascienden'], ['humo', 'Humo (para neón)'], ['remolino', 'Remolino de color'], ['diagonal', 'Franja diagonal']].map(([id, nombre]) => ({ id, nombre }));
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
   const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
   // Estilos rápidos para canciones (inspirados en los lyric videos)
@@ -116,6 +117,12 @@
   .jc-ef-vidrio .jc-t{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);padding:.3em .65em;border-radius:.35em;box-shadow:0 10px 40px rgba(0,0,0,.25)}
   .jc-ef-clara .jc-t{background:rgba(255,255,255,.86);color:#15181c !important;padding:.25em .55em;border-radius:.3em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
   .jc-ef-subrayado .w{padding:0 .12em;margin:0 -.06em;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--acento) 55%,transparent) 62%,color-mix(in srgb,var(--acento) 55%,transparent) 92%,transparent 92%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .jc-ef-neontubo .jc-t{color:transparent !important;-webkit-text-stroke:.028em var(--color-texto,#fff);filter:drop-shadow(0 0 .025em var(--color-texto,#fff)) drop-shadow(0 0 .12em var(--color-texto,#fff));text-shadow:none !important}
+  .jc-ef-neontubo .jc-t .acento,.jc-ef-neontubo .jc-t .e-color{-webkit-text-stroke-color:var(--color-acento)}
+  .jc-ef-etiqueta .jc-t .ln:last-child:not(:first-child){display:inline-block;margin:0;position:relative;top:-1.55em;left:.9em;z-index:2;font-size:.34em;line-height:1.1;padding:.28em .85em;border-radius:99px;background:var(--color-acento);color:#1d1308 !important;text-shadow:none;-webkit-text-stroke:0;transform:rotate(-3deg);box-shadow:0 .12em .4em rgba(0,0,0,.35);letter-spacing:0}
+  .jc-t .w.jc-ondula .c{animation:jc-ondula 2.6s ease-in-out infinite !important;animation-delay:calc(var(--i,0) * -.16s) !important;opacity:1}
+  @keyframes jc-ondula{0%,100%{transform:translateY(-.06em) rotate(-2deg)}50%{transform:translateY(.06em) rotate(2deg)}}
+  @keyframes jc-cruz{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
   .jc-neonvivo{animation:jc-pulso 2.4s ease-in-out infinite}
   .jc-tr{transition-property:opacity,transform,filter,clip-path;transition-timing-function:cubic-bezier(.2,.7,.2,1);will-change:opacity,transform}
   `;
@@ -133,7 +140,8 @@
   const RESPALDO = { 'Great Vibes': 'Nothing You Could Do', Pacifico: 'Nothing You Could Do', 'Dancing Script': 'Nothing You Could Do', 'Kaushan Script': 'Nothing You Could Do',
     'Permanent Marker': 'Nothing You Could Do', 'Caveat Brush': 'Nothing You Could Do', Caveat: 'Nothing You Could Do', 'Rock Salt': 'Nothing You Could Do', Lobster: 'Erica One',
     Cinzel: 'Gloock', 'Playfair Display': 'Gloock', 'Abril Fatface': 'Gloock', 'Josefin Sans': 'Outfit', 'Bebas Neue': 'Big Shoulders', Oswald: 'Big Shoulders',
-    Raleway: 'Outfit', Righteous: 'Outfit', Bangers: 'Erica One', Monoton: 'Poiret One', 'Special Elite': 'Anonymous Pro' };
+    Raleway: 'Outfit', Righteous: 'Outfit', Bangers: 'Erica One', Monoton: 'Poiret One', 'Special Elite': 'Anonymous Pro',
+    'Tilt Neon': 'Outfit', 'Neonderthaw': 'Nothing You Could Do', 'Bungee': 'Archivo Black', 'Rubik Mono One': 'Archivo Black', 'Dela Gothic One': 'Archivo Black', 'Unbounded': 'Archivo Black', 'Syne': 'Bricolage Grotesque', 'Teko': 'Big Shoulders', 'Staatliches': 'Big Shoulders', 'League Gothic': 'Big Shoulders', 'Gochi Hand': 'Nothing You Could Do', 'Kalam': 'Nothing You Could Do', 'Shadows Into Light': 'Nothing You Could Do', 'Amatic SC': 'Smooch Sans', 'Sedgwick Ave Display': 'Nothing You Could Do', 'Luckiest Guy': 'Erica One', 'Fredoka': 'Outfit', 'Cormorant Garamond': 'Crimson Pro', 'Bodoni Moda': 'Gloock', 'Allura': 'Nothing You Could Do', 'Satisfy': 'Nothing You Could Do', 'Barlow Condensed': 'Big Shoulders' };
   const familia = f => { const x = f || 'Montserrat'; return `'${x}', ${RESPALDO[x] ? `'${RESPALDO[x]}', ` : ''}'Montserrat', sans-serif`; };
 
   // ---------------------------------------------------------------- texto animado
@@ -142,8 +150,8 @@
   //   *palabra*            → resaltada (letra de acento y color)
   //   {gruesa caer}texto{/} → estilo y animación solo para esa parte
   const ESTILOS_PARTE = ['fina', 'gruesa', 'mano', 'pequena', 'grande', 'color', 'contorno', 'recuadro'];
-  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir', 'rebote', 'destello', 'estampa', 'elastico', 'revelar', 'balanceo', 'flotar', 'voltear', 'brillo'];
-  const POR_LETRA = ['maquina', 'ola', 'caer', 'girar', 'glitch', 'letras', 'flotar', 'escalera'];
+  const ANIM_PARTE = ['ola', 'caer', 'girar', 'glitch', 'zoom', 'maquina', 'humo', 'brocha', 'deslizar', 'subir', 'rebote', 'destello', 'estampa', 'elastico', 'revelar', 'balanceo', 'flotar', 'voltear', 'brillo', 'ondulante'];
+  const POR_LETRA = ['maquina', 'ola', 'caer', 'girar', 'glitch', 'letras', 'flotar', 'escalera', 'ondulante'];
   function armarTexto(texto, animacion, resaltar = 'marcadas') {
     const t = document.createElement('div'); t.className = 'jc-t';
     let dentro = false, etiquetas = [];
@@ -193,11 +201,11 @@
   // Animación de cada palabra según la animación general (o la que tenga esa parte)
   const ANIM_PALABRA = { video: 'humo', palabras: 'subir', lineas: 'subir', deslizar: 'deslizar', zoom: 'zoom', desenfoque: 'blur', karaoke: 'kara',
     maquina: 'maquina', ola: 'ola', neon: 'neon', ninguna: 'fade', humo: 'humo', letras: 'letras', rebote: 'rebote', caer: 'caer', girar: 'girar', grande: 'grande', destello: 'destello', glitch: 'glitch',
-    estampa: 'estampa', elastico: 'elastico', revelar: 'revelar', balanceo: 'balanceo', juntar: 'juntar', flotar: 'flotar', voltear: 'voltear', brillo: 'brillo', escalera: 'escalera' };
+    estampa: 'estampa', elastico: 'elastico', revelar: 'revelar', balanceo: 'balanceo', juntar: 'juntar', flotar: 'flotar', voltear: 'voltear', brillo: 'brillo', escalera: 'escalera', ondulante: 'ondulante' };
   const KEYF = { humo: ['jc-humo', .55], brocha: ['jc-brocha', .7], subir: ['jc-sube', .5], deslizar: ['jc-izq', .6], zoom: ['jc-zoom', .5], blur: ['jc-blur', .7],
     kara: ['jc-kara', .3], neon: ['jc-neon', 1.1], fade: ['jc-fade', .35], rebote: ['jc-rebote', .6], grande: ['jc-grande', .6], destello: ['jc-destello', .8],
     estampa: ['jc-estampa', .45], elastico: ['jc-elastico', .75], revelar: ['jc-revelar', .6], balanceo: ['jc-balanceo', .9], juntar: ['jc-juntar', .8], voltear: ['jc-voltear', .6], brillo: ['jc-brillo', 1] };
-  const KEYF_LETRA = { letras: ['jc-sube', .4, .03], maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03], flotar: ['jc-flotar', .7, .04], escalera: ['jc-escalera', .45, .035] };
+  const KEYF_LETRA = { letras: ['jc-sube', .4, .03], maquina: ['jc-tipo', .02, .045], ola: ['jc-ola', .55, .035], caer: ['jc-caer', .6, .05], girar: ['jc-girar', .55, .045], glitch: ['jc-glitch', .5, .03], flotar: ['jc-flotar', .7, .04], escalera: ['jc-escalera', .45, .035], ondulante: ['jc-flotar', .6, .035] };
   // Pone la animación a una palabra. Devuelve cuánto tarda en empezar la siguiente (s, sin velocidad)
   function animarPalabra(w, anim, delay, f, global) {
     const ac = w.classList.contains('acento');
@@ -208,7 +216,9 @@
       letras.forEach((c, i) => {
         if (anim === 'glitch') { const r1 = Math.sin((i + 1) * 91.7) * .5, r2 = Math.cos((i + 3) * 37.1) * .5; c.style.setProperty('--dx', (r1 * 1.4).toFixed(2) + 'em'); c.style.setProperty('--dy', (r2 * 1.2).toFixed(2) + 'em'); c.style.setProperty('--rz', (r1 * 60).toFixed(0) + 'deg'); }
         c.classList.add('jc-a'); c.style.animationName = nombre; c.style.animationDuration = dur * f + 's'; c.style.animationDelay = (delay + i * paso) * f + 's';
+        c.style.setProperty('--i', i);
       });
+      if (anim === 'ondulante') setTimeout(() => w.classList.add('jc-ondula'), (delay + letras.length * paso + dur) * f * 1000 + 50);
       return Math.max(.25, letras.length * paso + (anim === 'maquina' ? .08 : .15));
     }
     const [nombre, dur] = KEYF[anim] || KEYF.fade;
@@ -455,7 +465,7 @@
 
   // tipo: nubes, cielo, nieve, estrellas, bokeh, aurora, ondas, gradiente, rayos, destellos, polvo, vidriera, constelacion, acuarela, brasas, led
   // colores: { fondo, acento, acento2 } · opciones: { ancho, alto, unCuadro (dibuja una sola vez), tiempo, semilla }
-  const ESCALA_FONDO = { nubes: .5, cielo: .5, aurora: .5, gradiente: .45, acuarela: .55, vidriera: .6, rayos: .6, bokeh: .6, polvo: .7, ondas: .6, cintas: .6, led: .7, prisma: .5, cuadricula: .7, ascender: .7 };
+  const ESCALA_FONDO = { nubes: .5, cielo: .5, aurora: .5, gradiente: .45, acuarela: .55, vidriera: .6, rayos: .6, bokeh: .6, polvo: .7, ondas: .6, cintas: .6, led: .7, prisma: .5, cuadricula: .7, ascender: .7, humo: .35, remolino: .3, diagonal: .5 };
   function fondoAnimado(canvas, tipo, colores = {}, opciones = {}) {
     let cuenta = 0;
     const ctx = canvas.getContext('2d');
@@ -563,6 +573,8 @@
         aux.capas = [.62, .7, .78, .88].map((y, i) => ({ y, pts: Array.from({ length: 14 }, () => r()), amp: .12 - i * .02, c: mezcla(base, '#000000', .25 + i * .18) }));
         parts = Array.from({ length: 5 }, () => ({ y: .55 + r() * .3, v: .006 + r() * .01, f: r(), ancho: .4 + r() * .4 }));
       } else if (tipo === 'reflejos') parts = Array.from({ length: 6 }, (_, i) => ({ c: [acento, acento2, mezcla(acento, '#ff7a3d', .5)][i % 3], f: r() * 6.28, v: .04 + r() * .05, rad: s0(W, H) * (.25 + r() * .3) }));
+      else if (tipo === 'humo') parts = Array.from({ length: 18 }, () => ({ x: r() * W, y: r() * H, R: (.18 + r() * .3) * Math.max(W, H), vx: (r() - .5) * .3, vy: (r() - .5) * .15, a: .14 + r() * .16, f: r() * 6.28, claro: r() < .5 }));
+      else if (tipo === 'remolino') parts = Array.from({ length: 26 }, (_, i) => ({ c: [acento, mezcla(acento, '#ffffff', .55), mezcla(base, '#000000', .3), acento2 || mezcla(acento, '#ff3b00', .4)][i % 4], f: r() * 6.28, ancho: .5 + r() * 1.2 }));
       else if (tipo === 'prisma') parts = Array.from({ length: 7 }, (_, i) => ({ c: [acento, acento2, mezcla(acento, '#ffffff', .4)][i % 3], f: r() * 6.28, v: .05 + r() * .06, ancho: .06 + r() * .12, ang: -.5 + r() * .3 }));
       else if (tipo === 'ascender') parts = Array.from({ length: Math.round(90 * k) + 25 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .4 + r() * .9 }));
       else if (tipo === 'burbujas') parts = Array.from({ length: Math.round(110 * k) + 20 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, v: .5 + r() }));
@@ -987,6 +999,49 @@
             ctx.globalAlpha = .25; ctx.strokeStyle = hex(mezcla(p.c, '#ffffff', .5), .5); ctx.lineWidth = 2 * k1; ctx.beginPath(); ctx.moveTo(x - W * .4, y); ctx.lineTo(x + W * .4, y); ctx.stroke();
           }
         });
+      } else if (tipo === 'humo') { // humo gris que se mueve despacio (como en los videos de letras neón)
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+        for (const p of parts) {
+          p.x += p.vx * k1; p.y += p.vy * k1;
+          if (p.x < -p.R) p.x = W + p.R; if (p.x > W + p.R) p.x = -p.R; if (p.y < -p.R) p.y = H + p.R; if (p.y > H + p.R) p.y = -p.R;
+          const a = p.a * (.7 + .3 * Math.sin(t * .3 + p.f));
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.R);
+          const c = p.claro ? mezcla(base, '#ffffff', .6) : mezcla(base, '#000000', .7);
+          g.addColorStop(0, hex(c, a * 2.2)); g.addColorStop(.5, hex(c, a)); g.addColorStop(1, hex(c, 0));
+          ctx.fillStyle = g; ctx.fillRect(p.x - p.R, p.y - p.R, p.R * 2, p.R * 2);
+        }
+        const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, Math.max(W, H) * .75);
+        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      } else if (tipo === 'remolino') { // remolino de pintura que gira (como un video de letras moderno)
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        ctx.fillStyle = mezcla(base, acento, .35); ctx.fillRect(0, 0, W, H);
+        const cx = W / 2 + Math.sin(t * .2) * W * .03, cy = H / 2 + Math.cos(t * .17) * H * .03, Rm = Math.hypot(W, H) * .62;
+        ctx.save(); if ('filter' in ctx) ctx.filter = `blur(${Math.round(16 * k1)}px)`;
+        parts.forEach((p, i) => {
+          const rr = Rm * (1 - i / parts.length) + 4;
+          ctx.beginPath();
+          for (let a = 0; a <= 6.3; a += .12) {
+            const w = rr * (1 + .08 * Math.sin(a * 3 + t * .6 + p.f) + .05 * Math.sin(a * 5 - t * .4));
+            const ang = a + t * (.18 + i * .012) + Math.sin(t * .3 + i) * .4;
+            const x = cx + Math.cos(ang) * w, y = cy + Math.sin(ang) * w * .8;
+            a === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          }
+          ctx.closePath(); ctx.fillStyle = hex(p.c, .9); ctx.fill();
+        });
+        ctx.restore();
+        const v = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rm);
+        v.addColorStop(0, 'rgba(255,240,210,.35)'); v.addColorStop(.35, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,6,0,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      } else if (tipo === 'diagonal') { // fondo oscuro con una franja de color inclinada que respira
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        ctx.fillStyle = mezcla(base, '#000000', .3); ctx.fillRect(0, 0, W, H);
+        const o = Math.sin(t * .25) * H * .05, o2 = Math.cos(t * .21) * H * .06;
+        const g = ctx.createLinearGradient(0, H * .3, W, H);
+        const cb = acento2 || acento; g.addColorStop(0, mezcla(cb, '#ffb347', .35)); g.addColorStop(.55, cb); g.addColorStop(1, mezcla(cb, '#000000', .35));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0, H * .58 + o); ctx.lineTo(W, H * .22 + o2); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = .18; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k1;
+        for (let j = 1; j < 6; j++) { ctx.beginPath(); const d = j * H * .09; ctx.moveTo(0, H * .58 + o + d); ctx.bezierCurveTo(W * .3, H * .5 + d + Math.sin(t * .5 + j) * 30 * k1, W * .7, H * .35 + d, W, H * .22 + o2 + d); ctx.stroke(); }
+        ctx.globalAlpha = 1;
       } else if (tipo === 'prisma') { // haces de luz que barren la pantalla en diagonal
         pintarBase(.6);
         ctx.globalCompositeOperation = 'lighter';
@@ -1054,6 +1109,11 @@
     if (deco.degradado === 'arriba') capa({ background: 'linear-gradient(to bottom, rgba(0,0,0,.7), transparent 50%)' });
     if (deco.vineta) capa({ background: `radial-gradient(ellipse at center, transparent ${Math.round(62 - deco.vineta * 22)}%, rgba(0,0,0,${(.35 + deco.vineta * .5).toFixed(2)}) 100%)` });
     if (deco.grano) capa({ backgroundImage: GRANO_SVG, backgroundSize: `${Math.round(240 * k)}px`, opacity: deco.grano, mixBlendMode: 'overlay' });
+    if (deco.cruz) {   // cruz de neón (arriba al centro), parpadea de vez en cuando
+      const cc = deco.cruz === true ? '#ff3d7f' : deco.cruz, hgt = Math.round(H * .3);
+      const c = capa({ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', paddingTop: Math.round(H * .035) + 'px' });
+      c.innerHTML = `<svg viewBox="0 0 60 100" style="height:${hgt}px;overflow:visible;animation:jc-cruz 7s infinite;filter:drop-shadow(0 0 ${4 * k}px ${cc}) drop-shadow(0 0 ${18 * k}px ${cc})" aria-hidden="true"><path d="M26 4h8v24h22v8H34v60h-8V36H4v-8h22z" fill="none" stroke="${cc}" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 4h8v24h22v8H34v60h-8V36H4v-8h22z" fill="none" stroke="#fff" stroke-width=".8" stroke-linejoin="round" opacity=".85"/></svg>`;
+    }
     const m = Math.round(46 * k), g = Math.max(1, Math.round(2 * k));
     if (deco.marco === 'fino' || deco.marco === 'doble') {
       capa({ inset: m + 'px', border: `${g}px solid ${hex(color, .8)}` });
