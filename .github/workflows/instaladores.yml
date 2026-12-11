@@ -1,9 +1,11 @@
 # Construye los instaladores de J.C. Lyrics (Windows .exe y Mac .dmg) y los publica en «Releases».
-# Se ejecuta solo al subir una etiqueta de versión (por ejemplo v0.6.0), o a mano desde la pestaña «Actions».
+# Se ejecuta solo cada vez que cambia la versión (package.json), o a mano desde la pestaña «Actions».
 name: Instaladores
 
 on:
   push:
+    branches: [main]
+    paths: ['package.json']
     tags: ['v*']
   workflow_dispatch:
 
