@@ -950,7 +950,7 @@ function pintarMedios() {
     arrastrable(item, () => {
       const nombres = medioSel.has(m.nombre) && medioSel.size > 1 ? D.medios.map(x => x.nombre).filter(n => medioSel.has(n)) : [m.nombre];
       return { tipo: 'anuncios', medios: nombres, titulo: nombres.length > 1 ? `Anuncios (${nombres.length})` : (m.titulo || m.nombre) };
-    }, { opciones: () => m.tipo === 'youtube' ? [] : [['▣', 'Usar de fondo', () => { enviar({ fondo: { src: m.src, tipo: m.tipo }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado'); }]] });
+    }, { opciones: () => m.tipo === 'youtube' ? [] : [['▣', 'Usar de fondo', () => { enviar({ fondo: { src: m.src, tipo: m.tipo }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado'); }], ['✦', m.tipo === 'video' ? 'Hacer tema con este video' : 'Hacer tema con esta imagen', () => temaDesdeMedio(m)]] });
     g.append(item);
   }
   $('btnVerAnuncios').disabled = !medioSel.size;
@@ -988,7 +988,7 @@ $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPre
 function iniciarCuenta(hasta) {
   // La cuenta regresiva va sola sobre el fondo: quita letra y anuncios
   const estilo = (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande';
-  enviar({ cuenta: { hasta, desde: Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
+  enviar({ cuenta: { hasta, desde: Date.now(), total: hasta - Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
   clearInterval(carrusel); carrusel = null;
   presVivo = null; idxVivo = -1; marcarVivo();
 }
@@ -1000,9 +1000,24 @@ $('btnCuentaIniciar').onclick = () => {
     if (d < new Date()) d.setDate(d.getDate() + 1); // ya pasó hoy: es mañana (por ejemplo, 00:00 de Año Nuevo)
     return iniciarCuenta(d.getTime());
   }
-  iniciarCuenta(Date.now() + Math.max(1, Number($('cuentaMin').value) || 5) * 60000);
+  const seg = Math.max(0, Number($('cuentaMin').value) || 0) * 60 + Math.max(0, Math.min(59, Number($('cuentaSeg').value) || 0));
+  iniciarCuenta(Date.now() + Math.max(5, seg || 300) * 1000);
 };
-document.querySelectorAll('#cuentaRapida [data-min]').forEach(b => b.onclick = () => { $('cuentaMin').value = b.dataset.min; $('cuentaHora').value = ''; iniciarCuenta(Date.now() + Number(b.dataset.min) * 60000); });
+// Cambiar el tiempo mientras corre (o en pausa)
+function ajustarCuenta(seg) {
+  const c = vivo.cuenta; if (!c) return;
+  if (c.pausa != null) return enviar({ cuenta: { ...c, pausa: Math.max(1000, c.pausa + seg * 1000), total: Math.max(1000, (c.total || c.pausa) + seg * 1000) } });
+  if (c.hasta <= Date.now()) return;
+  enviar({ cuenta: { ...c, hasta: Math.max(Date.now() + 1000, c.hasta + seg * 1000), total: Math.max(1000, (c.total || c.hasta - c.desde) + seg * 1000) } });
+}
+function pausarCuenta() {
+  const c = vivo.cuenta; if (!c) return;
+  if (c.pausa != null) { const { pausa, ...resto } = c; return enviar({ cuenta: { ...resto, hasta: Date.now() + pausa, desde: Date.now() + pausa - (c.total || pausa) } }); }
+  if (c.hasta > Date.now()) enviar({ cuenta: { ...c, pausa: c.hasta - Date.now() } });
+}
+document.querySelectorAll('#cuentaAjuste [data-aj]').forEach(b => b.onclick = () => ajustarCuenta(Number(b.dataset.aj)));
+$('btnCuentaPausa').onclick = pausarCuenta;
+document.querySelectorAll('#cuentaRapida [data-min]').forEach(b => b.onclick = () => { $('cuentaMin').value = b.dataset.min; $('cuentaSeg').value = 0; $('cuentaHora').value = ''; iniciarCuenta(Date.now() + Number(b.dataset.min) * 60000); });
 $('btnCuentaDetener').onclick = () => enviar({ cuenta: null });
 document.querySelectorAll('#cuentaEstilos button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#cuentaEstilos button').forEach(x => x.classList.toggle('activo', x === b));
@@ -1013,8 +1028,10 @@ const mmss = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor
 setInterval(() => {
   $('reloj').textContent = new Date().toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
   const c = vivo.cuenta;
-  const ms = c ? c.hasta - Date.now() : 0;
-  $('cuentaRestante').textContent = ms > 0 ? mmss(ms) : '';
+  const ms = c ? (c.pausa != null ? c.pausa : c.hasta - Date.now()) : 0;
+  $('cuentaRestante').textContent = ms > 0 ? mmss(ms) + (c.pausa != null ? ' ⏸' : '') : '';
+  $('cuentaAjuste').hidden = !(ms > 0);
+  $('btnCuentaPausa').textContent = c && c.pausa != null ? '▶ Seguir' : '⏸ Pausa';
   $('capaRelojD').textContent = ms > 0 ? `${c.titulo ? c.titulo + ' ' : ''}${mmss(ms)}` : (memoria.cuenta && memoria.cuenta.hasta > Date.now() ? 'Apagado · sigue contando' : '—');
   $('capaReloj').classList.toggle('on', ms > 0);
 }, 500);
@@ -1072,7 +1089,7 @@ function pintarBotonesCapas() {
   const descTexto = m => m.texto ? corto(sinAst(m.texto.texto)) : m.diseno ? 'Diseño' : '';
   $('capaTextoD').textContent = vivo.texto || vivo.diseno ? descTexto(vivo) : memoria.texto ? 'Apagado: ' + descTexto(memoria.texto) : '—';
   $('capaMedio').classList.toggle('on', !!vivo.anuncio);
-  const nombreMedio = a => a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
+  const nombreMedio = a => a.tipo === 'estudio' ? 'Estudio: ' + (a.nombre || 'fondo') : a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
   const esVid = !!(vivo.anuncio && (vivo.anuncio.tipo === 'video' || vivo.anuncio.tipo === 'youtube'));
   $('ctlVideo').hidden = !esVid;
   $('btnMudo').textContent = vivo.medioMudo ? '🔇' : '🔊';
@@ -1481,6 +1498,8 @@ function publicarPanel() {
       diapos: pres ? pres.diapos.map(d => ({ etiqueta: d.etiqueta || '', texto: d.texto ? sinAst(d.texto).slice(0, 200) : d.pagina ? d.etiqueta : '', medio: d.medio ? (d.medio.miniatura || d.medio.src) : null })) : [],
       idxVivo: aqui ? idxVivo : -1, vivoTitulo: presVivo ? presVivo.titulo : '',
       servicio: D.servicio.items.map(it => ({ titulo: it.titulo, tipo: it.tipo })), idxServicio: idxServicioSel,
+      musica: window.JCMusica && JCMusica.actual ? { nombre: JCMusica.actual.nombre, fuente: JCMusica.actual.fuente, sonando: !!JCMusica.actual.sonando } : null,
+      estudio: (D.estudio || []).map(f => ({ id: f.id, nombre: f.nombre })),
     }).catch(() => {});
   }, 120);
 }
@@ -1527,6 +1546,12 @@ async function manejarControl(o) {
         return;
       }
       case 'agregarServicio': return $('btnAgregarServicio').click();
+      // Desde el celular: cualquier acción de los atajos (fondo, servicio siguiente, etc.)
+      case 'atajo': { const a = ACCIONES.find(x => x.id === o.id); return a && a.fn(); }
+      case 'musica': { const m = window.JCMusica && JCMusica.actual; if (m && m.alternar) { m.alternar(); setTimeout(publicarPanel, 400); } return; }
+      case 'cuentaAjuste': return ajustarCuenta(Number(o.seg) || 0);
+      case 'cuentaPausa': return pausarCuenta();
+      case 'cuenta': { $('cuentaHora').value = ''; if (o.titulo != null) $('cuentaTitulo').value = o.titulo; return iniciarCuenta(Date.now() + Math.max(5, Number(o.seg) || 300) * 1000); }
     }
   } catch (e) { avisar(e.message, true); }
 }
@@ -1608,3 +1633,59 @@ document.querySelectorAll('#barraPartes [data-tag]').forEach(b => b.onclick = ()
 
 // ------------------------------------------------------------------ cómo se ajustan las imágenes y videos que no son Full HD
 $('selAjuste').onchange = e => { enviar({ ajusteMedios: e.target.value }); avisar('Listo: así se mostrarán las imágenes y videos'); };
+
+// Altavoz de la música MP3 del panel (Ajustes → Audio)
+const audiosMusica = new Set();
+async function aplicarAltavozMusica() {
+  let nombre = ''; try { nombre = localStorage.getItem('jc-altavoz-musica') || ''; } catch {}
+  let id = '';
+  if (nombre && navigator.mediaDevices) { try { const d = (await navigator.mediaDevices.enumerateDevices()).find(x => x.kind === 'audiooutput' && x.label === nombre); id = d ? d.deviceId : ''; } catch {} }
+  audiosMusica.forEach(a => { if (a.setSinkId && a.sinkId !== id) a.setSinkId(id).catch(() => {}); });
+}
+window.aplicarAltavozMusica = aplicarAltavozMusica;
+
+// ------------------------------------------------------------------ tema a partir de un video o imagen
+// Mira un cuadro del video, saca sus colores y arma un tema con letra que se lea bien encima.
+async function temaDesdeMedio(m) {
+  try {
+    avisar('Mirando los colores…');
+    const cuadro = await new Promise((ok, mal) => {
+      const el = m.tipo === 'video' ? Object.assign(document.createElement('video'), { muted: true, preload: 'auto', crossOrigin: 'anonymous' }) : new Image();
+      const listo = () => ok(el);
+      if (m.tipo === 'video') { el.onloadeddata = () => { el.currentTime = Math.min(2, (el.duration || 4) / 3); }; el.onseeked = listo; }
+      else el.onload = listo;
+      el.onerror = () => mal(new Error('No se pudo abrir el archivo'));
+      el.src = m.src;
+      setTimeout(() => mal(new Error('El archivo tardó mucho en abrir')), 12000);
+    });
+    const c = document.createElement('canvas'); c.width = 64; c.height = 36;
+    const x = c.getContext('2d'); x.drawImage(cuadro, 0, 0, 64, 36);
+    const px = x.getImageData(0, 0, 64, 36).data;
+    let r = 0, g = 0, b = 0, lum = 0, n = 0, mejor = null, sat = -1, centro = 0, nc = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const R = px[i], G = px[i + 1], B = px[i + 2], L = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+      r += R; g += G; b += B; lum += L; n++;
+      const mx = Math.max(R, G, B), mn = Math.min(R, G, B), S = mx ? (mx - mn) / mx : 0;
+      if (S * (mx / 255) > sat && mx > 90) { sat = S * (mx / 255); mejor = [R, G, B]; }
+      const p = i / 4, cx = p % 64, cy = Math.floor(p / 64);
+      if (cx > 12 && cx < 52 && cy > 8 && cy < 28) { centro += L; nc++; }
+    }
+    const hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    const prom = [r / n, g / n, b / n], claro = centro / nc > .55;
+    const oscuro = hex(prom.map(v => v * .35));
+    const acento = mejor ? hex(mejor) : '#d6b26a';
+    const nombre = String(m.nombre || 'Video').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 40);
+    const tema = {
+      nombre, fondo: m.nombre, colorFondo: oscuro, colorRef: acento,
+      color: claro ? '#111111' : '#ffffff', fuente: 'Montserrat', peso: '800', tamano: 100,
+      efecto: claro ? 'ninguno' : 'sombra', animacion: 'palabras', transicion: 'fundido', posicion: 'centro', alineacion: 'centro',
+      estilo: { acento },
+      deco: { vineta: claro ? 0 : .35, degradado: centro / nc > .35 && !claro ? 'abajo' : '' },
+    };
+    const res = await postJSON('/api/temas', tema);
+    D.temas = res.temas; pintarSelectTema();
+    await enviar({ tema: res.tema.id, fondo: null, usarFondoTema: true });
+    fondoPropio = false;
+    avisar(`Tema «${res.tema.nombre}» creado y en uso. Puedes ajustarlo en Temas → Editar.`);
+  } catch (e) { avisar('No se pudo hacer el tema: ' + e.message, true); }
+}

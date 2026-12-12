@@ -158,7 +158,7 @@
   function itemMP3(nombreArchivo) {
     const id = 'mp3-' + nombreArchivo;
     const v = vivos[id] || (vivos[id] = {});
-    if (!v.audio) { v.audio = new Audio('/musica/' + encodeURIComponent(nombreArchivo)); v.audio.preload = 'none'; v.audio.volume = (volMp3[nombreArchivo] ?? 70) / 100; }
+    if (!v.audio) { v.audio = new Audio('/musica/' + encodeURIComponent(nombreArchivo)); v.audio.preload = 'none'; v.audio.volume = (volMp3[nombreArchivo] ?? 70) / 100; audiosMusica.add(v.audio); aplicarAltavozMusica(); }
     const a = v.audio;
     const btnPlay = el('button', { class: 'btn mini', text: a.paused ? '▶' : '❚❚', title: 'Reproducir / pausa' });
     const repetir = el('button', { class: 'btn mini' + (a.loop ? ' activo' : ''), text: '🔁', title: 'Repetir' });

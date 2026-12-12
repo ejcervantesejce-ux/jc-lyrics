@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101316">
+<meta name="theme-color" content="#0e1014">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="J.C. Lyrics">
@@ -12,105 +12,140 @@
 <title>J.C. Lyrics · Control</title>
 <link rel="stylesheet" href="/comun.css">
 <style>
-  :root { --fondo: #0f1215; --panel: #181c21; --panel2: #20252c; --borde: #2c333b; --texto: #eceef0; --suave: #8f98a3; --oro: #d6b26a; --vivo: #e5484d; --azul: #3b82f6; --verde: #2fa36b; }
+  :root { --fondo: #0e1014; --panel: #171a20; --panel2: #20242c; --borde: #2b3039; --texto: #eef0f3; --suave: #8e97a3; --oro: #e2bd6b; --vivo: #ef3b45; --azul: #2f7cf6; --verde: #2fbf71; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 15px/1.4 'Montserrat', system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 15px/1.4 'Montserrat', system-ui, sans-serif; overscroll-behavior: none; }
   body { display: flex; flex-direction: column; height: 100dvh; }
   button, input, select, textarea { font: inherit; color: inherit; }
-  input, select, textarea { width: 100%; background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 12px; font-size: 16px; }
-  header { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: var(--panel); border-bottom: 1px solid var(--borde); }
-  .jc { font-family: 'Lora', serif; font-weight: 700; font-size: 20px; } .jc i { color: var(--oro); font-style: normal; }
-  .estado { margin-left: auto; font-size: 12px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
-  .estado::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
-  .estado.mal::before { background: var(--vivo); }
-  .aviso-panel { background: #4a1f22; color: #ffd0d2; padding: 10px 16px; font-size: 13px; display: none; }
-  main { flex: 1; overflow: auto; padding: 14px 14px 8px; }
+  input, select, textarea { width: 100%; background: var(--panel2); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; font-size: 16px; }
+  [hidden] { display: none !important; }
+  header { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; background: var(--panel); border-bottom: 1px solid var(--borde); }
+  .jc { font-family: 'Lora', serif; font-weight: 700; font-size: 19px; } .jc i { color: var(--oro); font-style: normal; }
+  .aire { flex: 1; min-width: 0; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aire b { color: var(--vivo); }
+  .estado { font-size: 12px; color: var(--suave); display: flex; align-items: center; gap: 6px; }
+  .estado::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--verde); }
+  .estado.mal::before { background: var(--vivo); animation: parpadeo 1s infinite; }
+  @keyframes parpadeo { 50% { opacity: .3; } }
+  .banda { padding: 9px 14px; font-size: 13px; display: none; }
+  .banda.on { display: block; }
+  #avisoPanel { background: #4a1f22; color: #ffd0d2; }
+  #avisoRed { background: #3a2d12; color: #ffe3a3; }
+  main { flex: 1; overflow: auto; padding: 12px 12px 10px; -webkit-overflow-scrolling: touch; }
   .vista { display: none; flex-direction: column; gap: 12px; }
   .vista.activa { display: flex; }
   nav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
-  nav button { background: none; border: 0; padding: 10px 0 9px; font-size: 11px; color: var(--suave); font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  nav button .ic { font-size: 19px; line-height: 1; }
+  nav button { background: none; border: 0; padding: 9px 0 8px; font-size: 11px; color: var(--suave); font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button .ic { font-size: 20px; line-height: 1; }
   nav button.activa { color: var(--oro); }
-  .btn { background: var(--panel2); border: 1px solid var(--borde); border-radius: 12px; padding: 13px 14px; font-weight: 700; }
-  .btn:active { transform: scale(.98); }
+  .btn { background: var(--panel2); border: 1px solid var(--borde); border-radius: 14px; padding: 13px 10px; font-weight: 700; min-height: 48px; touch-action: manipulation; }
+  .btn:active { transform: scale(.97); filter: brightness(1.2); }
   .btn.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
   .btn.vivo { background: var(--vivo); border-color: var(--vivo); color: #fff; }
   .btn.on { background: var(--oro); border-color: var(--oro); color: #111; }
-  .grande { font-size: 18px; padding: 20px; }
-  .fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .fila3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .fila4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .fila4 .btn, .fila3 .btn { font-size: 13px; padding: 12px 4px; }
-  .marco { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+  .btn small { display: block; font-size: 10px; font-weight: 600; opacity: .7; }
+  .rejilla { display: grid; gap: 8px; }
+  .r2 { grid-template-columns: 1fr 1fr; } .r3 { grid-template-columns: repeat(3, 1fr); } .r4 { grid-template-columns: repeat(4, 1fr); } .r5 { grid-template-columns: repeat(5, 1fr); }
+  .r5 .btn, .r4 .btn { font-size: 12px; padding: 10px 2px; }
+  .marco { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; touch-action: pan-y; }
   .marco iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
-  .titulo { font-weight: 700; font-size: 16px; }
+  .marco .gesto { position: absolute; bottom: 6px; right: 8px; font-size: 10px; color: #fff9; background: #0008; padding: 2px 6px; border-radius: 6px; }
+  .titulo { font-weight: 800; font-size: 16px; }
   .sub { color: var(--suave); font-size: 13px; }
   .diapos { display: flex; flex-direction: column; gap: 8px; }
-  .diapo { background: var(--panel); border: 2px solid var(--borde); border-radius: 12px; padding: 12px 14px; white-space: pre-line; font-size: 15px; position: relative; }
-  .diapo .eti { font-size: 10px; font-weight: 700; color: var(--oro); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; display: block; }
+  .diapo { background: var(--panel); border: 2px solid var(--borde); border-radius: 14px; padding: 12px 14px; white-space: pre-line; font-size: 15px; }
+  .diapo .eti { font-size: 10px; font-weight: 800; color: var(--oro); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; display: block; }
   .diapo.vivo { border-color: var(--vivo); background: #2a1517; }
-  .diapo img { width: 100%; border-radius: 8px; display: block; }
-  .pegado { position: sticky; bottom: -8px; background: linear-gradient(transparent, var(--fondo) 30%); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .diapo img, .diapo video { width: 100%; border-radius: 8px; display: block; }
+  .mando { position: sticky; bottom: -10px; background: linear-gradient(transparent, var(--fondo) 22%); padding-top: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+  .transporte { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+  .transporte .btn { font-size: 18px; min-height: 64px; }
   .lista { display: flex; flex-direction: column; gap: 6px; }
-  .item { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 12px; }
+  .item { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 10px 10px 10px 12px; min-height: 56px; }
   .item .n { flex: 1; min-width: 0; }
   .item .n .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .item.sel { border-color: var(--azul); }
-  .item .play { background: var(--vivo); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; }
-  .etq { font-size: 10px; font-weight: 700; background: #2d343c; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
-  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel2); border-radius: 10px; padding: 3px; }
-  .seg button { background: none; border: 0; padding: 9px; border-radius: 8px; font-weight: 700; color: var(--suave); }
-  [hidden] { display: none !important; }
-  #segModo { grid-template-columns: 1fr 1fr 1fr; }
+  .item.sel { border-color: var(--azul); background: #16233a; }
+  .item .play { background: var(--vivo); color: #fff; border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 800; }
+  .etq { font-size: 10px; font-weight: 800; background: #2d343c; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel2); border-radius: 12px; padding: 3px; }
+  .seg button { background: none; border: 0; padding: 10px; border-radius: 10px; font-weight: 800; color: var(--suave); }
   .seg button.activa { background: var(--panel); color: var(--texto); }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .tarjeta > .cab { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .tarjeta > .cab .sub { margin-left: auto; font-weight: 600; }
   .galeria { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .gal { background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); }
+  .gal { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid var(--borde); position: relative; }
   .gal img, .gal video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+  .gal .nom { position: absolute; left: 0; right: 0; top: 0; font-size: 10px; padding: 3px 6px; background: linear-gradient(#000a, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gal .acc { display: grid; grid-template-columns: 1fr 1fr; }
-  .gal .acc button { border: 0; padding: 9px 2px; font-size: 12px; font-weight: 700; background: var(--panel2); }
+  .gal .acc button { border: 0; padding: 10px 2px; font-size: 12px; font-weight: 800; background: var(--panel2); }
   .gal .acc button:first-child { background: var(--vivo); color: #fff; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  .chips button { flex: none; background: var(--panel2); border: 1px solid var(--borde); border-radius: 99px; padding: 9px 14px; font-weight: 700; font-size: 13px; }
+  .chips button.on { background: var(--oro); color: #111; border-color: var(--oro); }
   .progreso { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; display: none; }
   .progreso div { height: 100%; width: 0; background: var(--azul); transition: width .2s; }
-  h3 { margin: 6px 0 0; font-size: 14px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+  .contador { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; }
+  .contador b { text-align: center; font-size: 34px; font-variant-numeric: tabular-nums; }
+  .cuenta-viva { text-align: center; font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--oro); }
+  .vel { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--suave); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .vel .seg button { padding: 10px 2px; font-size: 13px; text-transform: none; letter-spacing: 0; }
   .pin { position: fixed; inset: 0; background: var(--fondo); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 30px; z-index: 10; text-align: center; }
-  .pin input { font-size: 32px; text-align: center; letter-spacing: .4em; max-width: 220px; }
-  .toast { position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #263040; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 20; max-width: 90vw; text-align: center; }
+  .pin input { font-size: 32px; text-align: center; letter-spacing: .3em; max-width: 240px; }
+  .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #263040; padding: 10px 16px; border-radius: 12px; font-size: 14px; display: none; z-index: 20; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px #0008; }
   .toast.error { background: #5a2226; }
   .vacio { color: var(--suave); text-align: center; padding: 20px; font-size: 14px; }
-  .esq { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  h3 { margin: 4px 0 0; font-size: 12px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
+  /* Teléfono acostado o tableta: vista y botones a un lado, diapositivas al otro */
+  @media (orientation: landscape) and (min-width: 700px) {
+    #v-vivo.activa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+    #v-vivo .col-a { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
+    #v-vivo .mando { position: static; background: none; padding: 0; }
+    #v-vivo .marco { aspect-ratio: auto; height: 34vh; }
+    #v-vivo .col-a .btn { min-height: 40px; padding: 8px 4px; }
+    #v-vivo .transporte .btn { min-height: 52px; }
+    header { padding-top: 6px; padding-bottom: 6px; }
+    nav button { padding: 5px 0; }
+  }
 </style>
 </head>
 <body>
-<header><span class="jc">J<i>.</i>C<i>.</i></span><span class="sub">Control</span><span class="estado" id="estado">Conectando</span></header>
-<div class="aviso-panel" id="avisoPanel">El panel no está abierto en la computadora. Ábrelo para poder controlar desde aquí.</div>
+<header><span class="jc">J<i>.</i>C<i>.</i></span><span class="aire" id="aireTxt">—</span><span class="estado" id="estado">Conectando</span></header>
+<div class="banda" id="avisoPanel">El panel no está abierto en la computadora. Ábrelo para poder controlar desde aquí.</div>
+<div class="banda" id="avisoRed">Sin conexión con la computadora. Revisa que estés en el mismo Wi-Fi; se reconecta sola.</div>
 
 <main>
   <!-- EN VIVO -->
   <section class="vista activa" id="v-vivo">
-    <div class="marco"><iframe id="previa" src="/salida/horizontal?vista=1" title="Lo que está al aire"></iframe></div>
-    <div><div class="titulo" id="presTitulo">—</div><div class="sub" id="presSub"></div></div>
-    <div class="diapos" id="diapos"></div>
-    <div class="pegado">
-      <div class="fila"><button class="btn grande" data-c="anterior">◀ Anterior</button><button class="btn primario grande" data-c="siguiente">Siguiente ▶</button></div>
-      <div class="fila4">
-        <button class="btn" id="bTexto">Texto</button><button class="btn" id="bNegro">Negro</button>
-        <button class="btn" id="bLogo">Logo</button><button class="btn" data-c="limpiarTodo">Limpiar</button>
+    <div class="col-a">
+      <div class="marco" id="marco"><iframe id="previa" src="/salida/horizontal?vista=1" title="Lo que está al aire"></iframe><span class="gesto">desliza ← →</span></div>
+      <div class="rejilla r5" id="capas">
+        <button class="btn" id="bFondo">Fondo</button><button class="btn" id="bTexto">Texto</button>
+        <button class="btn" id="bLogo">Logo</button><button class="btn" id="bNegro">Negro</button><button class="btn vivo" data-c="limpiarTodo">Limpiar</button>
       </div>
-      <div class="fila4" id="ctlVideoCel" hidden>
-        <button class="btn" data-v="play">▶ Play</button><button class="btn" data-v="pausa">❚❚ Pausa</button>
-        <button class="btn" data-v="reiniciar">⟲ Inicio</button><button class="btn" data-v="silencio" id="bMudoCel">🔊 Sonido</button>
+      <div class="rejilla r4" id="ctlVideoCel" hidden>
+        <button class="btn" data-v="alternar" id="bPlayCel">❚❚ Pausa</button><button class="btn" data-v="reiniciar">⟲ Inicio</button>
+        <button class="btn" data-v="bucle" id="bBucleCel">🔁 Repetir</button><button class="btn" data-v="silencio" id="bMudoCel">🔊 Sonido</button>
       </div>
+      <div class="mando">
+        <div class="transporte"><button class="btn" data-c="anterior">◀</button><button class="btn primario" data-c="siguiente">Siguiente ▶</button></div>
+        <div class="rejilla r2"><button class="btn" data-a="servicioAnt">⏮ Punto anterior</button><button class="btn" data-a="servicioSig">Siguiente punto ⏭</button></div>
+      </div>
+    </div>
+    <div class="col-b">
+      <div><div class="titulo" id="presTitulo">—</div><div class="sub" id="presSub"></div></div>
+      <div class="diapos" id="diapos"></div>
     </div>
   </section>
 
   <!-- SERVICIO -->
   <section class="vista" id="v-servicio">
     <div class="titulo">Orden del servicio</div>
-    <div class="sub">Toca para abrir y elegir diapositiva · ▶ para ponerlo al aire de una vez</div>
+    <div class="sub">Toca para abrir · ▶ para ponerlo al aire de una vez</div>
     <div class="lista" id="servicio"></div>
   </section>
 
-  <!-- BUSCAR -->
+  <!-- BUSCAR: canciones y Biblia -->
   <section class="vista" id="v-buscar">
     <div class="seg" id="segBuscar"><button data-s="canciones" class="activa">Canciones</button><button data-s="biblia">Biblia</button></div>
     <div id="s-canciones" class="vista activa">
@@ -119,41 +154,82 @@
     </div>
     <div id="s-biblia" class="vista">
       <select id="version"></select>
-      <input id="cita" type="search" placeholder="Ej.: jn 3 16 · sal 23 · ro 8 28-30" autocomplete="off">
-      <div class="fila"><button class="btn" id="bVerCita">Abrir</button><button class="btn vivo" id="bCitaAire">Al aire</button></div>
+      <input id="cita" type="search" placeholder="Ej.: jn 3 16 · sal 23 · ro 8 28-30" autocomplete="off" enterkeyhint="go">
+      <div class="rejilla r2"><button class="btn" id="bVerCita">Abrir</button><button class="btn vivo" id="bCitaAire">Al aire</button></div>
+      <div class="rejilla r2"><button class="btn" data-c="anterior">◀ Versículo anterior</button><button class="btn" data-c="siguiente">Siguiente versículo ▶</button></div>
+      <h3>Recientes</h3>
+      <div class="chips" id="citasRecientes"></div>
     </div>
   </section>
 
-  <!-- FOTO -->
+  <!-- FOTOS -->
   <section class="vista" id="v-foto">
-    <div class="titulo">Enviar fotos y videos a la pantalla</div>
-    <div class="sub">Se suben a la computadora por el Wi-Fi. Puedes elegir varios a la vez.</div>
+    <div class="titulo">Fotos y videos a la pantalla</div>
+    <div class="sub">Se suben a la computadora por el Wi-Fi. Puedes elegir varios.</div>
     <div class="seg" id="segModo"><button data-m="aire" class="activa">Proyectar</button><button data-m="fondo">Como fondo</button><button data-m="guardar">Solo guardar</button></div>
-    <button class="btn vivo grande" id="bGaleria">🖼 Elegir de la galería</button>
-    <div class="fila"><button class="btn" id="bCamFoto">📷 Tomar foto</button><button class="btn" id="bCamVideo">🎥 Grabar video</button></div>
+    <button class="btn vivo" id="bGaleria" style="min-height:60px;font-size:17px">🖼 Elegir de la galería</button>
+    <div class="rejilla r2"><button class="btn" id="bCamFoto">📷 Tomar foto</button><button class="btn" id="bCamVideo">🎥 Grabar video</button></div>
     <input type="file" id="archivo" accept="image/*,video/*" multiple hidden>
     <input type="file" id="archivoFoto" accept="image/*" capture="environment" hidden>
     <input type="file" id="archivoVideo" accept="video/*" capture="environment" hidden>
     <div class="sub" id="progresoTxt"></div>
     <div class="progreso" id="progreso"><div></div></div>
-    <h3>Ya subidos</h3>
+    <h3>En la computadora</h3>
     <div class="galeria" id="galeria"></div>
   </section>
 
   <!-- MÁS -->
   <section class="vista" id="v-mas">
-    <h3>Texto rápido</h3>
-    <textarea id="texto" rows="3" placeholder="¡Bienvenidos!"></textarea>
-    <input id="textoRef" placeholder="Línea pequeña opcional">
-    <button class="btn vivo" id="bTextoAire">Al aire</button>
-    <h3>Cuenta regresiva</h3>
-    <input id="cuentaTitulo" value="Comenzamos en">
-    <div class="fila3"><button class="btn" data-min="1">1 min</button><button class="btn" data-min="3">3 min</button><button class="btn" data-min="5">5 min</button>
-      <button class="btn" data-min="10">10 min</button><button class="btn" data-min="15">15 min</button><button class="btn" id="bCuentaStop">Detener</button></div>
-    <h3>Logo</h3>
-    <select id="logoSel"></select>
-    <div class="esq" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button>
-      <button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
+    <div class="tarjeta">
+      <div class="cab">♫ Música <span class="sub" id="musNombre">Nada sonando</span></div>
+      <button class="btn" id="bMusica">⏯ Reproducir / pausa</button>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">⏱ Cuenta regresiva <span class="sub" id="cuentaEstado"></span></div>
+      <div class="cuenta-viva" id="cuentaViva" hidden></div>
+      <div class="rejilla r5" id="cuentaAjuste" hidden><button class="btn" data-aj="-60">−1 m</button><button class="btn" data-aj="-10">−10 s</button><button class="btn" id="bCuentaPausa">⏸</button><button class="btn" data-aj="10">+10 s</button><button class="btn" data-aj="60">+1 m</button></div>
+      <div id="cuentaNueva">
+        <input id="cuentaTitulo" value="Comenzamos en" style="margin-bottom:8px">
+        <div class="contador"><button class="btn" id="cuentaMenos">−</button><b id="cuentaMin">5:00</b><button class="btn" id="cuentaMas">+</button></div>
+        <div class="chips" style="margin:8px 0"><button data-m="1">1 min</button><button data-m="3">3 min</button><button data-m="5">5 min</button><button data-m="10">10 min</button><button data-m="15">15 min</button><button data-m="30">30 min</button></div>
+        <button class="btn vivo" id="bCuentaIniciar" style="width:100%">Iniciar</button>
+      </div>
+      <button class="btn" id="bCuentaStop">Detener</button>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">🎤 Escenario <span class="sub">mensaje para los músicos</span></div>
+      <input id="escMsg" placeholder="Escribe un mensaje…" enterkeyhint="send">
+      <div class="chips" id="escRapidos"><button>Repetir el coro</button><button>Una vez más</button><button>Último coro</button><button>Más lento</button><button>Terminamos</button><button>Atentos al pastor</button></div>
+      <div class="rejilla r2"><button class="btn primario" id="bEscEnviar">Enviar</button><button class="btn" id="bEscQuitar">Quitar mensaje</button></div>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">🎨 Tema y fondo</div>
+      <select id="temaSel"></select>
+      <h3>Fondos animados</h3>
+      <div class="chips" id="fondosAnim"></div>
+      <h3>Mis fondos del Estudio</h3>
+      <div class="chips" id="fondosEstudio"></div>
+      <div class="vel"><span>Velocidad del fondo</span><div class="seg" id="velFondo"><button data-v="0">Quieto</button><button data-v=".5">Lenta</button><button data-v="1">Normal</button><button data-v="1.5">Rápida</button><button data-v="2">Muy rápida</button></div></div>
+      <div class="vel"><span>Letras</span><div class="seg" id="velLetras"><button data-v=".5">Lenta</button><button data-v="1">Normal</button><button data-v="1.5">Rápida</button></div></div>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">✎ Texto rápido</div>
+      <textarea id="texto" rows="3" placeholder="¡Bienvenidos!"></textarea>
+      <input id="textoRef" placeholder="Línea pequeña opcional">
+      <button class="btn vivo" id="bTextoAire">Al aire</button>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">◎ Logo</div>
+      <select id="logoSel"></select>
+      <div class="rejilla r2" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button>
+        <button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
+    </div>
+    <div class="tarjeta">
+      <div class="cab">⚙ Este teléfono</div>
+      <label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="chkDespierto" style="width:auto"> Mantener la pantalla encendida</label>
+      <label class="sub" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="chkVibrar" style="width:auto" checked> Vibrar al tocar</label>
+      <button class="btn" id="bSalir">Cerrar sesión (pedir PIN otra vez)</button>
+    </div>
   </section>
 </main>
 
@@ -167,101 +243,155 @@
 
 <div class="pin" id="pin">
   <div class="jc" style="font-size:30px">J<i>.</i>C<i>.</i> Lyrics</div>
-  <div>Escribe el PIN que aparece en la computadora<br><span class="sub">(en «Salidas y OBS» o en la ventana negra)</span></div>
-  <input id="pinInput" inputmode="numeric" maxlength="4" autocomplete="off">
+  <div>Escribe el PIN que aparece en la computadora<br><span class="sub">(Ajustes → Celular y PIN)</span></div>
+  <input id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
   <button class="btn primario" id="pinOk" style="min-width:200px">Entrar</button>
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/render.js"></script>
+<script src="/estudio-motor.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...hijos) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...hijos.filter(h => h != null)); return e; };
-let PIN = ''; try { PIN = localStorage.getItem('jc:pin') || ''; } catch {}
-let D = { canciones: [], biblias: [], medios: [], logos: [] }, vivo = {}, panel = {};
+const leer = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch { return d; } };
+const guardarLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let PIN = leer('jc:pin', '');
+let D = { canciones: [], biblias: [], medios: [], logos: [], temas: [], estudio: [] }, vivo = {}, panel = {};
 
 function toast(msg, error) {
   const t = $('toast'); t.textContent = msg; t.className = 'toast' + (error ? ' error' : ''); t.style.display = 'block';
-  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), error ? 4000 : 2000);
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), error ? 4000 : 1800);
 }
+// Vibración corta al tocar un botón (se puede apagar)
+const vibrar = () => { if ($('chkVibrar').checked && navigator.vibrate) navigator.vibrate(12); };
+document.addEventListener('click', e => { if (e.target.closest('button')) vibrar(); }, true);
+
 async function llamar(url, cuerpo, extra = {}) {
   const esArchivo = cuerpo instanceof Blob;
-  const r = await fetch(url, { method: 'POST', headers: { 'x-pin': PIN, ...(esArchivo ? {} : { 'Content-Type': 'application/json' }), ...extra.headers },
-    body: esArchivo ? cuerpo : JSON.stringify(cuerpo) });
-  const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { pedirPin(); throw new Error('Falta el PIN'); }
-  if (!r.ok || d.error) throw new Error(d.error || 'No se pudo');
-  return d;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'x-pin': PIN, ...(esArchivo ? {} : { 'Content-Type': 'application/json' }), ...extra.headers }, body: esArchivo ? cuerpo : JSON.stringify(cuerpo) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { pedirPin(); throw new Error('Falta el PIN'); }
+    if (!r.ok || d.error) throw new Error(d.error || 'No se pudo');
+    return d;
+  } catch (e) { throw e.name === 'AbortError' ? new Error('La computadora no responde') : e; }
+  finally { clearTimeout(tm); }
 }
 const control = (accion, datos = {}) => llamar('/api/control', { accion, ...datos }).catch(e => toast(e.message, true));
 const vivoSet = cambio => llamar('/api/vivo', cambio).catch(e => toast(e.message, true));
 
-// PIN
+// ---------- PIN
 function pedirPin() { $('pin').style.display = 'flex'; $('pinInput').focus(); }
 $('pinOk').onclick = async () => {
   PIN = $('pinInput').value.trim();
-  try { await llamar('/api/pin', {}); try { localStorage.setItem('jc:pin', PIN); } catch {} $('pin').style.display = 'none'; toast('Conectado'); }
+  try { await llamar('/api/pin', {}); guardarLS('jc:pin', PIN); $('pin').style.display = 'none'; toast('Conectado'); }
   catch { toast('PIN incorrecto', true); }
 };
 $('pinInput').onkeydown = e => { if (e.key === 'Enter') $('pinOk').click(); };
+$('bSalir').onclick = () => { PIN = ''; guardarLS('jc:pin', ''); pedirPin(); };
 
-// Navegación
+// ---------- navegación
 function irA(v) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
   document.querySelectorAll('main > .vista').forEach(s => s.classList.toggle('activa', s.id === 'v-' + v));
-  if (v === 'buscar' || v === 'foto' || v === 'mas') cargar();
+  if (v !== 'vivo' && v !== 'servicio') cargar();
+  guardarLS('jc:cel-vista', v);
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => irA(b.dataset.v));
 document.querySelectorAll('#segBuscar button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#segBuscar button').forEach(x => x.classList.toggle('activa', x === b));
   $('s-canciones').classList.toggle('activa', b.dataset.s === 'canciones'); $('s-biblia').classList.toggle('activa', b.dataset.s === 'biblia');
+  if (b.dataset.s === 'biblia') setTimeout(() => $('cita').focus(), 50);
 });
 document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => control(b.dataset.c));
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => control('atajo', { id: b.dataset.a }));
+$('bFondo').onclick = () => control('atajo', { id: 'fondo' });
 $('bTexto').onclick = () => control('capa', { capa: 'texto' });
 $('bNegro').onclick = () => vivoSet({ negro: !vivo.negro });
 $('bLogo').onclick = () => vivoSet({ logo: !vivo.logo });
 
-// En vivo
+// Deslizar sobre la vista: siguiente / anterior
+(() => {
+  let x0 = null, y0 = 0;
+  $('marco').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('marco').addEventListener('touchend', e => {
+    if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { vibrar(); control(dx < 0 ? 'siguiente' : 'anterior'); }
+  });
+})();
+
+// ---------- en vivo
 function pintarPanel() {
-  $('avisoPanel').style.display = panel.panelAbierto === false ? 'block' : 'none';
+  $('avisoPanel').classList.toggle('on', panel.panelAbierto === false);
   $('presTitulo').textContent = panel.titulo || 'Nada abierto';
   $('presSub').textContent = panel.vivoTitulo && panel.vivoTitulo !== panel.titulo ? 'Al aire: ' + panel.vivoTitulo : (panel.diapos && panel.diapos.length ? 'Toca una diapositiva para ponerla al aire' : '');
   const cont = $('diapos'); cont.innerHTML = '';
   (panel.diapos || []).forEach((d, i) => cont.append(el('div', { class: 'diapo' + (i === panel.idxVivo ? ' vivo' : ''), onclick: () => control('irA', { i }) },
-    d.etiqueta ? el('span', { class: 'eti', text: d.etiqueta }) : null, d.medio ? (/\.(mp4|webm|mov|m4v)$/i.test(d.medio) ? el('video', { src: d.medio + '#t=1', muted: '', preload: 'metadata', playsinline: '', style: 'width:100%;border-radius:8px;display:block' }) : el('img', { src: d.medio, loading: 'lazy' })) : document.createTextNode(d.texto))));
-  const v = cont.querySelector('.vivo'); if (v && $('v-vivo').classList.contains('activa')) v.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    d.etiqueta ? el('span', { class: 'eti', text: d.etiqueta }) : null, d.medio ? (/\.(mp4|webm|mov|m4v)$/i.test(d.medio) ? el('video', { src: d.medio + '#t=1', muted: '', preload: 'metadata', playsinline: '' }) : el('img', { src: d.medio, loading: 'lazy' })) : document.createTextNode(d.texto))));
+  const v = cont.querySelector('.vivo'); if (v && $('v-vivo').classList.contains('activa')) v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   const s = $('servicio'); s.innerHTML = '';
   if (!(panel.servicio || []).length) s.append(el('div', { class: 'vacio', text: 'El servicio está vacío. Ármalo en la computadora.' }));
   (panel.servicio || []).forEach((it, idx) => s.append(el('div', { class: 'item' + (idx === panel.idxServicio ? ' sel' : ''), onclick: () => { control('abrirItem', { idx }); irA('vivo'); } },
     el('span', { class: 'etq', text: { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncio', texto: 'Texto', diseno: 'Diseño' }[it.tipo] || it.tipo }),
     el('div', { class: 'n' }, el('div', { class: 't', text: it.titulo })),
     el('button', { class: 'play', text: '▶', onclick: e => { e.stopPropagation(); control('abrirItem', { idx, aire: true }); irA('vivo'); } }))));
+  const m = panel.musica;
+  $('musNombre').textContent = m ? (m.sonando ? '▶ ' : '❚❚ ') + m.nombre : 'Nada sonando';
+  if (panel.estudio) D.estudio = D.estudio && D.estudio.length ? D.estudio : [];
 }
 function pintarVivo() {
+  const hayFondo = !vivo.sinFondo && !!(vivo.fondo || vivo.usarFondoTema !== false);
+  $('bFondo').classList.toggle('on', hayFondo);
   $('bNegro').classList.toggle('on', !!vivo.negro);
   $('bLogo').classList.toggle('on', !!vivo.logo);
   $('bTexto').classList.toggle('on', !!vivo.texto);
   document.querySelectorAll('#logoEsq button').forEach(b => b.classList.toggle('on', vivo.logoCfg && vivo.logoCfg.posicion === b.dataset.pos));
-  if (vivo.logoCfg) $('logoSel').value = vivo.logoCfg.nombre;
-  const hayVideo = vivo.anuncio && (vivo.anuncio.tipo === 'video' || vivo.anuncio.tipo === 'youtube');
+  if (vivo.logoCfg && $('logoSel').options.length) $('logoSel').value = vivo.logoCfg.nombre;
+  const a = vivo.anuncio, f = vivo.fondo;
+  const hayVideo = (a && (a.tipo === 'video' || a.tipo === 'youtube')) || (!vivo.sinFondo && f && f.tipo === 'video');
   $('ctlVideoCel').hidden = !hayVideo;
-  $('bMudoCel').textContent = vivo.medioMudo ? '🔇 Sin sonido' : '🔊 Sonido';
+  $('bPlayCel').textContent = vivo.medioPausa ? '▶ Seguir' : '❚❚ Pausa';
+  $('bBucleCel').classList.toggle('on', vivo.medioBucle !== false);
+  $('bMudoCel').textContent = vivo.medioMudo ? '🔇 Mudo' : '🔊 Sonido';
+  // qué está al aire, arriba
+  const txt = vivo.negro ? 'Pantalla negra' : a ? (a.tipo === 'youtube' ? 'YouTube' : 'Video / imagen') : vivo.texto ? (panel.vivoTitulo || 'Texto') : vivo.cuenta ? 'Cuenta regresiva' : 'Solo fondo';
+  $('aireTxt').innerHTML = ''; $('aireTxt').append(el('b', { text: '● ' }), txt);
+  if (vivo.tema && $('temaSel').options.length) $('temaSel').value = vivo.tema.id;
+  const fz = vivo.forzar || {};
+  marcarSeg('velFondo', fz.velFondo ?? 1); marcarSeg('velLetras', fz.velLetras ?? 1);
+  document.querySelectorAll('#fondosAnim button').forEach(b => b.classList.toggle('on', !!(f && f.tipo === 'anim' && f.src === b.dataset.id)));
+  document.querySelectorAll('#fondosEstudio button').forEach(b => b.classList.toggle('on', !!(f && f.tipo === 'estudio' && f.src === b.dataset.id)));
+  pintarCuenta();
 }
+const marcarSeg = (id, v) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('activa', Math.abs(Number(b.dataset.v) - Number(v)) < .01));
+document.querySelectorAll('#ctlVideoCel [data-v]').forEach(b => b.onclick = () => control('video', { accion: b.dataset.v }));
 
-// Buscar
+// ---------- buscar
+let cargando = null;
 async function cargar() {
-  try { D = await (await fetch('/api/inicio')).json(); } catch { return; }
-  pintarCanciones();
-  const v = $('version').value;
-  $('version').replaceChildren(...(D.biblias.length ? D.biblias.map(b => el('option', { value: b.abrev, text: `${b.abrev} — ${b.nombre}` })) : [el('option', { value: '', text: 'No hay Biblias importadas' })]));
-  if (v) $('version').value = v;
-  const g = $('galeria'); g.innerHTML = '';
-  [...D.medios].reverse().forEach(m => g.append(el('div', { class: 'gal' },
-    m.tipo === 'video' ? el('video', { src: m.src + '#t=1', muted: '', preload: 'metadata', playsinline: '' }) : el('img', { src: m.tipo === 'youtube' ? m.miniatura : m.src, loading: 'lazy' }),
-    el('div', { class: 'acc' }, el('button', { text: 'Proyectar', onclick: () => { control('medio', { nombre: m.nombre }); toast('Al aire'); } }),
-      m.tipo === 'youtube' ? el('button', { text: 'YouTube', disabled: '' }) : el('button', { text: 'Fondo', onclick: () => { control('medio', { nombre: m.nombre, como: 'fondo' }); toast('Fondo cambiado'); } })))));
-  $('logoSel').replaceChildren(...D.logos.map(l => el('option', { value: l.nombre, text: l.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' ') })));
-  pintarVivo();
+  if (cargando) return cargando;
+  cargando = (async () => {
+    try { D = await (await fetch('/api/inicio')).json(); } catch { return; }
+    pintarCanciones();
+    const v = $('version').value || leer('jc:cel-version', '');
+    $('version').replaceChildren(...(D.biblias.length ? D.biblias.map(b => el('option', { value: b.abrev, text: `${b.abrev} — ${b.nombre}` })) : [el('option', { value: '', text: 'No hay Biblias importadas' })]));
+    if (v && D.biblias.some(b => b.abrev === v)) $('version').value = v;
+    const g = $('galeria'); g.innerHTML = '';
+    [...D.medios].reverse().slice(0, 60).forEach(m => g.append(el('div', { class: 'gal' },
+      m.tipo === 'video' ? el('video', { src: m.src + '#t=1', muted: '', preload: 'metadata', playsinline: '' }) : el('img', { src: m.tipo === 'youtube' ? m.miniatura : m.src, loading: 'lazy' }),
+      el('span', { class: 'nom', text: m.titulo || m.nombre }),
+      el('div', { class: 'acc' }, el('button', { text: 'Proyectar', onclick: () => { control('medio', { nombre: m.nombre }); toast('Al aire'); } }),
+        m.tipo === 'youtube' ? el('button', { text: 'YouTube', disabled: '' }) : el('button', { text: 'Fondo', onclick: () => { control('medio', { nombre: m.nombre, como: 'fondo' }); toast('Fondo cambiado'); } })))));
+    $('logoSel').replaceChildren(...D.logos.map(l => el('option', { value: l.nombre, text: l.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' ') })));
+    $('temaSel').replaceChildren(...(D.temas || []).map(t => el('option', { value: t.id, text: (t.incluido ? '' : '★ ') + t.nombre })));
+    $('fondosAnim').replaceChildren(...((window.JC && JC.FONDOS_ANIM) || []).map(a => { const b = el('button', { text: a.nombre, onclick: () => { vivoSet({ fondo: { tipo: 'anim', src: a.id }, usarFondoTema: true, sinFondo: false }); toast('Fondo: ' + a.nombre); } }); b.dataset.id = a.id; return b; }));
+    $('fondosEstudio').replaceChildren(...((D.estudio || []).length ? D.estudio.map(f => { const b = el('button', { text: f.nombre, onclick: () => { vivoSet({ fondo: { tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, usarFondoTema: true, sinFondo: false }); toast('Fondo: ' + f.nombre); } }); b.dataset.id = f.id; return b; }) : [el('span', { class: 'sub', text: 'Diseña fondos en la computadora: ✦ Crear → Estudio de fondos' })]));
+    pintarVivo();
+  })();
+  try { await cargando; } finally { cargando = null; }
 }
 const normal = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pintarCanciones() {
@@ -272,20 +402,27 @@ function pintarCanciones() {
     el('button', { class: 'play', text: '▶', onclick: e => { e.stopPropagation(); control('abrirCancion', { id: c.id, aire: true }); irA('vivo'); } }))) : [el('div', { class: 'vacio', text: 'Sin canciones' })]));
 }
 $('qCancion').oninput = pintarCanciones;
-$('bVerCita').onclick = () => { if ($('cita').value.trim()) { control('cita', { cita: $('cita').value, version: $('version').value }); irA('vivo'); } };
-$('bCitaAire').onclick = () => { if ($('cita').value.trim()) { control('cita', { cita: $('cita').value, version: $('version').value, aire: true }); irA('vivo'); } };
-$('cita').onkeydown = e => { if (e.key === 'Enter') $('bVerCita').click(); };
+// Biblia: con recientes para volver rápido
+let recientes = []; try { recientes = JSON.parse(leer('jc:cel-citas', '[]')); } catch {}
+function pintarRecientes() { $('citasRecientes').replaceChildren(...recientes.map(c => el('button', { text: c, onclick: () => { $('cita').value = c; abrirCita(true); } }))); }
+function abrirCita(aire) {
+  const c = $('cita').value.trim(); if (!c) return;
+  control('cita', { cita: c, version: $('version').value, aire });
+  recientes = [c, ...recientes.filter(x => x.toLowerCase() !== c.toLowerCase())].slice(0, 8); guardarLS('jc:cel-citas', JSON.stringify(recientes)); pintarRecientes();
+  if (aire) toast('Al aire: ' + c);
+}
+$('bVerCita').onclick = () => { abrirCita(false); irA('vivo'); };
+$('bCitaAire').onclick = () => abrirCita(true);
+$('cita').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); abrirCita(true); $('cita').select(); } };
+$('version').onchange = e => guardarLS('jc:cel-version', e.target.value);
+pintarRecientes();
 
-// Foto: se achica a 1920 px antes de subir para que sea rápido
+// ---------- fotos: se achican a 1920 px antes de subir para que sea rápido
 let modoFoto = 'aire';
-document.querySelectorAll('#segModo button').forEach(b => b.onclick = () => {
-  modoFoto = b.dataset.m; document.querySelectorAll('#segModo button').forEach(x => x.classList.toggle('activa', x === b));
-});
+document.querySelectorAll('#segModo button').forEach(b => b.onclick = () => { modoFoto = b.dataset.m; document.querySelectorAll('#segModo button').forEach(x => x.classList.toggle('activa', x === b)); });
 $('bGaleria').onclick = () => $('archivo').click();
 $('bCamFoto').onclick = () => $('archivoFoto').click();
 $('bCamVideo').onclick = () => $('archivoVideo').click();
-// Controles del video que está al aire
-document.querySelectorAll('#ctlVideoCel [data-v]').forEach(b => b.onclick = () => control('video', { accion: b.dataset.v }));
 async function achicar(f) {
   if (!f.type.startsWith('image/') || f.type === 'image/gif') return f;
   try {
@@ -330,22 +467,75 @@ async function subirVarios(lista) {
 }
 for (const id of ['archivo', 'archivoFoto', 'archivoVideo']) $(id).onchange = e => { const l = [...e.target.files]; e.target.value = ''; subirVarios(l); };
 
-// Más
-$('bTextoAire').onclick = () => { if ($('texto').value.trim()) { control('texto', { texto: $('texto').value, ref: $('textoRef').value }); irA('vivo'); } };
-document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { vivoSet({ cuenta: { hasta: Date.now() + Number(b.dataset.min) * 60000, titulo: $('cuentaTitulo').value.trim() }, texto: null, anuncio: null, negro: false }); toast('Cuenta regresiva iniciada'); });
+// ---------- más
+$('bMusica').onclick = () => control('musica');
+// cuenta regresiva
+let segCuenta = Number(leer('jc:cel-cuenta', '300')) || 300;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const ponerSeg = s => { segCuenta = Math.max(10, Math.min(36000, s)); $('cuentaMin').textContent = mmss(segCuenta); guardarLS('jc:cel-cuenta', segCuenta); };
+ponerSeg(segCuenta);
+$('cuentaMenos').onclick = () => ponerSeg(segCuenta - (segCuenta > 120 ? 60 : 30));
+$('cuentaMas').onclick = () => ponerSeg(segCuenta + (segCuenta >= 120 ? 60 : 30));
+document.querySelectorAll('#cuentaNueva [data-m]').forEach(b => b.onclick = () => ponerSeg(Number(b.dataset.m) * 60));
+$('bCuentaIniciar').onclick = () => { control('cuenta', { seg: segCuenta, titulo: $('cuentaTitulo').value.trim() }); toast('Cuenta regresiva iniciada'); };
 $('bCuentaStop').onclick = () => vivoSet({ cuenta: null });
+document.querySelectorAll('#cuentaAjuste [data-aj]').forEach(b => b.onclick = () => control('cuentaAjuste', { seg: Number(b.dataset.aj) }));
+$('bCuentaPausa').onclick = () => control('cuentaPausa');
+function pintarCuenta() {
+  const c = vivo.cuenta;
+  const ms = c ? (c.pausa != null ? c.pausa : c.hasta - Date.now()) : 0;
+  const corre = ms > 0;
+  $('cuentaViva').hidden = !corre; $('cuentaAjuste').hidden = !corre; $('bCuentaStop').hidden = !c;
+  $('cuentaNueva').hidden = corre;
+  if (corre) $('cuentaViva').textContent = mmss(Math.ceil(ms / 1000)) + (c.pausa != null ? ' ⏸' : '');
+  $('bCuentaPausa').textContent = c && c.pausa != null ? '▶' : '⏸';
+  $('cuentaEstado').textContent = corre ? (c.pausa != null ? 'en pausa' : 'contando') : '';
+}
+setInterval(pintarCuenta, 500);
+// escenario
+const mandarEsc = t => { if (!t.trim()) return; vivoSet({ escenario: { mensaje: t.trim(), n: Date.now() } }); toast('Mensaje enviado'); };
+$('bEscEnviar').onclick = () => { mandarEsc($('escMsg').value); $('escMsg').value = ''; };
+$('escMsg').onkeydown = e => { if (e.key === 'Enter') $('bEscEnviar').click(); };
+document.querySelectorAll('#escRapidos button').forEach(b => b.onclick = () => mandarEsc(b.textContent));
+$('bEscQuitar').onclick = () => vivoSet({ escenario: null });
+// tema, fondos y velocidad
+$('temaSel').onchange = e => { vivoSet({ tema: e.target.value }); toast('Tema cambiado'); };
+const velocidad = (k, v) => vivoSet({ forzar: { ...(vivo.forzar || {}), [k]: v } });
+document.querySelectorAll('#velFondo button').forEach(b => b.onclick = () => velocidad('velFondo', Number(b.dataset.v)));
+document.querySelectorAll('#velLetras button').forEach(b => b.onclick = () => velocidad('velLetras', Number(b.dataset.v)));
+// texto y logo
+$('bTextoAire').onclick = () => { if ($('texto').value.trim()) { control('texto', { texto: $('texto').value, ref: $('textoRef').value }); irA('vivo'); } };
 $('logoSel').onchange = e => vivoSet({ logoCfg: { nombre: e.target.value }, logo: true });
 document.querySelectorAll('#logoEsq button').forEach(b => b.onclick = () => vivoSet({ logoCfg: { posicion: b.dataset.pos }, logo: true }));
 
-// Conexión en vivo
-function conectar() {
-  const es = new EventSource('/api/eventos');
-  es.onopen = () => { $('estado').textContent = 'Conectado'; $('estado').classList.remove('mal'); };
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); pintarVivo(); };
-  es.addEventListener('panel', ev => { panel = JSON.parse(ev.data); pintarPanel(); });
-  es.onerror = () => { $('estado').textContent = 'Sin conexión'; $('estado').classList.add('mal'); };
+// ---------- pantalla encendida (para que no se apague en medio del culto)
+let candado = null;
+async function despierto() {
+  if (!$('chkDespierto').checked || !('wakeLock' in navigator) || document.hidden) return;
+  try { candado = await navigator.wakeLock.request('screen'); candado.addEventListener('release', () => (candado = null)); } catch {}
 }
+$('chkDespierto').checked = leer('jc:cel-despierto', '1') === '1';
+$('chkDespierto').onchange = e => { guardarLS('jc:cel-despierto', e.target.checked ? '1' : '0'); if (e.target.checked) despierto(); else if (candado) candado.release(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { despierto(); if (!fuente || fuente.readyState === 2) conectar(); cargar(); } });
+document.addEventListener('click', () => { if (!candado) despierto(); }, { once: true });
+
+// ---------- conexión en vivo (se reconecta sola)
+let fuente = null, espera = 1000, reintento = null;
+function conectar() {
+  clearTimeout(reintento);
+  if (fuente) try { fuente.close(); } catch {}
+  fuente = new EventSource('/api/eventos');
+  fuente.onopen = () => { $('estado').textContent = 'Conectado'; $('estado').classList.remove('mal'); $('avisoRed').classList.remove('on'); espera = 1000; };
+  fuente.onmessage = ev => { try { vivo = JSON.parse(ev.data); pintarVivo(); } catch {} };
+  fuente.addEventListener('panel', ev => { try { panel = JSON.parse(ev.data); pintarPanel(); } catch {} });
+  fuente.onerror = () => {
+    $('estado').textContent = 'Sin conexión'; $('estado').classList.add('mal');
+    if (fuente.readyState === 2) { $('avisoRed').classList.add('on'); reintento = setTimeout(conectar, espera); espera = Math.min(15000, espera * 1.6); }
+  };
+}
+addEventListener('online', conectar);
 conectar(); cargar();
+const ultima = leer('jc:cel-vista', 'vivo'); if (ultima !== 'vivo' && $('v-' + ultima)) irA(ultima);
 // Si este teléfono no es la misma computadora, comprobar el PIN al entrar
 llamar('/api/pin', {}).catch(() => {});
 </script>

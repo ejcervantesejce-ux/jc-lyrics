@@ -1,5 +1,14 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.0
+- ✦ Estudio de fondos (✦ Crear → Estudio de fondos): diseña tus propios fondos en movimiento con 20 estilos, 12 paletas (o tus colores), 15 acabados (vidrio estriado, LED, grano, TV, prisma…), velocidad, tamaño, detalle, brillo y giro, y una palabra opcional con 8 tratamientos. Se guardan en «Mis fondos», se usan de fondo al instante, se convierten en tema, y se pueden grabar como video MP4 que se repite sin cortes (para OBS u otros programas). Se dibujan con la tarjeta de video: se ven fluidos y casi no gastan.
+- Celular renovado: botones más grandes, Fondo/Texto/Logo/Negro/Limpiar, controles del video, deslizar sobre la vista para avanzar, punto siguiente/anterior del servicio, Biblia con recientes y versículo siguiente, y en «Más»: música, cuenta regresiva (con −1 min/+1 min y pausa), mensajes al escenario, tema, fondos (también los del Estudio), velocidad, texto rápido y logo. Se reconecta solo, puede mantener la pantalla encendida y funciona acostado.
+- Cuenta regresiva: minutos y segundos, y mientras corre: −1 min, −10 s, +10 s, +1 min y pausa.
+- Audio (Ajustes → Audio): volumen y altavoz de cada pantalla, altavoz de la música MP3 y prueba de la entrada (micrófono o consola) con medidor.
+- Pantalla de prueba: volumen propio y elegir el altavoz (por ejemplo, las bocinas de la computadora y no el jack).
+- «Hacer tema con este video» (clic derecho sobre un video o imagen en Imágenes y videos): arma un tema con ese fondo y colores que se leen bien.
+- Los fondos animados se mueven más (en «Normal»).
+
 ## 0.6.4
 - Más fluida: elegir un tema ya no rehace toda la galería (de casi 1 segundo a menos de una décima), las miniaturas se dibujan una por una solo cuando se ven, y la pestaña Imágenes y videos abre al instante.
 - Fondo (F2): lo quita y al volver pone el MISMO fondo que tenías, no el del tema.

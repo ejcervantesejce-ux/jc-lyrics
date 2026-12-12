@@ -80,7 +80,8 @@
   function reloj() {
     const d = new Date();
     $('reloj').textContent = d.toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
-    const c = e.cuenta;
+    let c = e.cuenta;
+    if (c && c.pausa != null) c = { ...c, hasta: Date.now() + c.pausa };
     $('cuenta').hidden = !(c && c.hasta > Date.now());
     if (!$('cuenta').hidden) $('cuenta').querySelector('b').textContent = mmss((c.hasta - Date.now()) / 1000);
     const cr = e.cronometro;

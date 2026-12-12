@@ -55,6 +55,7 @@
   // ---------------- barra de música pequeña (abre la ventanita de Música)
   window.JCMusica = { actual: null };
   window.pintarMusMini = () => {
+    if (window.publicarPanel) publicarPanel();
     const a = window.JCMusica.actual;
     $('musMini').classList.toggle('sonando', !!(a && a.sonando));
     $('musMiniNombre').textContent = a ? a.nombre : 'Música';

@@ -49,6 +49,7 @@
   @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 </style>
 <script src="/render.js"></script>
+<script src="/estudio-motor.js"></script>
 </head>
 <body>
 <div id="escena">
@@ -130,6 +131,10 @@
       el = document.createElement('canvas');
       const t = temaActual(estado) || {};
       pararFondo.set(el, JC.fondoAnimado(el, m.src, { fondo: m.colorFondo || t.colorFondo, acento: m.colorRef || t.colorRef, acento2: m.colorLuz2 || t.colorLuz2 }, { ancho: W, alto: H, ligero: vista }));
+    } else if (m.tipo === 'estudio') {
+      // Fondo hecho en el Estudio de fondos (se dibuja en vivo con la tarjeta de video)
+      el = document.createElement('canvas');
+      pararFondo.set(el, JC.fondoEstudio(el, m.diseno, { ancho: W, alto: H, ligero: vista }));
     } else if (m.tipo === 'video') {
       el = document.createElement('video'); el.src = m.src;
       el.autoplay = true; el.loop = m.loop !== false; el.playsInline = true; el.muted = !conSonido || vista;
@@ -312,6 +317,7 @@
       else if (e.usarFondoTema !== false) {
         const n = (vertical && tema.fondoVertical) || tema.fondo;
         if (n && n.startsWith('anim:')) m = { tipo: 'anim', src: n.slice(5) };
+        else if (n && n.startsWith('estudio') && tema.estudio) m = { tipo: 'estudio', src: n, diseno: tema.estudio };
         else if (n) m = { src: '/medios/' + encodeURIComponent(n), tipo: /\.(mp4|webm|mov|m4v)$/i.test(n) ? 'video' : 'imagen' };
       }
       fondoCapa.style.background = tema.colorFondo || '#000';
@@ -362,15 +368,38 @@
       v.dataset.quieto = '';
     });
     if (JC.vel.fondo === 0) fondoCapa.querySelectorAll('video').forEach(v => (v.dataset.quieto = '1'));
+    aplicarAudio();
     tic();
   }
 
+  // ---- Audio: volumen y altavoz de esta pantalla
+  // En la pantalla de prueba lo decide esa ventana; en las demás, Ajustes → Audio del panel.
+  let audioPrueba = null, sinkActual = '', buscandoSink = false;
+  async function idAltavoz(nombre) {
+    if (!nombre || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return '';
+    try { const ds = await navigator.mediaDevices.enumerateDevices(); const d = ds.find(x => x.kind === 'audiooutput' && x.label === nombre); return d ? d.deviceId : ''; } catch { return ''; }
+  }
+  async function aplicarAudio() {
+    const cfg = enMonitor ? (audioPrueba || {}) : ((estado && estado.audio && estado.audio[tipo]) || {});
+    const vol = cfg.vol == null ? 1 : Math.max(0, Math.min(1, Number(cfg.vol)));
+    const medios = [...document.querySelectorAll('#capa-anuncio video, #capa-fondo video')];
+    medios.forEach(v => { if (Math.abs(v.volume - vol) > .001) v.volume = vol; });
+    document.querySelectorAll('#capa-anuncio iframe').forEach(f => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [Math.round(vol * 100)] }), '*'); } catch {} });
+    if (buscandoSink) return;
+    buscandoSink = true;
+    const sink = await idAltavoz(cfg.disp);
+    buscandoSink = false;
+    sinkActual = sink;
+    for (const v of document.querySelectorAll('#capa-anuncio video, #capa-fondo video')) if (v.setSinkId && v.sinkId !== sink) v.setSinkId(sink).catch(() => {});
+  }
   // Cuenta regresiva con varios estilos (usa la letra y los colores del tema)
   let claveCuenta = '', segAnterior = -1;
   function tic() {
-    const c = estado && estado.cuenta;
-    const capa = $('capa-cuenta'), cont = $('cuenta');
     const ahora = Date.now();
+    let c = estado && estado.cuenta;
+    // En pausa: se queda quieta en el tiempo que faltaba
+    if (c && c.pausa != null) c = { ...c, hasta: ahora + c.pausa, desde: ahora + c.pausa - (c.total || c.pausa) };
+    const capa = $('capa-cuenta'), cont = $('cuenta');
     const final = !!(c && c.final && ahora >= c.hasta && ahora - c.hasta < 15000);
     const activa = !!(c && (c.hasta > ahora || final));
     $('capa-texto').style.visibility = activa ? 'hidden' : 'visible';
@@ -425,7 +454,11 @@
   if (q.get('monitor') === '1' && window.parent !== window) {
     // El estado llega de la pantalla de prueba que contiene a esta (puede tener otra dirección *.localhost)
     const deConfianza = o => o === location.origin || /^https?:\/\/([a-z0-9-]+\.)*localhost(:\d+)?$/.test(o) || /^https?:\/\/127\.0\.0\.1(:\d+)?$/.test(o);
-    addEventListener('message', ev => { if (ev.source === window.parent && deConfianza(ev.origin) && ev.data && ev.data.jcEstado) pintar(ev.data.jcEstado); });
+    addEventListener('message', ev => {
+      if (ev.source !== window.parent || !deConfianza(ev.origin) || !ev.data) return;
+      if (ev.data.jcEstado) pintar(ev.data.jcEstado);
+      if (ev.data.jcAudio) { audioPrueba = ev.data.jcAudio; aplicarAudio(); }
+    });
     window.parent.postMessage({ jcListo: true }, '*');
   } else conectar();
 })();

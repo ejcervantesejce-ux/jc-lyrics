@@ -31,6 +31,7 @@
   <div class="menu-crear">
     <button class="btn primario" id="btnCrear" title="Fondos con IA, anuncios rápidos, códigos QR y Google Drive">✦ Crear</button>
     <div class="menu-pop" id="menuCrear" hidden>
+      <button data-crear="estudio"><b>Estudio de fondos</b><span>Diseña fondos en movimiento: estilo, colores y acabado</span></button>
       <button data-crear="ia"><b>Fondo con IA</b><span>Describe el fondo y la IA lo dibuja</span></button>
       <button data-crear="rapido"><b>Fondo rápido</b><span>Sin internet, con los colores que elijas</span></button>
       <button data-crear="anuncio"><b>Anuncio rápido</b><span>Título, fecha y lugar: listo para proyectar</span></button>
@@ -216,6 +217,8 @@
         <select id="selAjuste"><option value="difuminado">Completas, con fondo difuminado (recomendado)</option><option value="llenar">Llenar la pantalla (recorta bordes)</option><option value="barras">Completas, con barras negras</option><option value="estirar">Estirar (puede deformar)</option></select>
       </label>
       <div class="rejilla-medios" id="rejillaMedios"></div>
+      <h4 class="sub-tit">Mis fondos del Estudio <button class="btn mini primario" data-crear="estudio">✦ Abrir el Estudio</button></h4>
+      <div class="rejilla-medios" id="rejillaEstudio"></div>
       <h4 class="sub-tit">Fondos animados</h4>
       <p class="pista">Usan los colores del tema. Clic para ponerlo de fondo.</p>
       <div class="rejilla-medios" id="rejillaAnim"></div>
@@ -247,8 +250,9 @@
       <div class="rapidos" id="cuentaRapida"><button class="btn" data-min="1">1 min</button><button class="btn" data-min="3">3 min</button><button class="btn" data-min="5">5 min</button><button class="btn" data-min="10">10 min</button><button class="btn" data-min="15">15 min</button><button class="btn" data-min="30">30 min</button></div>
       <label>Título <input id="cuentaTitulo" value="Comenzamos en" list="titulosCuenta"></label>
       <datalist id="titulosCuenta"><option value="Comenzamos en"><option value="El servicio inicia en"><option value="Regresamos en"><option value="Bienvenidos"></datalist>
-      <div class="dos">
-        <label>Minutos <input id="cuentaMin" type="number" min="1" max="180" value="5"></label>
+      <div class="tres">
+        <label>Minutos <input id="cuentaMin" type="number" min="0" max="600" value="5"></label>
+        <label>Segundos <input id="cuentaSeg" type="number" min="0" max="59" value="0"></label>
         <label>o hasta las <input id="cuentaHora" type="time"></label>
       </div>
       <label>Estilo <div class="chips-filtro" id="cuentaEstilos"><button type="button" data-e="grande" class="activo">Grande</button><button type="button" data-e="anillo">Anillo</button><button type="button" data-e="tarjetas">Tarjetas</button><button type="button" data-e="barra">Con barra</button><button type="button" data-e="minimal">Pequeña abajo</button></div></label>
@@ -259,6 +263,11 @@
       <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button></div>
       <p class="pista">Para Año Nuevo: elige un tema de «Fin de año», pon «hasta las 00:00» y el mensaje final.</p>
       <div class="cuenta-grande" id="cuentaRestante"></div>
+      <div class="cuenta-ajuste" id="cuentaAjuste" hidden>
+        <button class="btn" data-aj="-60">−1 min</button><button class="btn" data-aj="-10">−10 s</button>
+        <button class="btn" id="btnCuentaPausa">⏸ Pausa</button>
+        <button class="btn" data-aj="10">+10 s</button><button class="btn" data-aj="60">+1 min</button>
+      </div>
     </div>
     </div>
   </section>
@@ -525,6 +534,7 @@
       <nav class="config-nav" id="cfgNav">
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
         <button type="button" data-s="celular">📱 Celular y PIN</button>
+        <button type="button" data-s="audio">🔊 Audio</button>
         <button type="button" data-s="musica">♫ Música y Spotify</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
         <button type="button" data-s="general">⚙ General</button>
@@ -552,6 +562,17 @@
           <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
           <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
           <div id="cfgURL" class="cel-url"></div></div></div>
+      </div>
+      <div class="config-sec" data-s="audio" hidden>
+        <h3>Salida de audio</h3>
+        <p class="pista">Volumen y altavoz de cada pantalla (videos y anuncios). La pantalla de prueba tiene los suyos en su propia ventana, arriba.</p>
+        <div id="cfgAudioSalidas" class="cfg-audio"></div>
+        <div class="cfg-audio-fila"><b>Música del panel (MP3)</b><select id="cfgAltavozMusica"></select></div>
+        <p class="pista" id="cfgAudioNota"></p>
+        <h3>Entrada de audio</h3>
+        <p class="pista">Para revisar que llega sonido de la consola o del micrófono. El micrófono solo se usa mientras pruebas.</p>
+        <div class="cfg-audio-fila"><select id="cfgEntrada"><option value="">Entrada predeterminada</option></select><button type="button" class="btn" id="cfgEntradaProbar">Probar entrada</button></div>
+        <div class="medidor"><i id="cfgNivel"></i></div>
       </div>
       <div class="config-sec" data-s="musica" hidden>
         <h3>Música de fondo</h3>
@@ -710,7 +731,49 @@
 </dialog>
 
 <div class="avisos" id="avisos"></div>
+
+<dialog id="dlgEstudio" class="dlg-estudio">
+  <div class="es-cab">
+    <b>Estudio de fondos</b>
+    <input id="esNombre" placeholder="Nombre del fondo" maxlength="60">
+    <button class="btn" id="esAzar" title="Un diseño al azar">🎲 Sorpréndeme</button>
+    <span class="flex"></span>
+    <button class="btn sutil" id="esCerrar">Cerrar</button>
+  </div>
+  <div class="es-cuerpo">
+    <div class="es-izq">
+      <div class="es-formato"><button type="button" data-f="h" class="activa">16:9</button><button type="button" data-f="v">9:16 (vertical)</button></div>
+      <div class="es-vista" id="esVista"><canvas id="esLienzo"></canvas></div>
+      <div class="es-mis"><div class="es-tit">Mis fondos guardados</div><div class="es-lista" id="esMios"></div></div>
+    </div>
+    <div class="es-der">
+      <section><div class="es-tit">1 · Estilo</div><div class="es-looks" id="esLooks"></div></section>
+      <section><div class="es-tit">2 · Colores</div><div class="es-paletas" id="esPaletas"></div>
+        <div class="es-colores"><input type="color" id="esC0" title="Fondo"><input type="color" id="esC1" title="Medio"><input type="color" id="esC2" title="Luz"><input type="color" id="esC3" title="Brillo"><span class="pista">Del más oscuro al más claro</span></div></section>
+      <section><div class="es-tit">3 · Movimiento</div>
+        <label class="es-r"><span>Velocidad</span><input type="range" id="esVel" min="0" max="2.5" step=".05"><b id="esVelN"></b></label>
+        <label class="es-r"><span>Tamaño</span><input type="range" id="esEscala" min=".4" max="2.5" step=".05"></label>
+        <label class="es-r"><span>Detalle</span><input type="range" id="esDetalle" min="0" max="1" step=".02"></label>
+        <label class="es-r"><span>Brillo</span><input type="range" id="esBrillo" min="0" max="1" step=".02"></label>
+        <label class="es-r"><span>Giro</span><input type="range" id="esGiro" min="-90" max="90" step="1"></label></section>
+      <section><div class="es-tit">4 · Acabado <span class="pista">(hasta dos)</span></div><div class="chips-filtro es-chips" id="esAcabados"></div></section>
+      <section><div class="es-tit">5 · Palabra <span class="pista">(opcional)</span></div>
+        <div class="es-fila"><input id="esPalabra" placeholder="Por ejemplo: SANTO, ALELUYA, JESÚS" maxlength="40"><select id="esFuente"></select></div>
+        <div class="chips-filtro es-chips" id="esTextos"></div></section>
+    </div>
+  </div>
+  <div class="es-pie">
+    <button class="btn vivo" id="esUsar" title="Ponerlo de fondo ahora en todas las pantallas">Usar de fondo ahora</button>
+    <button class="btn primario" id="esGuardar">Guardar en mis fondos</button>
+    <button class="btn" id="esTema" title="Crea un tema con este fondo, con letra que se lee bien">Crear tema con este fondo</button>
+    <span class="flex"></span>
+    <select id="esDur" title="Duración del video"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+    <button class="btn" id="esGrabar" title="Graba un video que se repite sin cortes, para OBS u otros programas">Grabar video</button>
+    <div class="es-progreso" id="esProgreso" hidden><i></i></div>
+  </div>
+</dialog>
 <script src="/render.js"></script>
+<script src="/estudio-motor.js"></script>
 <script src="/temas-incluidos.js"></script>
 <script src="/qr.js"></script>
 <script src="/panel.js"></script>
@@ -720,5 +783,6 @@
 <script src="/config.js"></script>
 <script src="/spotify.js"></script>
 <script src="/diseno-a.js"></script>
+<script src="/estudio.js"></script>
 </body>
 </html>

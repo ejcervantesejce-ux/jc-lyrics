@@ -45,6 +45,7 @@
   // Velocidad general («Estilo rápido» del panel): 1 = normal, 2 = el doble de rápido, 0.5 = la mitad. El fondo puede quedar quieto (0).
   // También cada tema puede tener su propia velocidad de fondo y de cambio (se multiplican).
   const VEL = { fondo: 1, letras: 1, trans: 1, gFondo: 1, gTrans: 1 };
+  const MOV_BASE = 1.5; // los fondos animados se mueven un poco más que antes (en «Normal»)
   const numVel = (v, min) => { if (v === '' || v == null) return 1; v = Number(v); return Number.isFinite(v) && v > 0 ? Math.max(min, Math.min(3, v)) : v === 0 && min === 0 ? 0 : 1; };
   function velocidades(fz, tema) {
     fz = fz || {}; tema = tema || {};
@@ -383,6 +384,9 @@
       const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c);
       const k = opts.estatico ? .25 : .5;
       parar = fondoAnimado(c, f.slice(5), coloresTema(tema), { ancho: Math.round(W * k), alto: Math.round(H * k), unCuadro: !!opts.estatico, velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) });
+    } else if (f.startsWith('estudio') && tema.estudio && window.JC.fondoEstudio) {
+      if (opts.estatico) { const im = document.createElement('img'); im.src = window.JC.miniaturaEstudio(tema.estudio, 384, 216); Object.assign(im.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(im); }
+      else { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c); parar = window.JC.fondoEstudio(c, tema.estudio, { ancho: Math.round(W * .5), alto: Math.round(H * .5), velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) }); }
     } else if (f) {
       const esVid = /\.(mp4|webm|mov|m4v)$/i.test(f) && !opts.estatico;
       const m = document.createElement(esVid ? 'video' : 'img');
@@ -611,7 +615,7 @@
       if (opciones.ligero && !opciones.unCuadro && (cuenta++ & 1)) { requestAnimationFrame(cuadro); return; } // vistas previas a 30 cuadros por segundo
       medir();
       const dt = opciones.unCuadro || !prev ? 1 / 60 : Math.min(.1, (ahora - prev) / 1000), vf = opciones.unCuadro ? 1 : velFondo();
-      prev = ahora; tt += opciones.unCuadro ? 0 : dt * vf; m = opciones.unCuadro ? 1 : dt * 60 * vf; // m: cuánto se mueven las partículas en este cuadro
+      prev = ahora; tt += opciones.unCuadro ? 0 : dt * vf * MOV_BASE; m = opciones.unCuadro ? 1 : dt * 60 * vf * MOV_BASE; // m: cuánto se mueven las partículas en este cuadro
       const t = tt, s = Math.min(W, H), k1 = s / 1080;
       if (tipo === 'nubes' || tipo === 'cielo') {
         pintarBase(tipo === 'cielo' ? 0 : .55);

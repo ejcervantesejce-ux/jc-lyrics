@@ -101,6 +101,7 @@ let ajustes = {};
 let biblias = []; // [{abrev, nombre, archivo}]
 let youtube = []; // [{id, titulo}]
 let disenos = []; // diapositivas diseñadas por capas
+let estudio = []; // fondos hechos en el Estudio de fondos
 const cacheBiblia = new Map();
 
 function cargarTodo() {
@@ -110,6 +111,7 @@ function cargarTodo() {
   servicio = leerJSON('servicio.json', { titulo: 'Servicio', items: [] });
   youtube = leerJSON('youtube.json', []);
   disenos = leerJSON('disenos.json', []);
+  estudio = leerJSON('estudio.json', []);
   ajustes = leerJSON('ajustes.json', { tema: 'estrella-belen', logo: false });
   if (!buscarTema(ajustes.tema)) ajustes.tema = 'estrella-belen';
   ajustes.perfiles ||= [];
@@ -154,6 +156,7 @@ function difundir() {
   vivo.salidas = ajustes.salidas;
   vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
   vivo.forzar = ajustes.forzar || {};
+  vivo.audio = ajustes.audio || {};
   const msg = `data: ${JSON.stringify(vivo)}\n\n`;
   for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
 }
@@ -1123,7 +1126,7 @@ async function api(req, res, url) {
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
     return res.end(JSON.stringify(datos));
   }
@@ -1134,10 +1137,11 @@ async function api(req, res, url) {
     const unir = (lista, nuevos) => { let n = 0; for (const x of nuevos || []) { if (!x || !x.id) continue; const i = lista.findIndex(y => y.id === x.id); if (i >= 0) lista[i] = x; else { lista.push(x); n++; } } return n; };
     const nc = unir(canciones, r.canciones), nd = unir(disenos, r.disenos), nt = unir(temasUsuario, r.temas);
     canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+    if (Array.isArray(r.estudio)) { for (const f of r.estudio) if (f && f.id && !estudio.some(x => x.id === f.id)) estudio.push(f); guardarJSON('estudio.json', estudio); }
     guardarJSON('canciones.json', canciones); guardarJSON('disenos.json', disenos); guardarJSON('temas.json', temasUsuario);
     if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1145,7 +1149,7 @@ async function api(req, res, url) {
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {} })}\n\n`);
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
     if (esPanel) panelesAbiertos++;
@@ -1162,7 +1166,7 @@ async function api(req, res, url) {
     const local = esLocal(req);
     return json(res, { canciones, temas: todosTemas(), servicio, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
       drive: local ? { raices: raicesDrive() } : null, alias: ALIAS, version: VERSION,
-      biblias, medios: listaMedios(), logos: listaLogos(), fuentesPropias: listaFuentes(), disenos, libros: LIBROS, ips: ipsLocales(), puerto: PUERTO, nombreApp: NOMBRE_APP });
+      biblias, medios: listaMedios(), logos: listaLogos(), fuentesPropias: listaFuentes(), disenos, estudio, libros: LIBROS, ips: ipsLocales(), puerto: PUERTO, nombreApp: NOMBRE_APP });
   }
   // El panel publica lo que tiene abierto para que el celular lo vea
   if (p === '/api/panel-estado' && m === 'POST') {
@@ -1187,6 +1191,12 @@ async function api(req, res, url) {
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
     if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
+    // Audio: volumen y altavoz de cada pantalla ({ idSalida: { vol: 0..1, disp: 'nombre del altavoz' } })
+    if (cambio.audio && typeof cambio.audio === 'object') {
+      const a = {};
+      for (const [k, v] of Object.entries(cambio.audio)) if (v && typeof v === 'object') a[String(k).slice(0, 60)] = { vol: Math.max(0, Math.min(1, Number(v.vol ?? 1))), disp: String(v.disp || '').slice(0, 200) };
+      ajustes.audio = a; guardarJSON('ajustes.json', ajustes);
+    }
     if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
@@ -1432,6 +1442,21 @@ async function api(req, res, url) {
   if (p.startsWith('/api/fuentes/') && m === 'DELETE') {
     fs.rmSync(path.join(FUENTES, nombreSeguro(p.split('/').pop())), { force: true });
     return json(res, { ok: true, fuentesPropias: listaFuentes() });
+  }
+  // Estudio de fondos: guardar, cambiar y borrar fondos diseñados
+  if (p === '/api/estudio' && m === 'POST') {
+    const f = await cuerpoJSON(req);
+    if (!f || typeof f.diseno !== 'object') return json(res, { error: 'Falta el diseño' }, 400);
+    const item = { id: f.id || 'est-' + crypto.randomUUID().slice(0, 8), nombre: String(f.nombre || 'Mi fondo').trim().slice(0, 60) || 'Mi fondo', diseno: f.diseno, creado: f.creado || Date.now() };
+    const i = estudio.findIndex(x => x.id === item.id);
+    if (i >= 0) estudio[i] = item; else estudio.unshift(item);
+    guardarJSON('estudio.json', estudio);
+    return json(res, { ok: true, fondo: item, estudio });
+  }
+  if (p.startsWith('/api/estudio/') && m === 'DELETE') {
+    const id = decodeURIComponent(p.split('/').pop());
+    estudio = estudio.filter(x => x.id !== id); guardarJSON('estudio.json', estudio);
+    return json(res, { ok: true, estudio });
   }
   if (p === '/api/disenos' && m === 'POST') {
     const d = await cuerpoJSON(req);

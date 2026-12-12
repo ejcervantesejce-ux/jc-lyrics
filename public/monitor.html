@@ -15,6 +15,9 @@
   header h1 { font-size: 14px; margin: 0 6px 0 0; display: flex; align-items: center; gap: 8px; }
   .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--vivo); box-shadow: 0 0 8px var(--vivo); }
   .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .vol { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+  .vol input { width: 90px; accent-color: #2f7cf6; }
+  #altavozPrueba { font: inherit; font-size: 12px; color: var(--texto); background: #1f252c; border: 1px solid var(--borde); border-radius: 99px; padding: 4px 8px; max-width: 200px; }
   button { font: inherit; font-size: 12px; font-weight: 600; color: var(--texto); background: #1f252c; border: 1px solid var(--borde); border-radius: 99px; padding: 5px 12px; cursor: pointer; }
   button.activo { background: var(--oro); border-color: var(--oro); color: #111; }
   .flex { flex: 1; }
@@ -49,6 +52,8 @@
   <span class="flex"></span>
   <span class="pista">Se ve igual que en el proyector o en OBS. Sirve para practicar sin otra pantalla conectada.</span>
   <button id="sonido" title="Escuchar el sonido de los videos aquí">🔇 Sin sonido</button>
+  <label class="vol" title="Volumen de esta pantalla de prueba">🔈<input type="range" id="volPrueba" min="0" max="100" value="100"></label>
+  <select id="altavozPrueba" title="Por dónde sale el sonido de la prueba"><option value="">Altavoz predeterminado</option></select>
   <button id="completa" title="Ver en pantalla completa (Esc para salir)">⛶ Pantalla completa</button>
 </header>
 <main id="main" class="una"></main>
@@ -94,7 +99,7 @@
       const p = document.createElement('div');
       p.className = 'pantalla' + (s.formato === 'vertical' ? ' vertical' : s.formato === 'clasico' ? ' clasico' : '');
       const conSonido = sonido && i === 0;
-      p.innerHTML = `<div class="etiqueta"><b></b><span></span></div><div class="caja"><div class="marco${s.camara ? ' transparente' : ''}"><iframe allow="autoplay; fullscreen"></iframe></div></div>`;
+      p.innerHTML = `<div class="etiqueta"><b></b><span></span></div><div class="caja"><div class="marco${s.camara ? ' transparente' : ''}"><iframe allow="autoplay; fullscreen; speaker-selection"></iframe></div></div>`;
       p.querySelector('b').textContent = s.nombre;
       p.querySelector('span').textContent = (s.formato === 'vertical' ? '1080 × 1920' : s.formato === 'clasico' ? '1440 × 1080 (4:3)' : '1920 × 1080') + (s.camara ? ' · fondo transparente (cuadritos = se ve la cámara)' : '');
       // cada pantalla con su propia dirección para no pasar el límite de conexiones de Chrome
@@ -106,6 +111,23 @@
   }
   const textoSonido = () => { $('sonido').textContent = sonido ? '🔊 Con sonido' : '🔇 Sin sonido'; };
   textoSonido();
+  // Volumen y altavoz solo de la prueba (por ejemplo: que suene en las bocinas de la compu y no por el cable)
+  let audio = { vol: 1, disp: '' };
+  try { audio = { ...audio, ...JSON.parse(localStorage.getItem('jc-prueba-audio') || '{}') }; } catch {}
+  $('volPrueba').value = Math.round(audio.vol * 100);
+  const mandarAudio = () => { try { localStorage.setItem('jc-prueba-audio', JSON.stringify(audio)); } catch {} document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage({ jcAudio: audio }, '*'); } catch {} }); };
+  $('volPrueba').oninput = e => { audio.vol = e.target.value / 100; mandarAudio(); };
+  $('altavozPrueba').onchange = e => { audio.disp = e.target.value; mandarAudio(); };
+  async function listarAltavoces() {
+    try {
+      const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput' && d.label && d.deviceId !== 'default' && d.deviceId !== 'communications');
+      const sel = $('altavozPrueba');
+      sel.replaceChildren(new Option('Altavoz predeterminado', ''), ...ds.map(d => new Option(d.label, d.label)));
+      if (!ds.length) sel.title = 'Elegir altavoz funciona en el programa instalado (en el navegador, Windows decide)';
+      sel.value = ds.some(d => d.label === audio.disp) ? audio.disp : '';
+    } catch {}
+  }
+  if (navigator.mediaDevices) { listarAltavoces(); navigator.mediaDevices.addEventListener('devicechange', listarAltavoces); }
   $('sonido').onclick = () => { sonido = !sonido; try { localStorage.setItem('jc-prueba-sonido', sonido ? '1' : '0'); } catch {} textoSonido(); pintar(); };
   $('completa').onclick = () => { const m = document.querySelector('.marco'); (document.fullscreenElement ? document.exitFullscreen() : (modo === 'todas' ? document.documentElement : m).requestFullscreen()).catch(() => {}); };
   addEventListener('resize', ajustar);
@@ -118,7 +140,7 @@
   const repartir = () => document.querySelectorAll('iframe').forEach(f => { try { f.contentWindow.postMessage({ jcEstado: ultimo }, '*'); } catch {} });
   const es = new EventSource('/api/eventos');
   es.onmessage = ev => { ultimo = JSON.parse(ev.data); repartir(); };
-  addEventListener('message', ev => { if ([...document.querySelectorAll('iframe')].some(f => f.contentWindow === ev.source) && ev.data && ev.data.jcListo && ultimo) ev.source.postMessage({ jcEstado: ultimo }, '*'); });
+  addEventListener('message', ev => { if ([...document.querySelectorAll('iframe')].some(f => f.contentWindow === ev.source) && ev.data && ev.data.jcListo) { if (ultimo) ev.source.postMessage({ jcEstado: ultimo }, '*'); ev.source.postMessage({ jcAudio: audio }, '*'); } });
   pintar();
 })();
 </script>

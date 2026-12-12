@@ -37,7 +37,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.menu-crear')) $('menuCrear').hidden = true;
   const b = e.target.closest('[data-crear]'); if (!b) return;
   $('menuCrear').hidden = true;
-  ({ ia: () => abrirFondos('ia'), rapido: () => abrirFondos('rapido'), anuncio: abrirAnuncio, qr: abrirQR, drive: abrirDrive })[b.dataset.crear]();
+  ({ ia: () => abrirFondos('ia'), rapido: () => abrirFondos('rapido'), anuncio: abrirAnuncio, qr: abrirQR, drive: abrirDrive, estudio: () => window.abrirEstudio && abrirEstudio() })[b.dataset.crear]();
 });
 
 // ------------------------------------------------------------------ galería de temas
@@ -241,7 +241,7 @@ function pintarEditorTema() {
   const t = G.editando;
   $('geNombre').value = t.nombre || '';
   document.querySelectorAll('#gePestanas button').forEach(b => b.classList.toggle('activa', b.dataset.g === G.pestana));
-  const fondos = [['', 'Solo color'], ...JC.FONDOS_ANIM.map(a => ['anim:' + a.id, 'En movimiento: ' + a.nombre]), ...D.medios.filter(m => m.tipo !== 'youtube').map(m => [m.nombre, m.nombre])];
+  const fondos = [['', 'Solo color'], ...(D.estudio || []).map(f => ['estudio:' + f.id, 'Del Estudio: ' + f.nombre]), ...JC.FONDOS_ANIM.map(a => ['anim:' + a.id, 'En movimiento: ' + a.nombre]), ...D.medios.filter(m => m.tipo !== 'youtube').map(m => [m.nombre, m.nombre])];
   const campos = camposTema()[G.pestana].map(([ruta, nombre, tipo, a, b, c]) => {
     const v = leer(t, ruta);
     let control;
@@ -265,7 +265,9 @@ function pintarEditorTema() {
       control = el('select', { onchange: e => {
         let x = e.target.value;
         if (x === 'true') x = true; else if (x === 'false') x = false; else if (/^\d+$/.test(x) && /peso/.test(ruta)) x = Number(x);
-        escribir(t, ruta, x); refrescarTema();
+        escribir(t, ruta, x);
+        if (tipo === 'fondo' && typeof x === 'string' && x.startsWith('estudio:')) { const f = (D.estudio || []).find(y => 'estudio:' + y.id === x); if (f) t.estudio = f.diseno; }
+        refrescarTema();
       } }, ...ops.map(([val, txt]) => el('option', { value: String(val), text: txt })));
       control.value = v == null ? '' : String(v);
       if (/animacion$/.test(ruta) || ruta === 'transicion') { const sel = control; control = el('div', { class: 'sel-ver' }, sel); botonVisual(sel, ruta === 'transicion' ? 'trans' : 'anim'); }
@@ -817,7 +819,7 @@ function pintarEstiloRapido() {
   $('erAnim').classList.toggle('forzado', !!fz.animacion); $('erTrans').classList.toggle('forzado', !!fz.transicion);
   const tema = vivo.tema || {};
   $('erTema').textContent = (tema.nombre || 'Tema') + ' · Editar';
-  const f = vivo.fondo, nf = f ? (f.tipo === 'anim' ? ((JC.FONDOS_ANIM.find(x => x.id === f.src) || {}).nombre || f.src) : decodeURIComponent(String(f.src).split('/').pop())) : (tema.fondo ? (tema.fondo.startsWith('anim:') ? ((JC.FONDOS_ANIM.find(x => x.id === tema.fondo.slice(5)) || {}).nombre || '') : tema.fondo) + ' (del tema)' : 'Color del tema');
+  const f = vivo.fondo, nf = f ? (f.tipo === 'estudio' ? 'Estudio: ' + (f.nombre || '') : f.tipo === 'anim' ? ((JC.FONDOS_ANIM.find(x => x.id === f.src) || {}).nombre || f.src) : decodeURIComponent(String(f.src).split('/').pop())) : (tema.fondo ? (tema.fondo.startsWith('anim:') ? ((JC.FONDOS_ANIM.find(x => x.id === tema.fondo.slice(5)) || {}).nombre || '') : tema.fondo) + ' (del tema)' : 'Color del tema');
   $('erFondo').textContent = (vivo.sinFondo ? 'Oculto · ' : '') + nf + ' · Cambiar';
   for (const k in velLocal) if (fz[k] === velLocal[k]) delete velLocal[k];
   for (const [id, k] of VEL_CTL) if (document.activeElement !== $(id) && !velEnvio[k] && !(k in velLocal)) ponerVel(id, k, fz[k] ?? 1);

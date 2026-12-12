@@ -8,7 +8,8 @@
     document.querySelectorAll('#cfgNav button').forEach(b => b.classList.toggle('activa', b.dataset.s === s));
     dlg.querySelectorAll('.config-sec').forEach(x => x.hidden = x.dataset.s !== s);
     guardarLS('jc-config-sec', s);
-    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral })[s]?.();
+    if (s !== 'audio') pararEntrada();
+    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio })[s]?.();
   }
   document.querySelectorAll('#cfgNav button').forEach(b => b.onclick = () => seccion(b.dataset.s));
   window.abrirConfig = (s) => {
@@ -17,6 +18,55 @@
     seccion(s || leerLS('jc-config-sec', 'pantallas'));
   };
   $('btnConfig').onclick = () => abrirConfig();
+  dlg.addEventListener('close', () => pararEntrada());
+
+  // ---------------------------------------------------------------- Audio
+  async function dispositivos(tipo) {
+    try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === tipo && d.deviceId !== 'communications'); } catch { return []; }
+  }
+  async function pintarAudio() {
+    const salidas = (await dispositivos('audiooutput')).filter(d => d.deviceId !== 'default');
+    const conNombre = salidas.filter(d => d.label);
+    $('cfgAudioNota').textContent = conNombre.length ? 'Si en Windows las bocinas y el jack aparecen como un solo altavoz, Windows decide por dónde sale. En Realtek se pueden separar en su panel de sonido.'
+      : 'Para elegir el altavoz usa el programa instalado de J.C. Lyrics (en el navegador, Windows decide por dónde sale).';
+    const opciones = sel => sel.replaceChildren(new Option('Altavoz predeterminado de Windows', ''), ...conNombre.map(d => new Option(d.label, d.label)));
+    const audio = { ...(vivo.audio || {}) };
+    const guardar = () => enviar({ audio });
+    $('cfgAudioSalidas').replaceChildren(...(vivo.salidas || []).filter(s => !s.camara).map(s => {
+      const cfg = audio[s.id] || { vol: 1, disp: '' };
+      const sel = el('select', { onchange: e => { audio[s.id] = { ...(audio[s.id] || { vol: 1 }), disp: e.target.value }; guardar(); } });
+      opciones(sel); sel.value = conNombre.some(d => d.label === cfg.disp) ? cfg.disp : '';
+      const num = el('span', { class: 'pista', text: Math.round((cfg.vol ?? 1) * 100) + '%' });
+      const rango = el('input', { type: 'range', min: 0, max: 100, value: Math.round((cfg.vol ?? 1) * 100), oninput: e => { num.textContent = e.target.value + '%'; audio[s.id] = { ...(audio[s.id] || { disp: '' }), vol: e.target.value / 100 }; clearTimeout(rango._t); rango._t = setTimeout(guardar, 150); } });
+      return el('div', { class: 'cfg-audio-fila' }, el('b', { text: s.nombre }), el('span', { text: '🔈' }), rango, num, sel);
+    }));
+    const selM = $('cfgAltavozMusica'); opciones(selM);
+    selM.value = leerLS('jc-altavoz-musica', '');
+    selM.onchange = () => { guardarLS('jc-altavoz-musica', selM.value); window.aplicarAltavozMusica && aplicarAltavozMusica(); };
+    const entradas = await dispositivos('audioinput');
+    $('cfgEntrada').replaceChildren(new Option('Entrada predeterminada', ''), ...entradas.filter(d => d.deviceId !== 'default').map((d, i) => new Option(d.label || 'Entrada ' + (i + 1), d.deviceId)));
+  }
+  let entrada = null;
+  function pararEntrada() {
+    if (!entrada) return;
+    cancelAnimationFrame(entrada.raf); entrada.stream.getTracks().forEach(t => t.stop()); entrada.ctx.close().catch(() => {});
+    entrada = null; $('cfgEntradaProbar').textContent = 'Probar entrada'; $('cfgNivel').style.width = '0';
+  }
+  $('cfgEntradaProbar').onclick = async () => {
+    if (entrada) return pararEntrada();
+    try {
+      const id = $('cfgEntrada').value;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: id ? { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } : { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const ctx = new AudioContext(), an = ctx.createAnalyser(); an.fftSize = 1024; ctx.resume().catch(() => {});
+      ctx.createMediaStreamSource(stream).connect(an);
+      const datos = new Float32Array(an.fftSize);
+      entrada = { stream, ctx, raf: 0 };
+      $('cfgEntradaProbar').textContent = 'Detener';
+      const medir = () => { an.getFloatTimeDomainData(datos); let pico = 0; for (const x of datos) pico = Math.max(pico, Math.abs(x)); const db = 20 * Math.log10(pico || 1e-5); const n = Math.max(0, Math.min(1, (db + 60) / 60)); const b = $('cfgNivel'); b.style.width = (n * 100) + '%'; b.style.background = n > .92 ? '#ef3b45' : n > .75 ? '#e7c36a' : '#3ccf7a'; if (entrada) entrada.raf = requestAnimationFrame(medir); };
+      medir();
+      pintarAudio();
+    } catch (e) { avisar('No se pudo abrir la entrada de audio: ' + e.message, true); }
+  };
   // Desde otros lugares: abrir una ventana de la app cerrando esta
   const ir = fn => () => { dlg.close(); setTimeout(fn, 50); };
 
