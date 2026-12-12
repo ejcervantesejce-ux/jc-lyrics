@@ -36,6 +36,10 @@
   #cuenta .barra-t i { display: block; height: 100%; border-radius: 99px; transition: width .3s linear; }
   #cuenta.minimal { justify-content: flex-end; align-items: flex-start; padding: 0 0 90px 120px; }
   #cuenta.minimal .titulo { font-size: 44px; } #cuenta.minimal .reloj { font-size: 150px !important; }
+  #cuenta .logo-g { height: 300px; max-width: 70%; object-fit: contain; margin-bottom: -10px; filter: drop-shadow(0 8px 30px rgba(0,0,0,.5)); animation: jc-logo-g 1.2s cubic-bezier(.2,.7,.2,1); }
+  #cuenta .con-logo .gigante, #cuenta .gigante.chica { font-size: 440px; }
+  .vertical #cuenta .logo-g { height: 380px; }
+  @keyframes jc-logo-g { 0% { transform: scale(.6); opacity: 0; filter: blur(10px); } 100% { transform: none; opacity: 1; } }
   #cuenta .gigante { font-size: 620px; font-weight: 800; line-height: 1; animation: jc-latido 1s ease-out; font-variant-numeric: tabular-nums; }
   @keyframes jc-latido { 0% { transform: scale(1.6); opacity: 0; filter: blur(12px); } 25% { opacity: 1; filter: none; } 100% { transform: scale(1); opacity: 1; } }
   #cuenta .final { font-size: 170px; font-weight: 800; text-align: center; line-height: 1.05; padding: 0 80px; animation: jc-latido 1.2s ease-out; }
@@ -182,7 +186,9 @@
   }
   // Reproducir, pausar, reiniciar o silenciar el video que está al aire (archivo o YouTube)
   function controlMedio(ctl) {
+    // El video al aire; si no hay, el video de fondo
     let v = $('capa-anuncio').lastElementChild;
+    if (!v || ctl.capa === 'fondo') v = $('capa-fondo').lastElementChild;
     if (v && v._principal) v = v._principal;
     if (!v || !ctl) return;
     if (v.tagName === 'VIDEO') {
@@ -279,7 +285,7 @@
 
   function pintar(e) {
     estado = e;
-    JC.velocidades(e.forzar); // velocidad del fondo, de las letras y de las transiciones
+    JC.velocidades(e.forzar, temaActual(e)); // velocidad del fondo, de las letras y de las transiciones (general × tema)
     pintarCinta(e);
     const tema = temaActual(e);
     const c = (e.salidas || []).find(x => x.id === tipo);
@@ -301,7 +307,7 @@
     // Fondo: el elegido, o el del tema (imagen, video o animado «anim:nieve»)
     const fondoCapa = $('capa-fondo');
     let m = null;
-    if (!camara) {
+    if (!camara && !e.sinFondo) {
       if (e.fondo) m = e.fondo;
       else if (e.usarFondoTema !== false) {
         const n = (vertical && tema.fondoVertical) || tema.fondo;
@@ -313,7 +319,7 @@
     const kf = m ? JSON.stringify([m, m.tipo === 'anim' ? [tema.colorFondo, tema.colorRef, tema.colorLuz2] : 0]) : '';
     if (kf !== claveFondo) { claveFondo = kf; cambiarMedio(fondoCapa, m, false); }
     // Decoración del tema (viñeta, grano, marco) — solo con el fondo del tema
-    const deco = !camara && !e.fondo && e.usarFondoTema !== false ? tema.deco : null;
+    const deco = !camara && !e.sinFondo && !e.fondo && e.usarFondoTema !== false ? tema.deco : null;
     const kd = JSON.stringify([deco, tema.colorRef]);
     if (kd !== claveDeco) { claveDeco = kd; const cd = $('capa-deco'); cd.innerHTML = ''; cd.appendChild(JC.decoracion(deco, JC.coloresTema(tema), W, H)); }
     $('capa-deco').style.display = ver('fondo') ? '' : 'none';
@@ -345,6 +351,8 @@
     // Si el fondo animado queda tapado (pantalla negra o imagen/video a pantalla completa), deja de dibujarse para no gastar CPU
     const tapado = ((e.negro || cfg.activa === false) && !camara) || (e.anuncio && e.anuncio.src && e.anuncio.tipo !== 'anim' && ver('medio')) || !ver('fondo');
     for (const id of ['capa-fondo', 'capa-deco']) { if (tapado) $(id).dataset.pausa = '1'; else delete $(id).dataset.pausa; }
+    // Repetir o no el video al aire
+    $('capa-anuncio').querySelectorAll('video').forEach(v => { v.loop = e.medioBucle !== false; });
     // Videos de fondo a la velocidad elegida (quieto = en pausa)
     fondoCapa.querySelectorAll('video').forEach(v => {
       if (JC.vel.fondo === 0) { if (!v.paused) v.pause(); return; }
@@ -374,7 +382,8 @@
     const estilo = camara ? 'minimal' : (c.estilo || 'grande');
     const gigante = c.gigante && s <= 10 && s > 0 && !camara;
     const modo = final ? 'final' : gigante ? 'gigante' : estilo;
-    const clave = JSON.stringify([modo, c.titulo, c.final, tema.fuente, color, acento, vertical]);
+    const logoG = modo === 'gigante' && c.logoGrande !== false && estado.logoCfg !== null ? '/logos/' + encodeURIComponent(((estado.logoCfg) || { nombre: 'logo_LR_Peten_blanco.png' }).nombre) : '';
+    const clave = JSON.stringify([modo, c.titulo, c.final, tema.fuente, color, acento, vertical, logoG]);
     const base = vertical ? 200 : 260;
     if (clave !== claveCuenta) {
       claveCuenta = clave; segAnterior = -1;
@@ -382,7 +391,7 @@
       cont.style.fontFamily = JC.familia(tema.fuente || 'Montserrat'); cont.style.color = color;
       const tit = c.titulo ? `<div class="titulo" style="color:${acento}"></div>` : '';
       if (modo === 'final') cont.innerHTML = '<div class="final"></div>';
-      else if (modo === 'gigante') cont.innerHTML = '<div class="gigante"></div>';
+      else if (modo === 'gigante') { cont.innerHTML = logoG ? '<img class="logo-g" alt=""><div class="gigante chica"></div>' : '<div class="gigante"></div>'; if (logoG) { const im = cont.querySelector('.logo-g'); im.onerror = () => { im.remove(); cont.querySelector('.gigante').classList.remove('chica'); }; im.src = logoG; } }
       else if (modo === 'anillo') cont.innerHTML = `${tit}<div class="anillo" style="width:${vertical ? 760 : 620}px;height:${vertical ? 760 : 620}px;margin-top:20px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/><circle class="arco" cx="50" cy="50" r="46" fill="none" stroke="${acento}" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><div class="reloj"></div></div>`;
       else if (modo === 'tarjetas') cont.innerHTML = `${tit}<div class="tarjetas"></div>`;
       else if (modo === 'barra') cont.innerHTML = `${tit}<div class="reloj"></div><div class="barra-t"><i style="background:${acento}"></i></div>`;

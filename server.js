@@ -125,6 +125,8 @@ function cargarTodo() {
 let vivo = {
   fondo: null,        // {src, tipo:'imagen'|'video'} o null = usa el fondo del tema
   usarFondoTema: true,
+  sinFondo: false,   // F2: el fondo se oculta pero se recuerda cuál era
+  medioPausa: false, medioBucle: true,
   anuncio: null,      // {src, tipo}
   texto: null,        // {texto, texto2, ref, ref2, etiqueta}
   siguiente: null,    // texto de la siguiente diapositiva (para el predicador)
@@ -1178,7 +1180,9 @@ async function api(req, res, url) {
         guardarJSON('ajustes.json', ajustes);
       }
     });
-    for (const k of ['fondo', 'usarFondoTema', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
+    if (cambio.fondo && !('sinFondo' in cambio)) vivo.sinFondo = false; // elegir un fondo lo vuelve a mostrar
+    if ('anuncio' in cambio && !('medioPausa' in cambio)) vivo.medioPausa = false;
+    for (const k of ['fondo', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }

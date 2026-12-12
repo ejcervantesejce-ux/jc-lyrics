@@ -81,7 +81,8 @@ function prepararVentanasHijas(wc) {
 function abrirSalida(url, nombre, punto) {
   // Pantalla: la que pidió el panel; si no, la que no es la principal
   const todas = screen.getAllDisplays(), principal = screen.getPrimaryDisplay();
-  const destino = (punto && screen.getDisplayNearestPoint(punto)) || todas.find(d => d.id !== principal.id) || principal;
+  const esProyector = d => /epson|proyector|projector|beamer|benq|optoma|vivitek|viewsonic|infocus|\bpj\b/i.test(String(d.label || ''));
+  const destino = (punto && screen.getDisplayNearestPoint(punto)) || todas.find(d => d.id !== principal.id && esProyector(d)) || todas.find(d => d.id !== principal.id) || principal;
   let w = salidas.get(nombre);
   if (w && !w.isDestroyed()) { w.setFullScreen(false); w.setBounds(destino.bounds); w.loadURL(url); w.setFullScreen(true); w.focus(); return; }
   w = new BrowserWindow({

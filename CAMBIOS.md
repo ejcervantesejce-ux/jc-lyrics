@@ -1,5 +1,14 @@
 # Novedades de J.C. Lyrics
 
+## 0.6.4
+- Más fluida: elegir un tema ya no rehace toda la galería (de casi 1 segundo a menos de una décima), las miniaturas se dibujan una por una solo cuando se ven, y la pestaña Imágenes y videos abre al instante.
+- Fondo (F2): lo quita y al volver pone el MISMO fondo que tenías, no el del tema.
+- Videos: barra debajo de la vista con pausa/reproducir, desde el inicio, repetir sí/no y sonido. Volver a tocar el mismo video lo reinicia. También funciona con un video de fondo.
+- Temas: «Velocidad del fondo» y «Velocidad del cambio» en cada tema (Temas → Editar → General) y «Ritmo de las letras» (pestaña Letras).
+- Estilo rápido: botones para editar el tema en uso y para cambiar el fondo.
+- Proyectar reconoce solo el proyector (Epson u otro) por su nombre. Si eliges una pantalla a mano en Ajustes → Pantallas, esa manda.
+- Cuenta regresiva: en los últimos 10 segundos, el logo en grande arriba del número (casilla «Con el logo en grande»).
+
 ## 0.6.3
 - Velocidad a tu gusto (✨ Estilo → Velocidad): fondo, letras y transiciones, de «Muy lenta» a «Muy rápida». El fondo también puede quedar quieto, y los videos de fondo siguen la misma velocidad. «Normal» lo regresa todo como estaba.
 - Los paneles Estilo, Escenario y Celular ya no se aplastan en pantallas bajas: la columna se desplaza.

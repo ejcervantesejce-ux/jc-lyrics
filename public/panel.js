@@ -163,6 +163,7 @@ function alAire(p, i) {
   // Si había cuenta regresiva, se apaga al poner algo al aire (se puede volver a encender en Capas)
   if (vivo.cuenta && vivo.cuenta.hasta > Date.now()) { memoria.cuenta = vivo.cuenta; cambio.cuenta = null; }
   revelados = null;
+  if (d.medio && vivo.anuncio && vivo.anuncio.src === d.medio.src && /video|youtube/.test(d.medio.tipo || '')) { enviar({ medioCtl: { accion: 'reiniciar', n: Date.now() }, medioPausa: false }); marcarVivo(); return avisar('Video desde el inicio'); }
   if (d.medio) Object.assign(cambio, { anuncio: d.medio, texto: null, diseno: null });
   else if (d.pagina) Object.assign(cambio, { anuncio: null, texto: null, diseno: { pagina: d.pagina, n: Date.now() } });
   else {
@@ -619,13 +620,22 @@ $('btnYouTube').onclick = async () => {
 function proyectarMedio(nombre, titulo) { const p = { tipo: 'anuncios', titulo: titulo || nombre, medios: [nombre], diapos: [diapoMedio(nombre)].filter(Boolean) }; abrirPres(p); alAire(p, 0); }
 $('linkYouTube').onkeydown = e => { if (e.key === 'Enter') $('btnYouTube').click(); };
 let pararesAnim = [];
+let claveAnim = '', obsAnim = null;
 function pintarAnim() {
-  pararesAnim.forEach(p => p()); pararesAnim = [];
   const tema = (vivo && vivo.tema) || {};
+  // Se hacen una sola vez (y solo las que se ven); se rehacen si cambian los colores del tema
+  const clave = JSON.stringify(JC.coloresTema(tema));
+  if (clave === claveAnim && $('rejillaAnim').children.length) return;
+  claveAnim = clave;
+  pararesAnim.forEach(p => p()); pararesAnim = [];
+  if (obsAnim) obsAnim.disconnect();
+  obsAnim = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target._dibujar) { e.target._dibujar(); e.target._dibujar = null; obsAnim.unobserve(e.target); } }), { rootMargin: '200px' }) : null;
   $('rejillaAnim').replaceChildren(...JC.FONDOS_ANIM.map(a => {
-    const c = el('canvas');
+    const c = el('canvas', { width: 240, height: 135 });
+    c.style.background = tema.colorFondo || '#111';
     // miniatura quieta; se mueve solo al pasar el mouse (así el panel no se pone lento)
-    pararesAnim.push(JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135, unCuadro: true }));
+    c._dibujar = () => pararesAnim.push(JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135, unCuadro: true }));
+    if (obsAnim) obsAnim.observe(c); else c._dibujar();
     let mov = null;
     c.addEventListener('mouseenter', () => { mov = JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135 }); });
     c.addEventListener('mouseleave', () => { if (mov) mov(); mov = null; });
@@ -635,9 +645,32 @@ function pintarAnim() {
 }
 document.querySelectorAll('#ctlVideo [data-ctl]').forEach(b => b.onclick = () => {
   const accion = b.dataset.ctl;
-  if (accion === 'silencio') { const v = !vivo.medioMudo; return enviar({ medioMudo: v, medioCtl: { accion, valor: v, n: Date.now() } }); }
-  enviar({ medioCtl: { accion, n: Date.now() } });
+  controlVideo(accion);
 });
+// Controles del video al aire (o del video de fondo si no hay otro)
+function controlVideo(accion, capa) {
+  if (accion === 'silencio') { const v = !vivo.medioMudo; return enviar({ medioMudo: v, medioCtl: { accion, valor: v, n: Date.now(), capa } }); }
+  if (accion === 'alternar') accion = vivo.medioPausa ? 'play' : 'pausa';
+  if (accion === 'bucle') return enviar({ medioBucle: vivo.medioBucle === false });
+  enviar({ medioCtl: { accion, n: Date.now(), capa }, medioPausa: accion === 'pausa' });
+}
+function pintarBarraVideo(nombreMedio) {
+  const a = vivo.anuncio, f = !vivo.sinFondo && vivo.fondo;
+  const enAire = a && /video|youtube/.test(a.tipo || '') ? a : null;
+  const deFondo = !enAire && f && f.tipo === 'video' ? f : null;
+  const v = enAire || deFondo;
+  const barra = $('barraVideo'); barra.hidden = !v;
+  if (!v) return;
+  barra.dataset.capa = enAire ? 'anuncio' : 'fondo';
+  $('bvNombre').textContent = (enAire ? '' : 'Fondo: ') + nombreMedio(v);
+  $('bvPlay').textContent = vivo.medioPausa ? '▶' : '❚❚';
+  $('bvPlay').title = vivo.medioPausa ? 'Reproducir' : 'Pausa';
+  $('bvBucle').classList.toggle('on', vivo.medioBucle !== false);
+  $('bvBucle').hidden = !enAire || a.tipo === 'youtube';
+  $('bvMudo').textContent = vivo.medioMudo ? '🔇' : '🔊';
+  $('bvMudo').hidden = !enAire;
+}
+document.querySelectorAll('#barraVideo [data-bv]').forEach(b => b.onclick = () => controlVideo(b.dataset.bv, $('barraVideo').dataset.capa));
 
 // ------------------------------------------------------------------ cerrar la app
 $('btnCerrarApp').onclick = async () => {
@@ -955,7 +988,7 @@ $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPre
 function iniciarCuenta(hasta) {
   // La cuenta regresiva va sola sobre el fondo: quita letra y anuncios
   const estilo = (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande';
-  enviar({ cuenta: { hasta, desde: Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
+  enviar({ cuenta: { hasta, desde: Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
   clearInterval(carrusel); carrusel = null;
   presVivo = null; idxVivo = -1; marcarVivo();
 }
@@ -1012,9 +1045,10 @@ const limpiarTodo = () => {
 };
 const alternarNegro = () => enviar({ negro: !vivo.negro });
 const alternarLogo = () => enviar({ logo: !vivo.logo });
+// F2: oculta el fondo y al volver pone el MISMO que estaba (no el del tema)
 const alternarFondo = () => {
-  const hayFondo = vivo.fondo || vivo.usarFondoTema !== false;
-  enviar(hayFondo ? { fondo: null, usarFondoTema: false } : { fondo: null, usarFondoTema: true });
+  if (!vivo.sinFondo && (vivo.fondo || vivo.usarFondoTema !== false)) return enviar({ sinFondo: true });
+  enviar(vivo.fondo || vivo.usarFondoTema !== false ? { sinFondo: false } : { sinFondo: false, usarFondoTema: true });
 };
 $('btnQuitarTexto').onclick = limpiarTexto;
 $('btnLimpiar').onclick = limpiarTodo;
@@ -1027,7 +1061,7 @@ document.querySelectorAll('.interruptor[data-capa]').forEach(b => b.onclick = ()
 function pintarBotonesCapas() {
   $('btnNegro').classList.toggle('on', !!vivo.negro);
   $('btnLogo').classList.toggle('on', !!vivo.logo);
-  const hayFondo = !!(vivo.fondo || vivo.usarFondoTema !== false);
+  const hayFondo = !vivo.sinFondo && !!(vivo.fondo || vivo.usarFondoTema !== false);
   $('btnQuitarFondo').classList.toggle('on', hayFondo);
   $('txtSiguiente').textContent = vivo.siguiente ? vivo.siguiente.replace(/\n/g, ' / ') : '—';
   if (vivo.tema && document.activeElement !== $('selTema')) $('selTema').value = vivo.tema.id;
@@ -1045,7 +1079,9 @@ function pintarBotonesCapas() {
   $('capaMedioD').textContent = vivo.anuncio ? nombreMedio(vivo.anuncio) : memoria.anuncio ? 'Apagado: ' + nombreMedio(memoria.anuncio) : '—';
   $('capaFondo').classList.toggle('on', hayFondo);
   const tema = vivo.tema || {};
-  $('capaFondoD').textContent = vivo.fondo ? nombreMedio(vivo.fondo) : vivo.usarFondoTema !== false ? (tema.fondo ? tema.fondo.replace(/^anim:/, 'Animado: ') : 'Color del tema') + ' (tema)' : 'Sin fondo';
+  const descFondo = vivo.fondo ? nombreMedio(vivo.fondo) : vivo.usarFondoTema !== false ? (tema.fondo ? tema.fondo.replace(/^anim:/, 'Animado: ') : 'Color del tema') + ' (tema)' : 'Sin fondo';
+  $('capaFondoD').textContent = vivo.sinFondo ? 'Oculto: ' + descFondo : descFondo;
+  pintarBarraVideo(nombreMedio);
   $('capaLogo').classList.toggle('on', !!vivo.logo);
   $('capaLogoD').textContent = vivo.logoCfg ? vivo.logoCfg.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' ') : '';
   document.querySelector('[data-capa="texto"]').disabled = !vivo.texto && !vivo.diseno && !memoria.texto;
@@ -1114,6 +1150,8 @@ function hostAparte(nombre) {
   return `${location.protocol}//${nombre.toLowerCase().replace(/[^a-z0-9-]/g, '-')}.localhost:${location.port || 80}`;
 }
 // Abre la salida en la otra pantalla (proyector o TV), del tamaño de esa pantalla
+// Nombres con los que Windows y Mac muestran un proyector
+const esProyector = n => /epson|proyector|projector|beamer|benq|optoma|vivitek|viewsonic|infocus|hitachi|nec\b|panasonic|\bpj\b|lcd.?pj/i.test(String(n || ''));
 async function proyectar(s, pantallaElegida) {
   const todas = salidas.length ? salidas : ((typeof vivo !== 'undefined' && vivo.salidas) || []);
   s = s || todas.find(x => x.activa !== false && x.formato !== 'vertical' && !x.camara) || todas[0];
@@ -1126,7 +1164,10 @@ async function proyectar(s, pantallaElegida) {
       // ¿Esta salida tiene una pantalla asignada en Configuración?
       let asig = {}; try { asig = JSON.parse(localStorage.getItem('jc-pantallas') || '{}'); } catch {}
       const elegida = asig[s.id] && d.screens.find(x => (x.label + '|' + x.width + 'x' + x.height) === asig[s.id]);
-      const otra = elegida || d.screens.find(x => x !== d.currentScreen && !x.isPrimary) || d.screens.find(x => x !== d.currentScreen);
+      // Si no la elegiste a mano: el proyector (Epson u otro) se reconoce por su nombre
+      const proyector = !elegida && d.screens.find(x => x !== d.currentScreen && esProyector(x.label));
+      const otra = elegida || proyector || d.screens.find(x => x !== d.currentScreen && !x.isPrimary) || d.screens.find(x => x !== d.currentScreen);
+      if (proyector && !/Electron/.test(navigator.userAgent)) avisar('Proyector detectado: ' + proyector.label);
       hayOtra = !!otra;
       if (otra) pos = { left: otra.availLeft, top: otra.availTop, width: otra.availWidth, height: otra.availHeight };
     } else if (screen.isExtended === false) hayOtra = false;
@@ -1274,7 +1315,7 @@ document.querySelectorAll('#segVista button').forEach(b => b.onclick = () => {
 document.querySelectorAll('#pestanas button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#pestanas button').forEach(x => x.classList.toggle('activa', x === b));
   document.querySelectorAll('.pestana').forEach(p => p.classList.toggle('activa', p.id === 'p-' + b.dataset.p));
-  if (b.dataset.p === 'medios') pintarAnim(); else { pararesAnim.forEach(p => p()); pararesAnim = []; }
+  if (b.dataset.p === 'medios') pintarAnim();
   if (b.dataset.p === 'disenos') pintarDisenos();
   const foco = { canciones: 'buscarCancion', biblia: 'citaBiblia', texto: 'textoRapido' }[b.dataset.p];
   if (foco) $(foco).focus();
@@ -1482,8 +1523,7 @@ async function manejarControl(o) {
       }
       case 'video': {
         const accion = o.accion;
-        if (accion === 'silencio') { const v = !vivo.medioMudo; return enviar({ medioMudo: v, medioCtl: { accion, valor: v, n: Date.now() } }); }
-        if (['play', 'pausa', 'reiniciar'].includes(accion)) return enviar({ medioCtl: { accion, n: Date.now() } });
+        if (['play', 'pausa', 'reiniciar', 'silencio', 'alternar', 'bucle'].includes(accion)) controlVideo(accion, $('barraVideo').dataset.capa);
         return;
       }
       case 'agregarServicio': return $('btnAgregarServicio').click();
@@ -1501,7 +1541,7 @@ async function iniciar() {
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   pintarAtajos();
   const es = new EventSource('/api/eventos?rol=panel');
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar); pintarBotonesCapas(); };
+  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('spotify', () => window.dispatchEvent(new Event('jc-spotify')));
   let caidaDesde = 0, timerCaida = null;

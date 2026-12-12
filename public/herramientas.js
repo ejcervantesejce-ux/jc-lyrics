@@ -56,24 +56,79 @@ function abrirGaleria(id) {
   pintarGaleria();
 }
 $('galCerrar').onclick = () => $('dlgGaleria').close();
-$('dlgGaleria').addEventListener('close', () => { if (G.parar) G.parar(); G.parar = null; G.mini.forEach(p => p()); G.mini = []; });
+$('dlgGaleria').addEventListener('close', () => { if (G.parar) G.parar(); G.parar = null; });
 
+// Las tarjetas de la galería se hacen una sola vez y solo cuando se ven (así elegir y desplazarse va fluido)
+G.tarjetas = new Map();
+let obsTarjetas = null;
+// Se dibujan de una en una, entre cuadro y cuadro, para que nunca se trabe el desplazamiento
+const colaTarjetas = [];
+let colaActiva = false;
+function encolarTarjeta(info) {
+  if (info.hecho || info.enCola) return;
+  info.enCola = true; colaTarjetas.push(info);
+  if (!colaActiva) { colaActiva = true; requestAnimationFrame(seguirCola); }
+}
+function seguirCola() {
+  const t0 = performance.now();
+  let n = 0; // una tarjeta por cuadro (el ajuste de la letra corre justo después)
+  while (colaTarjetas.length && n < 1) { const i = colaTarjetas.shift(); i.enCola = false; if (i.nodo.isConnected) { dibujarTarjeta(i); n++; } }
+  if (colaTarjetas.length) setTimeout(() => requestAnimationFrame(seguirCola), 16); else colaActiva = false;
+}
+function dibujarTarjeta(info) {
+  if (info.hecho) return;
+  info.hecho = true;
+  info.parar = JC.escena(info.lienzo, info.tema, MUESTRAS.cancion, { estatico: true });
+  requestAnimationFrame(() => escalar(info.mini, info.lienzo));
+}
+function tarjetaTema(t) {
+  const clave = JSON.stringify(t);
+  let info = G.tarjetas.get(t.id);
+  if (info && info.clave === clave) return info;
+  if (info && info.parar) info.parar();
+  const lienzo = el('div'), mini = el('div', { class: 'mini-tema' }, lienzo);
+  mini.style.background = t.colorFondo || '#111';
+  const nombre = el('div', { class: 'tt-nombre' });
+  const nodo = el('button', { type: 'button', class: 'tarjeta-tema', onclick: () => elegirTemaGaleria(t.id) },
+    mini, nombre, el('div', { class: 'tt-cat', text: t.incluido ? t.categoria : 'Mío' }));
+  info = { clave, nodo, mini, lienzo, nombre, tema: t, hecho: false, parar: null };
+  nodo._info = info;
+  G.tarjetas.set(t.id, info);
+  return info;
+}
+function marcarTarjetas() {
+  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id;
+  for (const [id, info] of G.tarjetas) {
+    info.nodo.classList.toggle('sel', id === G.sel);
+    const k = [id === uso, id === usoB].join();
+    if (info.marcas === k) continue;
+    info.marcas = k;
+    info.nombre.replaceChildren(el('span', { text: info.tema.nombre }), id === uso ? el('i', { class: 'insignia', text: 'En uso' }) : '', id === usoB ? el('i', { class: 'insignia biblia', text: 'Biblia' }) : '');
+  }
+}
 function pintarGaleria() {
   const cats = ['Todos', ...TEMAS_INCLUIDOS.CATEGORIAS, ...(D.temas.some(t => !t.incluido) ? ['Mis temas'] : [])];
   $('galFiltros').replaceChildren(...cats.map(c => el('button', { type: 'button', class: c === G.filtro ? 'activo' : '', text: c, onclick: () => { G.filtro = c; pintarGaleria(); } })));
-  G.mini.forEach(p => p()); G.mini = [];
   const lista = D.temas.filter(t => G.filtro === 'Todos' || (t.categoria || 'Mis temas') === G.filtro);
-  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id;
-  $('galRejilla').replaceChildren(...lista.map(t => {
-    const lienzo = el('div'), mini = el('div', { class: 'mini-tema' }, lienzo);
-    G.mini.push(JC.escena(lienzo, t, MUESTRAS.cancion, { estatico: true }));
-    requestAnimationFrame(() => escalar(mini, lienzo));
-    return el('button', { type: 'button', class: 'tarjeta-tema' + (t.id === G.sel ? ' sel' : ''), onclick: () => { G.sel = t.id; G.editando = null; pintarGaleria(); } },
-      mini, el('div', { class: 'tt-nombre' }, el('span', { text: t.nombre }), t.id === uso ? el('i', { class: 'insignia', text: 'En uso' }) : null, t.id === usoB ? el('i', { class: 'insignia biblia', text: 'Biblia' }) : null),
-      el('div', { class: 'tt-cat', text: t.incluido ? t.categoria : 'Mío' }));
-  }));
+  for (const id of [...G.tarjetas.keys()]) if (!D.temas.some(t => t.id === id)) { const i = G.tarjetas.get(id); if (i.parar) i.parar(); G.tarjetas.delete(id); }
+  const nodos = lista.map(t => tarjetaTema(t).nodo);
+  const rej = $('galRejilla');
+  if (nodos.length !== rej.children.length || nodos.some((n, i) => rej.children[i] !== n)) rej.replaceChildren(...nodos);
+  if (!obsTarjetas && 'IntersectionObserver' in window) obsTarjetas = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target._info) { encolarTarjeta(e.target._info); obsTarjetas.unobserve(e.target); } }), { root: null, rootMargin: '300px' });
+  for (const n of nodos) { if (n._info.hecho) continue; if (obsTarjetas) obsTarjetas.observe(n); else dibujarTarjeta(n._info); }
   const t = D.temas.find(x => x.id === G.sel) || lista[0] || D.temas[0];
   if (t) G.sel = t.id;
+  pintarInfoGaleria();
+}
+function elegirTemaGaleria(id) {
+  if (G.sel === id && !G.editando) return;
+  G.sel = id; G.editando = null;
+  pintarInfoGaleria();
+}
+function pintarInfoGaleria() {
+  marcarTarjetas();
+  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id;
+  const t = D.temas.find(x => x.id === G.sel);
   $('galInfo').hidden = !!G.editando; $('galEditor').hidden = !G.editando;
   if (!G.editando && t) {
     $('galNombre').textContent = t.nombre;
@@ -142,6 +197,7 @@ const POSICIONES = [['centro', 'Centro'], ['arriba', 'Arriba'], ['abajo', 'Abajo
 const ALINEACIONES = [['centro', 'Centro'], ['izquierda', 'Izquierda'], ['derecha', 'Derecha']];
 const ADORNOS = [['', 'Ninguno'], ['linea', 'Línea'], ['rombo', 'Línea con rombo'], ['estrella', 'Línea con estrella'], ['puntos', 'Tres puntos']];
 const lista = arr => arr.map(a => [a.id, a.nombre]);
+const VEL_TEMA = quieto => [...(quieto ? [['0', 'Quieto']] : []), ['0.5', 'Muy lenta'], ['0.75', 'Lenta'], ['', 'Normal'], ['1.5', 'Rápida'], ['2', 'Muy rápida']];
 function camposTema() {
   const heredar = (ops) => [['', 'Igual que canciones'], ...ops];
   return {
@@ -151,7 +207,9 @@ function camposTema() {
       ['deco.vineta', 'Viñeta (bordes oscuros)', 'rango', 0, 1, .05], ['deco.grano', 'Grano de película', 'rango', 0, 1, .05],
       ['deco.marco', 'Marco', 'sel', [['', 'Ninguno'], ['fino', 'Fino'], ['doble', 'Doble'], ['esquinas', 'Esquinas con rombo']]],
       ['deco.degradado', 'Sombra para leer mejor', 'sel', [['', 'Ninguna'], ['abajo', 'Abajo'], ['arriba', 'Arriba']]],
+      ['velFondo', 'Velocidad del fondo', 'sel', VEL_TEMA(true)],
       ['deco.color', 'Color del marco', 'color'], ['transicion', 'Cambio entre diapositivas', 'sel', lista(JC.TRANSICIONES)],
+      ['velTrans', 'Velocidad del cambio', 'sel', VEL_TEMA(false)],
     ],
     letras: [
       ['fuente', 'Letra', 'fuente'], ['fuenteAcento', 'Letra de las palabras *resaltadas*', 'fuente'],
@@ -159,7 +217,7 @@ function camposTema() {
       ['tamano', 'Tamaño máximo', 'rango', 50, 180, 1], ['peso', 'Grosor', 'sel', PESOS],
       ['espaciado', 'Espacio entre letras', 'rango', -.02, .4, .01], ['interlineado', 'Espacio entre líneas', 'rango', .9, 1.7, .02],
       ['mayusculas', 'MAYÚSCULAS', 'chk'], ['cursiva', 'Cursiva', 'chk'],
-      ['efecto', 'Efecto', 'sel', lista(JC.EFECTOS)], ['estilo.animacion', 'Animación', 'sel', lista(JC.ANIMACIONES)],
+      ['efecto', 'Efecto', 'sel', lista(JC.EFECTOS)], ['estilo.animacion', 'Animación', 'sel', lista(JC.ANIMACIONES)], ['estilo.velocidad', 'Ritmo de las letras', 'sel', [['', 'Normal'], ['lenta', 'Lento'], ['rapida', 'Rápido']]],
       ['posicion', 'Posición', 'sel', POSICIONES], ['alineacion', 'Alineación', 'sel', ALINEACIONES], ['margenX', 'Margen a los lados', 'rango', 40, 500, 10],
     ],
     biblia: [
@@ -757,6 +815,10 @@ function pintarEstiloRapido() {
   $('erAnim').textContent = fz.animacion ? NOMBRE_ANIM(fz.animacion) : 'Como el tema o la canción';
   $('erTrans').textContent = fz.transicion ? NOMBRE_TRANS(fz.transicion) : 'Como el tema';
   $('erAnim').classList.toggle('forzado', !!fz.animacion); $('erTrans').classList.toggle('forzado', !!fz.transicion);
+  const tema = vivo.tema || {};
+  $('erTema').textContent = (tema.nombre || 'Tema') + ' · Editar';
+  const f = vivo.fondo, nf = f ? (f.tipo === 'anim' ? ((JC.FONDOS_ANIM.find(x => x.id === f.src) || {}).nombre || f.src) : decodeURIComponent(String(f.src).split('/').pop())) : (tema.fondo ? (tema.fondo.startsWith('anim:') ? ((JC.FONDOS_ANIM.find(x => x.id === tema.fondo.slice(5)) || {}).nombre || '') : tema.fondo) + ' (del tema)' : 'Color del tema');
+  $('erFondo').textContent = (vivo.sinFondo ? 'Oculto · ' : '') + nf + ' · Cambiar';
   for (const k in velLocal) if (fz[k] === velLocal[k]) delete velLocal[k];
   for (const [id, k] of VEL_CTL) if (document.activeElement !== $(id) && !velEnvio[k] && !(k in velLocal)) ponerVel(id, k, fz[k] ?? 1);
 }
@@ -776,6 +838,12 @@ for (const [id, k] of VEL_CTL) {
     velEnvio[k] = setTimeout(async () => { velLocal[k] = VEL_PASOS[Number($(id).value)][0]; await enviar({ forzar: { ...(vivo.forzar || {}), ...velLocal } }); velEnvio[k] = 0; }, 160);
   });
 }
+$('erTema').onclick = () => { abrirGaleria(vivo.tema && vivo.tema.id); };
+$('erFondo').onclick = () => {
+  const b = document.querySelector('#pestanas [data-p=medios]'); if (b) b.click();
+  const pr = document.querySelector('.principal'); if (pr && pr.classList.contains('cajon-plegado')) $('cajonPlegar').click();
+  setTimeout(() => { const r = $('rejillaAnim'); if (r && r.previousElementSibling) r.previousElementSibling.previousElementSibling.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
+};
 $('erVelNormal').onclick = async () => { for (const k in velLocal) delete velLocal[k]; await enviar({ forzar: { ...(vivo.forzar || {}), velFondo: 1, velLetras: 1, velTrans: 1 } }); VEL_CTL.forEach(([id]) => { $(id).value = 3; etiquetaVel(id); }); avisar('Velocidad normal'); };
 setInterval(pintarEstiloRapido, 800);
 // Botón «Ver opciones» junto a los selectores de animación y transición (canción y temas)

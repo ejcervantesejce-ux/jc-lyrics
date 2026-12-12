@@ -91,6 +91,13 @@
         <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
+      <div class="barra-video" id="barraVideo" hidden>
+        <button class="btn mini" data-bv="alternar" id="bvPlay" title="Pausa">❚❚</button>
+        <button class="btn mini" data-bv="reiniciar" title="Desde el inicio">⟲</button>
+        <button class="btn mini bv-bucle" data-bv="bucle" id="bvBucle" title="Repetir al terminar (encendido/apagado)">🔁</button>
+        <button class="btn mini" data-bv="silencio" id="bvMudo" title="Silenciar">🔊</button>
+        <span class="bv-nombre" id="bvNombre"></span>
+      </div>
       <div class="limpiar-rejilla">
         <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo<kbd data-acc="fondo">F2</kbd></button>
         <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Texto<kbd data-acc="texto">F3</kbd></button>
@@ -140,6 +147,8 @@
     </div>
     <div class="estilo-rapido panel-der" data-p="estilo" hidden>
       <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
+      <div class="er-fila"><span>Tema</span><button class="btn er-btn" id="erTema" title="Ver y editar el tema en uso (colores, letra, fondo y su velocidad)">—</button></div>
+      <div class="er-fila"><span>Fondo</span><button class="btn er-btn" id="erFondo" title="Elegir otro fondo: animados, imágenes o videos">—</button></div>
       <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
       <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
       <div class="er-vel-cab">Velocidad <button type="button" class="btn mini sutil" id="erVelNormal" title="Volver todo a la velocidad normal">Normal</button></div>
@@ -244,6 +253,7 @@
       </div>
       <label>Estilo <div class="chips-filtro" id="cuentaEstilos"><button type="button" data-e="grande" class="activo">Grande</button><button type="button" data-e="anillo">Anillo</button><button type="button" data-e="tarjetas">Tarjetas</button><button type="button" data-e="barra">Con barra</button><button type="button" data-e="minimal">Pequeña abajo</button></div></label>
       <label class="chk"><input type="checkbox" id="cuentaGigante" checked> Últimos 10 segundos en gigante</label>
+      <label class="chk"><input type="checkbox" id="cuentaLogo" checked> Con el logo en grande (últimos 10 segundos)</label>
       <label>Al terminar, mostrar <input id="cuentaFinal" placeholder="¡Feliz Año Nuevo 2027! (opcional)" list="finalesCuenta"></label>
       <datalist id="finalesCuenta"><option value="¡Feliz Año Nuevo!"><option value="¡Bienvenidos!"><option value="¡Comenzamos!"><option value="¡Feliz Navidad!"></datalist>
       <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button></div>

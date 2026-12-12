@@ -43,11 +43,13 @@
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
   const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
   // Velocidad general («Estilo rápido» del panel): 1 = normal, 2 = el doble de rápido, 0.5 = la mitad. El fondo puede quedar quieto (0).
-  const VEL = { fondo: 1, letras: 1, trans: 1 };
-  function velocidades(fz) {
-    const n = (v, min) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.max(min, Math.min(3, v)) : v === 0 && min === 0 ? 0 : 1; };
-    fz = fz || {};
-    VEL.fondo = n(fz.velFondo, 0); VEL.letras = n(fz.velLetras, .25); VEL.trans = n(fz.velTrans, .25);
+  // También cada tema puede tener su propia velocidad de fondo y de cambio (se multiplican).
+  const VEL = { fondo: 1, letras: 1, trans: 1, gFondo: 1, gTrans: 1 };
+  const numVel = (v, min) => { if (v === '' || v == null) return 1; v = Number(v); return Number.isFinite(v) && v > 0 ? Math.max(min, Math.min(3, v)) : v === 0 && min === 0 ? 0 : 1; };
+  function velocidades(fz, tema) {
+    fz = fz || {}; tema = tema || {};
+    VEL.gFondo = numVel(fz.velFondo, 0); VEL.letras = numVel(fz.velLetras, .25); VEL.gTrans = numVel(fz.velTrans, .25);
+    VEL.fondo = VEL.gFondo * numVel(tema.velFondo, 0); VEL.trans = VEL.gTrans * numVel(tema.velTrans, .25);
     return VEL;
   }
   // Estilos rápidos para canciones (inspirados en los lyric videos)
@@ -380,7 +382,7 @@
     if (f.startsWith('anim:')) {
       const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c);
       const k = opts.estatico ? .25 : .5;
-      parar = fondoAnimado(c, f.slice(5), coloresTema(tema), { ancho: Math.round(W * k), alto: Math.round(H * k), unCuadro: !!opts.estatico });
+      parar = fondoAnimado(c, f.slice(5), coloresTema(tema), { ancho: Math.round(W * k), alto: Math.round(H * k), unCuadro: !!opts.estatico, velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) });
     } else if (f) {
       const esVid = /\.(mp4|webm|mov|m4v)$/i.test(f) && !opts.estatico;
       const m = document.createElement(esVid ? 'video' : 'img');
@@ -481,7 +483,7 @@
     const claro = esClaro(base);
     let W = 0, H = 0, vivo = true;
     let tt = opciones.tiempo || (opciones.unCuadro ? 6 : 0), prev = 0, m = 1; // tiempo del fondo (avanza según la velocidad)
-    const velFondo = () => { const v = typeof opciones.velocidad === 'number' ? opciones.velocidad : VEL.fondo; return v >= 0 ? v : 1; };
+    const velFondo = () => { const v = typeof opciones.velocidad === 'function' ? opciones.velocidad() : typeof opciones.velocidad === 'number' ? opciones.velocidad : VEL.fondo; return v >= 0 ? v : 1; };
     const r = aleatorio(opciones.semilla || 7);
     let parts = [];
     const aux = {};
@@ -513,7 +515,7 @@
         parts = Array.from({ length: Math.round(150 * k) + 25 }, () => ({ x: r() * W, y: r() * H, z: r(), f: r() * 6.28, vx: (r() - .5) * .25, vy: (r() - .5) * .18 }));
         aux.grano = [0, 1, 2].map(() => { const c = lienzoChico(220, 220), g = c.getContext('2d'), im = g.createImageData(220, 220); for (let i = 0; i < im.data.length; i += 4) { const v = r() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 40; } g.putImageData(im, 0, 0); return ctx.createPattern(c, 'repeat'); });
       } else if (tipo === 'vidriera') {
-        const cw = 480, ch = Math.round(480 * H / W), c = lienzoChico(cw, ch), g = c.getContext('2d'), im = g.createImageData(cw, ch);
+        const cw = Math.min(480, Math.max(160, Math.round(W * .5))), ch = Math.round(cw * H / W), c = lienzoChico(cw, ch), g = c.getContext('2d'), im = g.createImageData(cw, ch);
         const paleta = [acento, acento2, mezcla(acento, '#ffffff', .3), mezcla(acento2, '#000000', .35), mezcla(acento, acento2, .5), mezcla(acento, '#000000', .3), mezcla(acento2, '#ffffff', .25)].map(rgb);
         const semillas = [], n = 9, m = Math.max(5, Math.round(9 * ch / cw));
         for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) semillas.push({ x: (i + .15 + r() * .7) * cw / n, y: (j + .15 + r() * .7) * ch / m, c: paleta[Math.floor(r() * paleta.length)] });
@@ -521,8 +523,8 @@
           let d1 = 1e9, d2 = 1e9, s1 = null;
           for (const s of semillas) { const d = Math.hypot(s.x - x, s.y - y); if (d < d1) { d2 = d1; d1 = d; s1 = s; } else if (d < d2) d2 = d; }
           const k2 = (y * cw + x) * 4;
-          if (d2 - d1 < 2.2) { im.data[k2] = 14; im.data[k2 + 1] = 10; im.data[k2 + 2] = 8; }
-          else { const luz = .55 + .45 * Math.min(1, (d2 - d1) / 22) - (y / ch) * .2; for (let q = 0; q < 3; q++) im.data[k2 + q] = s1.c[q] * luz; }
+          if (d2 - d1 < 2.2 * cw / 480) { im.data[k2] = 14; im.data[k2 + 1] = 10; im.data[k2 + 2] = 8; }
+          else { const luz = .55 + .45 * Math.min(1, (d2 - d1) / (22 * cw / 480)) - (y / ch) * .2; for (let q = 0; q < 3; q++) im.data[k2 + q] = s1.c[q] * luz; }
           im.data[k2 + 3] = 255;
         }
         g.putImageData(im, 0, 0); aux.c = c;
@@ -920,7 +922,7 @@
           ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = .5;
           const g = ctx.createLinearGradient(0, H * .7, 0, H); g.addColorStop(0, hex(base, 0)); g.addColorStop(1, hex(mezcla(base, acento, .25), .9)); ctx.fillStyle = g; ctx.fillRect(0, H * .7, W, H * .3);
         };
-        if (!aux.iniciado) { aux.iniciado = true; ctx.globalAlpha = 1; ctx.fillStyle = base; ctx.fillRect(0, 0, W, H); if (opciones.unCuadro) for (let i = 0; i < 150; i++) { paso(1 / 60 * 3); dibujar(); } }
+        if (!aux.iniciado) { aux.iniciado = true; ctx.globalAlpha = 1; ctx.fillStyle = base; ctx.fillRect(0, 0, W, H); if (opciones.unCuadro) for (let i = 0; i < 150; i++) { paso(1 / 60 * 3); if (i > 130) dibujar(); } } // miniatura: solo se dibujan los últimos pasos (la estela)
         const ahoraS = t; paso(Math.min(.05, ahoraS - (aux.tPrev || ahoraS))); aux.tPrev = ahoraS; dibujar();
       } else if (tipo === 'confeti') { // confeti que cae girando
         pintarBase(.35);

@@ -45,7 +45,7 @@
         sel.value = Object.keys(asig).find(k => asig[k] === clave) || '';
         return el('div', { class: 'cfg-pantalla' + (p.actual ? ' actual' : '') },
           el('div', { class: 'ico', text: p.actual ? '💻' : '📽' }),
-          el('div', { class: 'crece' }, el('b', { text: p.label + (p.isPrimary ? ' (principal)' : '') }), el('div', { class: 'pista', text: `${p.width} × ${p.height}${p.actual ? ' · aquí está el panel' : ''}` })),
+          el('div', { class: 'crece' }, el('b', { text: p.label + (p.isPrimary ? ' (principal)' : '') }), el('div', { class: 'pista', text: `${p.width} × ${p.height}${p.actual ? ' · aquí está el panel' : !sel.value && typeof esProyector === 'function' && esProyector(p.label) ? ' · proyector detectado: «Proyectar» va aquí solo' : ''}` })),
           el('label', { class: 'pista' }, 'Muestra ', sel),
           p.actual ? null : el('button', { type: 'button', class: 'btn mini primario', text: 'Proyectar aquí', onclick: () => { const id = sel.value || 'proyector'; const s = (vivo.salidas || []).find(x => x.id === id); proyectar(s, p); } }));
       }));
