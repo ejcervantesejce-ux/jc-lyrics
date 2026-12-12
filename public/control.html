@@ -297,6 +297,7 @@ $('bSalir').onclick = () => { PIN = ''; guardarLS('jc:pin', ''); pedirPin(); };
 function irA(v) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('activa', b.dataset.v === v));
   document.querySelectorAll('main > .vista').forEach(s => s.classList.toggle('activa', s.id === 'v-' + v));
+  document.querySelector('main').scrollTop = 0; // cada pestaña empieza arriba
   if (v !== 'vivo' && v !== 'servicio') cargar();
   guardarLS('jc:cel-vista', v);
 }

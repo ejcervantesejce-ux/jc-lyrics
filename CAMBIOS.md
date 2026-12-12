@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.1
+- Celular: cada pestaña empieza arriba (antes «Más» o «Fotos» se abrían a la mitad).
+
 ## 0.7.0
 - ✦ Estudio de fondos (✦ Crear → Estudio de fondos): diseña tus propios fondos en movimiento con 20 estilos, 12 paletas (o tus colores), 15 acabados (vidrio estriado, LED, grano, TV, prisma…), velocidad, tamaño, detalle, brillo y giro, y una palabra opcional con 8 tratamientos. Se guardan en «Mis fondos», se usan de fondo al instante, se convierten en tema, y se pueden grabar como video MP4 que se repite sin cortes (para OBS u otros programas). Se dibujan con la tarjeta de video: se ven fluidos y casi no gastan.
 - Celular renovado: botones más grandes, Fondo/Texto/Logo/Negro/Limpiar, controles del video, deslizar sobre la vista para avanzar, punto siguiente/anterior del servicio, Biblia con recientes y versículo siguiente, y en «Más»: música, cuenta regresiva (con −1 min/+1 min y pausa), mensajes al escenario, tema, fondos (también los del Estudio), velocidad, texto rápido y logo. Se reconecta solo, puede mantener la pantalla encendida y funciona acostado.
