@@ -120,6 +120,13 @@
   }
 
   function pintar() {
+    if (!estado.clientId && !pintar.verPasos) {
+      caja.replaceChildren(el('div', { class: 'sp-config' },
+        el('div', { class: 'sp-cab' }, el('span', { class: 'sp-logo', text: '●' }), el('b', { text: 'Spotify' }), el('span', { class: 'flex' }),
+          el('button', { type: 'button', class: 'btn mini sp-verde', text: 'Conectar', onclick: () => { pintar.verPasos = true; pintar(); } })),
+        el('p', { class: 'pista', style: 'margin:0', text: 'Busca canciones, cambia y controla el volumen aquí mismo (se configura una sola vez).' })));
+      return;
+    }
     if (!estado.clientId) {
       // Paso único: crear la «app» gratis en Spotify y pegar el Client ID
       caja.replaceChildren(el('div', { class: 'sp-config' },

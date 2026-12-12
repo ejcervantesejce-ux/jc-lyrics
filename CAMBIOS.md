@@ -1,5 +1,11 @@
 # Novedades de J.C. Lyrics
 
+## 0.6.3
+- Velocidad a tu gusto (✨ Estilo → Velocidad): fondo, letras y transiciones, de «Muy lenta» a «Muy rápida». El fondo también puede quedar quieto, y los videos de fondo siguen la misma velocidad. «Normal» lo regresa todo como estaba.
+- Los paneles Estilo, Escenario y Celular ya no se aplastan en pantallas bajas: la columna se desplaza.
+- Nuevo video en Imágenes y videos: «Invitacion Navidad 20 de diciembre». Se agrega una sola vez, no reemplaza nada de lo que ya subiste, y si lo borras no vuelve.
+- Música: Spotify aparece como una tarjeta pequeña con «Conectar»; los pasos salen solo al pulsarlo.
+
 ## 0.6.2
 - Programa instalado: la primera vez pregunta si ya usabas J.C. Lyrics y trae tus canciones, Biblias, medios, temas y ajustes de la carpeta anterior.
 

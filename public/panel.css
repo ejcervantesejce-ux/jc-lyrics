@@ -464,6 +464,12 @@ a.btn { color: inherit; text-decoration: none; display: inline-block; }
 .er-fila span { width: 70px; }
 .er-btn { flex: 1; text-align: left; font-size: 12px; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .er-btn.forzado { border-color: var(--oro); color: var(--oro); }
+.er-vel-cab { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--suave); text-transform: none; margin-top: 4px; }
+.er-vel-cab .btn { font-size: 11px; padding: 2px 8px; }
+.estilo-rapido label.er-v { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0; }
+.er-v input[type=range] { flex: 1; min-width: 0; width: auto; margin: 0; padding: 0; accent-color: #2f7cf6; height: 22px; cursor: pointer; background: none; border: 0; }
+.er-v b { width: 72px; text-align: right; font-size: 12px; color: var(--texto, #eef0f4); white-space: nowrap; }
+.er-v b.distinta { color: var(--oro); }
 .rejilla-elegir { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; max-height: 62vh; overflow: auto; padding: 2px; grid-auto-rows: max-content; }
 .tile-elegir { background: none; border: 0; padding: 0; cursor: pointer; color: var(--texto); text-align: left; display: flex; flex-direction: column; gap: 5px; }
 .tile-elegir .escenario { position: relative; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #243041, #0c1016); border: 2px solid var(--borde); }
@@ -746,3 +752,7 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .esc-rapidos { display: flex; flex-wrap: wrap; gap: 4px; }
 .esc-rapidos button { background: #2a2c39; border: 1px solid var(--borde); color: var(--texto); border-radius: 99px; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer; }
 .esc-rapidos button:hover { border-color: var(--acento); }
+
+/* La columna derecha no aplasta los paneles (Estilo, Escenario, Celular): se desplaza si no cabe */
+.der > * { flex-shrink: 0; }
+.der > .panel-der { max-height: none; overflow: visible; }

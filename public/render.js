@@ -42,6 +42,14 @@
     ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz'], ['prisma', 'Haces de luz (prisma)'], ['cuadricula', 'Cuadrícula retro'], ['ascender', 'Luces que ascienden'], ['humo', 'Humo (para neón)'], ['remolino', 'Remolino de color'], ['diagonal', 'Franja diagonal']].map(([id, nombre]) => ({ id, nombre }));
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
   const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
+  // Velocidad general («Estilo rápido» del panel): 1 = normal, 2 = el doble de rápido, 0.5 = la mitad. El fondo puede quedar quieto (0).
+  const VEL = { fondo: 1, letras: 1, trans: 1 };
+  function velocidades(fz) {
+    const n = (v, min) => { v = Number(v); return Number.isFinite(v) && v > 0 ? Math.max(min, Math.min(3, v)) : v === 0 && min === 0 ? 0 : 1; };
+    fz = fz || {};
+    VEL.fondo = n(fz.velFondo, 0); VEL.letras = n(fz.velLetras, .25); VEL.trans = n(fz.velTrans, .25);
+    return VEL;
+  }
   // Estilos rápidos para canciones (inspirados en los lyric videos)
   const PRESETS = [
     { id: 'video-oscuro', nombre: 'Lyric video · humo oscuro', estilo: { fuente: 'Josefin Sans', fuenteAcento: 'Permanent Marker', color: '#ffffff', acento: '#ffffff', mayusculas: true, animacion: 'video', transicion: 'disolver', resaltar: 'marcadas', efecto: 'sombra', velocidad: 'normal', tamano: 124, peso: 700, lineasCortas: 16 },
@@ -227,7 +235,7 @@
   }
   // Pone las animaciones (con su retraso) a las partes. Devuelve cuánto dura en total (s).
   function animar(t, animacion, velocidad, retrasoBase = 0) {
-    const f = VELOCIDAD[velocidad] || (typeof velocidad === 'number' ? velocidad : 1);
+    const f = (VELOCIDAD[velocidad] || (typeof velocidad === 'number' ? velocidad : 1)) / VEL.letras;
     const poner = (el, nombre, dur, delay) => { el.classList.add('jc-a'); el.style.animationName = nombre; el.style.animationDuration = dur * f + 's'; el.style.animationDelay = (retrasoBase + delay * f) + 's'; };
     const palabras = [...t.querySelectorAll('.w')], lineas = [...t.querySelectorAll('.ln')];
     const hayPartes = palabras.some(w => w.dataset.anim);
@@ -424,7 +432,7 @@
   };
   function entrar(el, tipo = 'fundido') {
     const [desde, , fin = {}, d = 450, curva = SUAVE] = ESTADOS[tipo] || ESTADOS.fundido;
-    const dur = tipo === 'corte' ? 0 : d;
+    const dur = tipo === 'corte' ? 0 : Math.round(d / VEL.trans);
     el.classList.add('jc-tr'); el.style.transitionDuration = dur + 'ms'; el.style.transitionTimingFunction = curva;
     Object.assign(el.style, { opacity: desde.opacity != null ? desde.opacity : 1, transform: desde.transform || '', filter: desde.filter || '', clipPath: desde.clipPath || '' });
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -434,12 +442,12 @@
   }
   function salir(el, tipo = 'fundido') {
     const [, hacia, fin = {}, d = 450] = ESTADOS[tipo] || ESTADOS.fundido;
-    const dur = tipo === 'corte' ? 0 : tipo === 'disolver' ? 750 : Math.round(d * .8);
+    const dur = tipo === 'corte' ? 0 : Math.round((tipo === 'disolver' ? 750 : d * .8) / VEL.trans);
     if (fin.clipPath && !el.style.clipPath) el.style.clipPath = fin.clipPath;
     if (tipo === 'disolver') { // cada palabra se deshace y se mueve un poco, como humo
       el.querySelectorAll('.w').forEach((w, i) => {
         const r = Math.sin(i * 12.9898) * 43758.5453 % 1;
-        w.style.transition = 'transform .75s ease-in, filter .75s ease-in, opacity .75s ease-in';
+        w.style.transition = ['transform', 'filter', 'opacity'].map(x => `${x} ${dur}ms ease-in`).join(', ');
         w.style.transform = `translate(${(r * 30).toFixed(1)}px, ${(-10 - Math.abs(r) * 26).toFixed(1)}px) scale(1.08)`;
         w.style.filter = 'blur(10px)';
       });
@@ -472,7 +480,8 @@
     const base = colores.fondo || '#0d1a17', acento = colores.acento || '#d6b26a', acento2 = colores.acento2 || mezcla(acento, '#ffffff', .45);
     const claro = esClaro(base);
     let W = 0, H = 0, vivo = true;
-    const t0 = performance.now() - (opciones.tiempo || (opciones.unCuadro ? 6 : 0)) * 1000;
+    let tt = opciones.tiempo || (opciones.unCuadro ? 6 : 0), prev = 0, m = 1; // tiempo del fondo (avanza según la velocidad)
+    const velFondo = () => { const v = typeof opciones.velocidad === 'number' ? opciones.velocidad : VEL.fondo; return v >= 0 ? v : 1; };
     const r = aleatorio(opciones.semilla || 7);
     let parts = [];
     const aux = {};
@@ -596,10 +605,12 @@
     function cuadro(ahora) {
       if (!vivo) return;
       // Tapado por un video, una imagen o la pantalla negra: no se dibuja (ahorra CPU)
-      if (!opciones.unCuadro && canvas.closest && canvas.closest('[data-pausa]')) { setTimeout(() => requestAnimationFrame(cuadro), 300); return; }
+      if (!opciones.unCuadro && canvas.closest && canvas.closest('[data-pausa]')) { prev = 0; setTimeout(() => requestAnimationFrame(cuadro), 300); return; }
       if (opciones.ligero && !opciones.unCuadro && (cuenta++ & 1)) { requestAnimationFrame(cuadro); return; } // vistas previas a 30 cuadros por segundo
       medir();
-      const t = (ahora - t0) / 1000, s = Math.min(W, H), k1 = s / 1080;
+      const dt = opciones.unCuadro || !prev ? 1 / 60 : Math.min(.1, (ahora - prev) / 1000), vf = opciones.unCuadro ? 1 : velFondo();
+      prev = ahora; tt += opciones.unCuadro ? 0 : dt * vf; m = opciones.unCuadro ? 1 : dt * 60 * vf; // m: cuánto se mueven las partículas en este cuadro
+      const t = tt, s = Math.min(W, H), k1 = s / 1080;
       if (tipo === 'nubes' || tipo === 'cielo') {
         pintarBase(tipo === 'cielo' ? 0 : .55);
         const { c, img } = aux, w = c.width, h = c.height, d = img.data;
@@ -633,7 +644,7 @@
         pintarBase();
         ctx.fillStyle = '#fff';
         for (const p of parts) {
-          p.y += (.35 + p.z * 1.1) * s / 900; p.x += Math.sin(t * .6 + p.f) * .35 * p.z;
+          p.y += ((.35 + p.z * 1.1) * s / 900) * m; p.x += (Math.sin(t * .6 + p.f) * .35 * p.z) * m;
           if (p.y > H + 5) { p.y = -5; p.x = r() * W; }
           ctx.globalAlpha = .25 + p.z * .6; ctx.beginPath(); ctx.arc(p.x, p.y, (1 + p.z * 3.2) * k1, 0, 6.28); ctx.fill();
         }
@@ -654,7 +665,7 @@
         pintarBase();
         ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
         for (const p of parts) {
-          p.y -= p.v * k1; p.x += Math.sin(t * .3 + p.f) * .3;
+          p.y -= (p.v * k1) * m; p.x += (Math.sin(t * .3 + p.f) * .3) * m;
           if (p.y < -p.rad) { p.y = H + p.rad; p.x = r() * W; }
           const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.rad);
           const c = p.oro ? acento : (claro ? acento2 : '#ffffff');
@@ -701,7 +712,7 @@
         ctx.drawImage(c, 0, 0, W, H);
         ctx.fillStyle = claro ? hex(mezcla(acento, '#ffffff', .4)) : '#fff';
         for (const p of parts) { // polvo en la luz
-          p.y += (.08 + p.z * .2) * k1; p.x += Math.sin(t * .3 + p.f) * .2; if (p.y > H) { p.y = 0; p.x = r() * W; }
+          p.y += ((.08 + p.z * .2) * k1) * m; p.x += (Math.sin(t * .3 + p.f) * .2) * m; if (p.y > H) { p.y = 0; p.x = r() * W; }
           ctx.globalAlpha = (.15 + .5 * p.z) * (.5 + .5 * Math.sin(t + p.f)) * Math.max(0, 1 - p.y / H * 1.2);
           ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 2.2) * k1, 0, 6.28); ctx.fill();
         }
@@ -710,7 +721,7 @@
         ctx.globalAlpha = 1; brillo(W * .5, H * .45, Math.max(W, H) * .6, acento, claro ? .25 : .16);
         ctx.globalCompositeOperation = claro ? 'source-over' : 'lighter';
         for (const p of parts) {
-          p.y += .06 * k1 * (1 + p.z); if (p.y > H + 10) { p.y = -10; p.x = r() * W; }
+          p.y += (.06 * k1 * (1 + p.z)) * m; if (p.y > H + 10) { p.y = -10; p.x = r() * W; }
           const b = Math.pow(Math.max(0, Math.sin(t * p.v + p.f)), 5);
           const tam = (p.b ? 16 : 6 + p.z * 7) * k1 * (.4 + b);
           if (b > .02) estrella4(p.x, p.y, tam, p.z > .6 ? mezcla(acento, '#ffffff', .55) : acento, b * (p.b ? .95 : .7));
@@ -721,7 +732,7 @@
         ctx.globalAlpha = 1; brillo(W * .5, H * .4, Math.max(W, H) * .55, acento, claro ? .14 : .1);
         ctx.globalCompositeOperation = claro ? 'multiply' : 'lighter';
         for (const p of parts) {
-          p.x += p.vx * k1 + Math.sin(t * .2 + p.f) * .08; p.y += p.vy * k1;
+          p.x += (p.vx * k1 + Math.sin(t * .2 + p.f) * .08) * m; p.y += (p.vy * k1) * m;
           if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
           const rad = (1 + p.z * 3.5) * k1;
           ctx.globalAlpha = (.12 + .45 * p.z) * (.6 + .4 * Math.sin(t * .7 + p.f));
@@ -747,7 +758,7 @@
         for (let i = 0; i < 3; i++) { ctx.setLineDash(i === 1 ? [4 * k1, 10 * k1] : []); ctx.lineDashOffset = t * 6 * (i % 2 ? 1 : -1); ctx.beginPath(); ctx.arc(cx, cy, s * (.28 + i * .13), 0, 6.28); ctx.stroke(); }
         ctx.setLineDash([]);
         const D = s * .2;
-        for (const p of parts) { p.x += p.vx * k1; p.y += p.vy * k1; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
+        for (const p of parts) { p.x += (p.vx * k1) * m; p.y += (p.vy * k1) * m; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
           const a = parts[i], b = parts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d < D) { ctx.globalAlpha = (1 - d / D) * (claro ? .55 : .4); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -780,7 +791,7 @@
         ctx.globalAlpha = 1; brillo(W * .5, H * 1.05, Math.max(W, H) * .75, acento, .45);
         ctx.globalCompositeOperation = 'lighter';
         for (const p of parts) {
-          p.y -= p.v * k1 * (1 + p.z); p.x += Math.sin(t * 1.4 + p.f) * .6 * k1;
+          p.y -= (p.v * k1 * (1 + p.z)) * m; p.x += (Math.sin(t * 1.4 + p.f) * .6 * k1) * m;
           if (p.y < -10) { p.y = H + 10; p.x = r() * W; }
           const vida = Math.max(0, Math.min(1, p.y / H * 1.3));
           const fl = .6 + .4 * Math.sin(t * 9 + p.f * 5);
@@ -834,7 +845,7 @@
       } else if (tipo === 'arboles') { // árboles hechos de luces que giran
         pintarBase(.4);
         ctx.fillStyle = '#fff';
-        for (const p of parts) { p.y += (.3 + p.z) * .5 * k1; p.x += Math.sin(t * .5 + p.f) * .3; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .2 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 2) * k1, 0, 6.28); ctx.fill(); }
+        for (const p of parts) { p.y += ((.3 + p.z) * .5 * k1) * m; p.x += (Math.sin(t * .5 + p.f) * .3) * m; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .2 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 2) * k1, 0, 6.28); ctx.fill(); }
         ctx.globalCompositeOperation = 'lighter';
         for (const a of aux.arboles) {
           const base = H * .98;
@@ -851,9 +862,9 @@
         pintarBase(.5);
         ctx.globalAlpha = 1; brillo(W * .5, H * .35, Math.max(W, H) * .6, acento, claro ? .2 : .14);
         ctx.fillStyle = '#fff';
-        for (const p of aux.nieve) { p.y += (.3 + p.z) * .6 * k1; p.x += Math.sin(t * .6 + p.f) * .3; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .25 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 1.8) * k1, 0, 6.28); ctx.fill(); }
+        for (const p of aux.nieve) { p.y += ((.3 + p.z) * .6 * k1) * m; p.x += (Math.sin(t * .6 + p.f) * .3) * m; if (p.y > H) { p.y = -4; p.x = r() * W; } ctx.globalAlpha = .25 + p.z * .5; ctx.beginPath(); ctx.arc(p.x, p.y, (.8 + p.z * 1.8) * k1, 0, 6.28); ctx.fill(); }
         for (const p of parts) {
-          p.y += (.15 + p.z * .5) * k1; p.x += Math.sin(t * .3 + p.f) * .25; p.giro += p.vg * .02;
+          p.y += ((.15 + p.z * .5) * k1) * m; p.x += (Math.sin(t * .3 + p.f) * .25) * m; p.giro += (p.vg * .02) * m;
           const tam = (14 + p.z * 46) * k1;
           if (p.y > H + tam) { p.y = -tam; p.x = r() * W; }
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.globalAlpha = (.25 + p.z * .6) * (claro ? .9 : .8);
@@ -879,7 +890,7 @@
         ctx.globalAlpha = 1; brillo(W * .5, H * .5, Math.max(W, H) * .55, acento, claro ? .16 : .1);
         ctx.lineWidth = Math.max(1, 1.6 * k1);
         for (const p of parts) {
-          p.x += p.vx * k1; p.y += p.vy * k1; p.giro += p.vg * .01;
+          p.x += (p.vx * k1) * m; p.y += (p.vy * k1) * m; p.giro += (p.vg * .01) * m;
           if (p.x < -p.rad) p.x = W + p.rad; if (p.x > W + p.rad) p.x = -p.rad; if (p.y < -p.rad) p.y = H + p.rad; if (p.y > H + p.rad) p.y = -p.rad;
           for (let anillo = 0; anillo < 2; anillo++) {
             const R = p.rad * (1 - anillo * .35);
@@ -899,7 +910,7 @@
             const n = 70 + Math.floor(r() * 40), vel = (2.2 + r() * 1.8) * k1 * 1.6;
             aux.rafagas.push(...Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + r() * .1, v = vel * (.75 + r() * .35); return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, c: r() < .7 ? c : c2 }; }));
           }
-          for (const q of aux.rafagas) { q.vx *= .985; q.vy = q.vy * .985 + .035 * k1; q.x += q.vx; q.y += q.vy; q.vida -= .0105; }
+          for (const q of aux.rafagas) { q.vx *= .985 ** m; q.vy = q.vy * .985 ** m + .035 * k1 * m; q.x += (q.vx) * m; q.y += (q.vy) * m; q.vida -= (.0105) * m; }
           aux.rafagas = aux.rafagas.filter(q => q.vida > 0);
         };
         const dibujar = () => {
@@ -915,7 +926,7 @@
         pintarBase(.35);
         ctx.globalAlpha = 1; brillo(W * .5, H * .3, Math.max(W, H) * .6, acento, claro ? .18 : .14);
         for (const p of parts) {
-          p.y += (.6 + p.z * 1.4) * k1; p.x += Math.sin(t * 1.2 + p.f) * .8 * k1; p.giro += p.vg;
+          p.y += ((.6 + p.z * 1.4) * k1) * m; p.x += (Math.sin(t * 1.2 + p.f) * .8 * k1) * m; p.giro += (p.vg) * m;
           if (p.y > H + 20) { p.y = -20; p.x = r() * W; }
           const w = (6 + p.z * 9) * k1, h = (10 + p.z * 12) * k1, flip = Math.cos(t * 3 + p.f);
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.scale(flip, 1); ctx.globalAlpha = .55 + p.z * .45;
@@ -965,7 +976,7 @@
         for (const p of parts) { const b = .3 + .7 * Math.abs(Math.sin(t * p.v + p.f)); ctx.globalAlpha = b * (.25 + p.z * .6); ctx.fillStyle = p.z > .9 ? acento : '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, (.5 + p.z * 1.6) * k1, 0, 6.28); ctx.fill(); }
         ctx.globalCompositeOperation = 'lighter';
         for (const q of aux.fugaces) {
-          q.x -= q.v * 4 * k1; q.y += q.v * 4 * k1 * .55;
+          q.x -= (q.v * 4 * k1) * m; q.y += (q.v * 4 * k1 * .55) * m;
           if (q.y > H * 1.1 || q.x < -W * .2) { q.x = W * (.3 + r()); q.y = -r() * H * .4; }
           const L = q.largo * W, g = ctx.createLinearGradient(q.x, q.y, q.x + L, q.y - L * .55); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.2, hex(acento, .6)); g.addColorStop(1, hex(acento, 0));
           ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 2.2 * k1; ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x + L, q.y - L * .55); ctx.stroke();
@@ -1003,7 +1014,7 @@
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
         ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
         for (const p of parts) {
-          p.x += p.vx * k1; p.y += p.vy * k1;
+          p.x += (p.vx * k1) * m; p.y += (p.vy * k1) * m;
           if (p.x < -p.R) p.x = W + p.R; if (p.x > W + p.R) p.x = -p.R; if (p.y < -p.R) p.y = H + p.R; if (p.y > H + p.R) p.y = -p.R;
           const a = p.a * (.7 + .3 * Math.sin(t * .3 + p.f));
           const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.R);
@@ -1190,7 +1201,7 @@
         const mapa = { fundido: 'jc-fade', subir: 'jc-sube', zoom: 'jc-zoom', desenfoque: 'jc-blur', deslizar: 'jc-izq' };
         const n = mapa[e.animacion] || 'jc-fade';
         const hijo = d.firstChild;
-        if (hijo) { hijo.classList.add('jc-a'); hijo.style.animationName = n; hijo.style.animationDuration = (.7 * (VELOCIDAD[e.velocidad] || 1)) + 's'; hijo.style.animationDelay = (e.retraso || 0) + 's'; }
+        if (hijo) { hijo.classList.add('jc-a'); hijo.style.animationName = n; hijo.style.animationDuration = (.7 * (VELOCIDAD[e.velocidad] || 1) / VEL.letras) + 's'; hijo.style.animationDelay = (e.retraso || 0) / VEL.letras + 's'; }
       }
     }
     return d;
@@ -1218,5 +1229,5 @@
     return () => parar.forEach(p => p());
   }
 
-  window.JC = { estiloDe, zona, ponerZona, escena, decoracion, coloresTema, mezcla, esClaro, ESTILOS_PARTE, ANIM_PARTE, PRESETS, revelar, contarPalabras, sinMarcas, FUENTES, ANIMACIONES, EFECTOS, TRANSICIONES, FONDOS_ANIM, ENTRADAS, asegurarCSS, armarTexto, animar, cajaTexto, ajustar, entrar, salir, fondoAnimado, pagina, elementoDOM, familia, hex };
+  window.JC = { vel: VEL, velocidades, estiloDe, zona, ponerZona, escena, decoracion, coloresTema, mezcla, esClaro, ESTILOS_PARTE, ANIM_PARTE, PRESETS, revelar, contarPalabras, sinMarcas, FUENTES, ANIMACIONES, EFECTOS, TRANSICIONES, FONDOS_ANIM, ENTRADAS, asegurarCSS, armarTexto, animar, cajaTexto, ajustar, entrar, salir, fondoAnimado, pagina, elementoDOM, familia, hex };
 })();

@@ -30,14 +30,31 @@ function asegurarCarpetas() {
   for (const d of [DATOS, MEDIOS, BIBLIAS, LOGOS, FUENTES]) fs.mkdirSync(d, { recursive: true });
   const iniLogos = path.join(RAIZ, 'datos-iniciales', 'logos');
   if (fs.existsSync(iniLogos) && fs.readdirSync(LOGOS).length === 0) {
-    for (const f of fs.readdirSync(iniLogos)) fs.copyFileSync(path.join(iniLogos, f), path.join(LOGOS, f));
+    for (const f of fs.readdirSync(iniLogos)) copiarArchivo(path.join(iniLogos, f), path.join(LOGOS, f));
   }
   // Primera vez: copiar los medios de ejemplo (fondos de Navidad, etc.)
   const ini = path.join(RAIZ, 'datos-iniciales', 'medios');
   if (fs.existsSync(ini) && fs.readdirSync(MEDIOS).length === 0) {
-    for (const f of fs.readdirSync(ini)) fs.copyFileSync(path.join(ini, f), path.join(MEDIOS, f));
+    for (const f of fs.readdirSync(ini)) copiarArchivo(path.join(ini, f), path.join(MEDIOS, f));
+  }
+  // Medios nuevos que llegan con una actualización (por ejemplo, un video de invitación): se agregan una sola vez.
+  // Nunca se reemplaza ni se borra lo que ya subiste, y si después lo borras no vuelve a aparecer.
+  const nuevos = path.join(RAIZ, 'datos-iniciales', 'medios-nuevos');
+  if (fs.existsSync(nuevos)) {
+    const reg = path.join(DATOS, 'medios-entregados.json');
+    let entregados = [];
+    try { entregados = JSON.parse(fs.readFileSync(reg, 'utf8')); } catch {}
+    let cambio = false;
+    for (const f of fs.readdirSync(nuevos)) {
+      if (entregados.includes(f)) continue;
+      try { if (!fs.existsSync(path.join(MEDIOS, f))) copiarArchivo(path.join(nuevos, f), path.join(MEDIOS, f)); entregados.push(f); cambio = true; }
+      catch (e) { console.error('No se pudo agregar', f, e.message); }
+    }
+    if (cambio) fs.writeFileSync(reg, JSON.stringify(entregados, null, 2));
   }
 }
+// Copia leyendo el archivo completo (funciona también dentro del programa instalado)
+function copiarArchivo(de, a) { fs.writeFileSync(a, fs.readFileSync(de)); }
 
 function leerJSON(nombre, porDefecto) {
   try { return JSON.parse(fs.readFileSync(path.join(DATOS, nombre), 'utf8')); }
@@ -1165,7 +1182,7 @@ async function api(req, res, url) {
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
-    if (cambio.forzar && typeof cambio.forzar === 'object') { ajustes.forzar = { animacion: String(cambio.forzar.animacion || ''), transicion: String(cambio.forzar.transicion || '') }; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
     if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }

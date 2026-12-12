@@ -13,6 +13,8 @@
     botones.forEach(b => b.classList.toggle('activo', b.dataset.panel === abierto));
     guardarLS('jc-panel-der', abierto);
     if (abierto === 'celular') pintarCelular();
+    // En pantallas bajas la columna se desplaza: que se vea el panel que se abrió
+    if (abierto && paneles[abierto]) requestAnimationFrame(() => paneles[abierto].scrollIntoView({ block: 'nearest' }));
   }
   botones.forEach(b => b.onclick = () => mostrar(b.dataset.panel));
   { const a = abierto; abierto = ''; if (a && paneles[a]) mostrar(a); }

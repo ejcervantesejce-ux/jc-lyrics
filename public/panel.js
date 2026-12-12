@@ -1501,7 +1501,7 @@ async function iniciar() {
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   pintarAtajos();
   const es = new EventSource('/api/eventos?rol=panel');
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); pintarBotonesCapas(); };
+  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar); pintarBotonesCapas(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('spotify', () => window.dispatchEvent(new Event('jc-spotify')));
   let caidaDesde = 0, timerCaida = null;

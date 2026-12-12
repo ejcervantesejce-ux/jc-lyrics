@@ -757,9 +757,26 @@ function pintarEstiloRapido() {
   $('erAnim').textContent = fz.animacion ? NOMBRE_ANIM(fz.animacion) : 'Como el tema o la canción';
   $('erTrans').textContent = fz.transicion ? NOMBRE_TRANS(fz.transicion) : 'Como el tema';
   $('erAnim').classList.toggle('forzado', !!fz.animacion); $('erTrans').classList.toggle('forzado', !!fz.transicion);
+  for (const k in velLocal) if (fz[k] === velLocal[k]) delete velLocal[k];
+  for (const [id, k] of VEL_CTL) if (document.activeElement !== $(id) && !velEnvio[k] && !(k in velLocal)) ponerVel(id, k, fz[k] ?? 1);
 }
 $('erAnim').onclick = async () => { const fz = vivo.forzar || {}; const r = await elegirVisual('anim', fz.animacion, 'Como el tema o la canción'); if (r === null) return; await enviar({ forzar: { ...fz, animacion: r } }); avisar(r ? 'Letras: ' + NOMBRE_ANIM(r) : 'Letras como el tema'); };
 $('erTrans').onclick = async () => { const fz = vivo.forzar || {}; const r = await elegirVisual('trans', fz.transicion, 'Como el tema'); if (r === null) return; await enviar({ forzar: { ...fz, transicion: r } }); avisar(r ? 'Transición: ' + NOMBRE_TRANS(r) : 'Transición como el tema'); };
+// Velocidad del fondo, de las letras y de las transiciones (pasos de la barrita)
+const VEL_PASOS = [[0, 'Quieto'], [.5, 'Muy lenta'], [.75, 'Lenta'], [1, 'Normal'], [1.5, 'Rápida'], [2, 'Muy rápida']];
+const VEL_CTL = [['erVelFondo', 'velFondo'], ['erVelLetras', 'velLetras'], ['erVelTrans', 'velTrans']];
+const velEnvio = {}, velLocal = {}; // velLocal: lo que se movió y aún no confirma el servidor
+function pasoDeVel(v) { let m = 3, d = 9; VEL_PASOS.forEach(([x], i) => { if (Math.abs(x - v) < d) { d = Math.abs(x - v); m = i; } }); return m; }
+function ponerVel(id, k, v) { const i = pasoDeVel(Number(v)); $(id).value = Math.max(Number($(id).min), i); etiquetaVel(id); }
+function etiquetaVel(id) { const [v, n] = VEL_PASOS[Number($(id).value)] || VEL_PASOS[3]; const b = $(id + 'N'); b.textContent = n; b.classList.toggle('distinta', v !== 1); }
+for (const [id, k] of VEL_CTL) {
+  $(id).addEventListener('input', () => {
+    etiquetaVel(id);
+    clearTimeout(velEnvio[k]);
+    velEnvio[k] = setTimeout(async () => { velLocal[k] = VEL_PASOS[Number($(id).value)][0]; await enviar({ forzar: { ...(vivo.forzar || {}), ...velLocal } }); velEnvio[k] = 0; }, 160);
+  });
+}
+$('erVelNormal').onclick = async () => { for (const k in velLocal) delete velLocal[k]; await enviar({ forzar: { ...(vivo.forzar || {}), velFondo: 1, velLetras: 1, velTrans: 1 } }); VEL_CTL.forEach(([id]) => { $(id).value = 3; etiquetaVel(id); }); avisar('Velocidad normal'); };
 setInterval(pintarEstiloRapido, 800);
 // Botón «Ver opciones» junto a los selectores de animación y transición (canción y temas)
 function botonVisual(sel, tipo) {

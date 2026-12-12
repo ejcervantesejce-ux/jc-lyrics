@@ -110,9 +110,9 @@
     </div>
     <div class="panel-der pop-musica" data-p="musica" hidden>
       <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
-      <div class="sp-caja" id="spCaja"></div>
       <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
       <div id="musLista" class="mus-lista"></div>
+      <div class="sp-caja" id="spCaja"></div>
     </div>
     <div class="panel-der" data-p="escenario" hidden>
       <div class="capas-encab">Monitor de escenario <span class="pista">para los músicos y el predicador: letra actual, lo que sigue, orden de la canción, hora y mensajes</span></div>
@@ -142,6 +142,10 @@
       <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
       <div class="er-fila"><span>Letras</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
       <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
+      <div class="er-vel-cab">Velocidad <button type="button" class="btn mini sutil" id="erVelNormal" title="Volver todo a la velocidad normal">Normal</button></div>
+      <label class="er-fila er-v" title="Qué tan rápido se mueve el fondo animado o el video de fondo"><span>Fondo</span><input type="range" id="erVelFondo" min="0" max="5" step="1" value="3"><b id="erVelFondoN">Normal</b></label>
+      <label class="er-fila er-v" title="Qué tan rápido entran las letras"><span>Letras</span><input type="range" id="erVelLetras" min="1" max="5" step="1" value="3"><b id="erVelLetrasN">Normal</b></label>
+      <label class="er-fila er-v" title="Qué tan rápido cambia de una diapositiva a otra"><span>Transición</span><input type="range" id="erVelTrans" min="1" max="5" step="1" value="3"><b id="erVelTransN">Normal</b></label>
     </div>
     <div class="mus-mini" id="musMini">
       <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música: Spotify, YouTube y MP3"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Spotify, YouTube o MP3</small></span></button>

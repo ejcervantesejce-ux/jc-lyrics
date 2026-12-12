@@ -279,6 +279,7 @@
 
   function pintar(e) {
     estado = e;
+    JC.velocidades(e.forzar); // velocidad del fondo, de las letras y de las transiciones
     pintarCinta(e);
     const tema = temaActual(e);
     const c = (e.salidas || []).find(x => x.id === tipo);
@@ -344,6 +345,15 @@
     // Si el fondo animado queda tapado (pantalla negra o imagen/video a pantalla completa), deja de dibujarse para no gastar CPU
     const tapado = ((e.negro || cfg.activa === false) && !camara) || (e.anuncio && e.anuncio.src && e.anuncio.tipo !== 'anim' && ver('medio')) || !ver('fondo');
     for (const id of ['capa-fondo', 'capa-deco']) { if (tapado) $(id).dataset.pausa = '1'; else delete $(id).dataset.pausa; }
+    // Videos de fondo a la velocidad elegida (quieto = en pausa)
+    fondoCapa.querySelectorAll('video').forEach(v => {
+      if (JC.vel.fondo === 0) { if (!v.paused) v.pause(); return; }
+      const r = Math.max(.25, Math.min(3, JC.vel.fondo));
+      if (v.playbackRate !== r) v.playbackRate = r;
+      if (v.paused && v.dataset.quieto) v.play().catch(() => {});
+      v.dataset.quieto = '';
+    });
+    if (JC.vel.fondo === 0) fondoCapa.querySelectorAll('video').forEach(v => (v.dataset.quieto = '1'));
     tic();
   }
 
