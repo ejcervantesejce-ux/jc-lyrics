@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.3
+- Logo en el centro: los nombres ahora dicen «PRS. HOMER GONZÁLES» y «PRSA. MARLENY GONZÁLES» (con S).
+
 ## 0.7.2
 - Celular renovado de nuevo, ahora con el mismo orden que la computadora: la vista de lo que está al aire, las capas (Fondo, Texto, Logo, Negro y «Solo fondo» para quitar la letra y dejar el fondo), las diapositivas en cuadritos con «AL AIRE», el Servicio en una hoja que se abre, y Anterior/Siguiente siempre abajo.
 - Celular más fluido: la vista se dibuja quieta (no gasta batería ni se traba); «▶ Movimiento» la muestra con movimiento si quieres.
@@ -7,7 +10,7 @@
 - Velocidad de la animación de las letras: en el celular (Más → Estilo), en ✨ Estilo, en la galería de temas, en cada tema y en cada canción, ahora con Muy lenta y Muy rápida.
 - Temas y fondos «solo en canciones»: en la galería, «Usar solo en canciones»; arriba, el selector ♪; y en Imágenes y videos (clic derecho), «Usar de fondo solo en canciones».
 - Tema nuevo «Grandeza»: amanecer dorado que se mueve despacio y la letra arriba.
-- Logo en el centro en grande: solo, con «PRS. HOMER GONZÁLEZ» o con «PRSA. MARLENY GONZÁLEZ» debajo (el texto se puede cambiar).
+- Logo en el centro en grande: solo, con «PRS. HOMER GONZÁLES» o con «PRSA. MARLENY GONZÁLES» debajo (el texto se puede cambiar).
 
 ## 0.7.1
 - Celular: cada pestaña empieza arriba (antes «Más» o «Fotos» se abrían a la mitad).
