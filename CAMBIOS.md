@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.6
+- «Proyectar» en la app de Windows y Mac ya no muestra «El navegador bloqueó la ventana»: la pantalla del proyector se abre directo, sin ventanas emergentes.
+
 ## 0.7.5
 - Más fluido al escribir (anuncios, canciones, texto): mientras escribes, la vista en vivo del panel deja quieto su fondo un momento y vuelve a moverse sola. Lo que sale al proyector no cambia.
 - El editor de canciones ya no rehace el fondo con cada letra que escribes, y la vista de anuncios espera a que hagas una pausa.

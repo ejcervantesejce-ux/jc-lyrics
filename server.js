@@ -1480,6 +1480,14 @@ async function api(req, res, url) {
     disenos = disenos.filter(d => d.id !== id); guardarJSON('disenos.json', disenos);
     return json(res, { ok: true });
   }
+  // App de escritorio: abrir la salida en el proyector directamente (sin ventana emergente que se pueda bloquear)
+  if (p === '/api/proyectar' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    if (!(EN_ELECTRON && global.jcElectron && global.jcElectron.proyectar)) return json(res, { electron: false });
+    const { url: dir, nombre, x, y } = await cuerpoJSON(req);
+    try { return json(res, global.jcElectron.proyectar(String(dir), String(nombre || 'jc-proyectar'), Number.isFinite(x) ? { x: x + 20, y: (y || 0) + 20 } : null)); }
+    catch (e) { return json(res, { error: e.message }, 400); }
+  }
   if (p === '/api/actualizar/revisar' && m === 'GET') {
     try { return json(res, await revisarActualizacion()); } catch (e) { return json(res, { error: e.message, actual: VERSION }, 400); }
   }

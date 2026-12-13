@@ -1250,9 +1250,17 @@ async function proyectar(s, pantallaElegida) {
   } catch {}
   if (hayOtra === false) { avisar('No encontré otra pantalla conectada. Te abro la pantalla de prueba.'); return abrirPrueba(s.id); }
   const p = pos || { left: screen.availLeft + 40, top: 40, width: 960, height: 540 };
-  const w = window.open(hostAparte('p-' + s.id) + '/salida/' + encodeURIComponent(s.id), 'jc-proyectar-' + s.id, `popup,left=${p.left},top=${p.top},width=${p.width},height=${p.height}`);
-  if (!w) return avisar('El navegador bloqueó la ventana. Permite las ventanas emergentes para esta app.', true);
+  const dir = hostAparte('p-' + s.id) + '/salida/' + encodeURIComponent(s.id);
+  // En la app de Windows/Mac se abre directo (no hay ventanas emergentes que se puedan bloquear)
+  if (/Electron/.test(navigator.userAgent)) {
+    try {
+      const r = await postJSON('/api/proyectar', { url: new URL(dir, location.href).href, nombre: 'jc-proyectar-' + s.id, x: pos ? pos.left : null, y: pos ? pos.top : null });
+      if (r && r.ok) return avisar('Proyectando en la otra pantalla');
+    } catch (e) { console.warn('proyectar:', e.message); }
+  }
+  const w = window.open(dir, 'jc-proyectar-' + s.id, `popup,left=${p.left},top=${p.top},width=${p.width},height=${p.height}`);
   if (/Electron/.test(navigator.userAgent)) return avisar('Proyectando en la otra pantalla');
+  if (!w) return avisar('El navegador bloqueó la ventana. En la barra de direcciones, toca el ícono de ventana bloqueada y elige «Permitir siempre».', true);
   avisar(pos ? 'Haz un clic en la pantalla del proyector: se pone en pantalla completa y se activa el sonido.' : 'Arrastra la ventana a la otra pantalla y haz clic en ella para pantalla completa.');
 }
 const tamSalida = s => s.formato === 'vertical' ? [1080, 1920] : s.formato === 'clasico' ? [1440, 1080] : [1920, 1080];

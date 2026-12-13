@@ -31,6 +31,13 @@ function cargarActualizador() {
 
 global.jcElectron = {
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
+  // El panel pide abrir una salida (proyector) directamente, sin depender de las ventanas emergentes
+  proyectar(url, nombre, punto) {
+    const u = new URL(url);
+    if (!/^(localhost|127\.0\.0\.1|.*\.localhost)$/.test(u.hostname) || !u.pathname.startsWith('/salida/')) throw new Error('Dirección no válida');
+    abrirSalida(url, nombre, punto);
+    return { ok: true };
+  },
   errorServidor(e) {
     if (e.code === 'EADDRINUSE') {
       dialog.showErrorBox('J.C. Lyrics', `El puerto ${puerto} ya lo está usando otro programa (¿J.C. Lyrics abierta con el método anterior?). Ciérralo y vuelve a abrir.`);
