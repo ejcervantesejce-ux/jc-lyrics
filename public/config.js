@@ -141,7 +141,6 @@
 
   // ---------------- Música
   $('cfgAbrirMusica').onclick = ir(() => { const b = document.querySelector('.btn-der[data-panel=musica]'); if (b && !b.classList.contains('activa')) b.click(); });
-  $('cfgSpotify').onclick = () => $('cfgAbrirMusica').click();
 
   // ---------------- Biblias
   function pintarBiblias() {

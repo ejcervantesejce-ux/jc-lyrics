@@ -532,15 +532,17 @@ function paginaAnuncio() {
   const tema = D.temas.find(t => t.id === $('anTema').value) || temaActivo();
   return armarAnuncio(datosAnuncio(), AN.diseno, tema, $('anFondo').value, $('anLogo').checked);
 }
-function previaAnuncio() {
+function previaAnuncio(e) {
   clearTimeout(anT);
+  // Al escribir se espera a que hagas una pausa y no se repite la animación (así no se traba)
+  const escribiendo = e && e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'file';
   anT = setTimeout(() => {
     if (AN.parar) AN.parar();
     const L = $('anLienzo'), tema = D.temas.find(t => t.id === $('anTema').value) || temaActivo();
     L.style.background = tema.colorFondo || '#000';
-    AN.parar = JC.pagina(L, paginaAnuncio(), { animar: true, colorFondo: tema.colorFondo, acento: tema.colorRef, acento2: tema.colorLuz2, ancho: 960, alto: 540 });
+    AN.parar = JC.pagina(L, paginaAnuncio(), { animar: !escribiendo, colorFondo: tema.colorFondo, acento: tema.colorRef, acento2: tema.colorLuz2, ancho: 960, alto: 540 });
     escalar($('anPrevia'), L);
-  }, 200);
+  }, escribiendo ? 400 : 120);
 }
 ['anTitulo', 'anSub', 'anFecha', 'anHora', 'anLugar', 'anDetalle', 'anFondo', 'anTema', 'anLogo'].forEach(id => $(id).addEventListener('input', previaAnuncio));
 async function guardarAnuncio() {
@@ -854,7 +856,13 @@ $('erFondo').onclick = () => {
   setTimeout(() => { const r = $('rejillaAnim'); if (r && r.previousElementSibling) r.previousElementSibling.previousElementSibling.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
 };
 $('erVelNormal').onclick = async () => { for (const k in velLocal) delete velLocal[k]; await enviar({ forzar: { ...(vivo.forzar || {}), velFondo: 1, velLetras: 1, velTrans: 1 } }); VEL_CTL.forEach(([id]) => { $(id).value = 3; etiquetaVel(id); }); avisar('Velocidad normal'); };
-setInterval(pintarEstiloRapido, 800);
+// Solo se vuelve a pintar si algo cambió (antes se repintaba cada 0.8 s aunque no hubiera cambios)
+let claveER = '';
+setInterval(() => {
+  if (document.hidden || !vivo) return;
+  const c = JSON.stringify([vivo.forzar, vivo.tema && vivo.tema.id, vivo.tema && vivo.tema.nombre, vivo.fondo, vivo.sinFondo, vivo.fondoCanciones, Object.keys(velLocal), Object.values(velEnvio)]);
+  if (c === claveER) return; claveER = c; pintarEstiloRapido();
+}, 800);
 // Botón «Ver opciones» junto a los selectores de animación y transición (canción y temas)
 function botonVisual(sel, tipo) {
   if (!sel || sel.dataset.visual) return;

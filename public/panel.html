@@ -16,7 +16,7 @@
   <nav class="tabs-app" id="tabsApp">
     <button class="activa" data-t="servicio" title="Proyectar en vivo">Servicio</button>
     <button data-t="editar" title="Editar la canción o el diseño que tienes abierto">Editar</button>
-    <button data-t="pantallas" title="Proyector, TV, OBS, formato y margen">Pantallas</button>
+    <button data-t="pantallas" title="Proyector, TV, formato y margen">Pantallas</button>
     <button data-t="ajustes" id="btnConfig" title="Configuración: celular y PIN, música, Biblias, atajos, respaldo">Ajustes</button>
   </nav>
   <span class="flex"></span>
@@ -74,6 +74,7 @@
         <button class="btn primario" id="btnAgregarServicio" disabled>Agregar al servicio</button>
       </div>
     </div>
+    <div class="centro-cuerpo">
     <div class="diapos" id="diapos">
       <div class="vacio">
         <h2>¿Cómo se usa?</h2>
@@ -85,6 +86,25 @@
         </ol>
       </div>
     </div>
+    <aside class="tira-temas" id="tiraTemas">
+      <div class="tt-cab">
+        <b>Temas</b>
+        <button class="btn mini sutil" id="ttCerrar" title="Esconder la tira de temas">›</button>
+      </div>
+      <label class="tt-campo">Usar en
+        <select id="ttDonde">
+          <option value="auto">Lo que está abierto</option>
+          <option value="todo">Todo</option>
+          <option value="canciones">Solo canciones</option>
+          <option value="biblia">Solo la Biblia</option>
+        </select>
+      </label>
+      <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para esta canción</label>
+      <select id="ttFiltro" class="tt-campo"></select>
+      <div class="tt-lista" id="ttLista"></div>
+    </aside>
+    <button class="tt-abrir" id="ttAbrir" title="Mostrar la tira de temas" hidden>‹ Temas</button>
+    </div>
   </section>
 
   <!-- Servicio y vista previa -->
@@ -92,7 +112,7 @@
   <section class="col der">
     <div class="vista">
       <div class="vista-encab"><span class="punto-vivo"></span> Salida
-        <div class="segmento" id="segVista"><button data-v="horizontal" class="activa">Horizontal</button><button data-v="vertical">Vertical</button><button data-v="camara">Cámara</button></div>
+        <div class="segmento" id="segVista" hidden><button data-v="horizontal" class="activa">Horizontal</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
       <div class="barra-video" id="barraVideo" hidden>
@@ -115,15 +135,15 @@
     <div class="barra-der" id="barraDer">
       <button class="btn-der" data-panel="capas" title="Logo, reloj, texto, video y fondo que están al aire">☰ Capas</button>
       <button class="btn-der" data-panel="estilo" title="Cómo aparecen las letras y la transición">✨ Estilo</button>
-      <button class="btn-der" data-panel="musica" title="YouTube, Spotify o tu música, con su volumen">♫ Música</button>
+      <button class="btn-der" data-panel="musica" title="Tu música MP3, con su volumen">♫ Música</button>
       <button class="btn-der" data-panel="celular" title="Controla la app desde tu teléfono">📱 Celular</button>
       <button class="btn-der" data-panel="escenario" title="Monitor de escenario para músicos y predicador: mensajes y cronómetro">🎤 Escenario</button>
     </div>
     <div class="panel-der pop-musica" data-p="musica" hidden>
       <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
-      <div class="mus-fuentes"><input id="musLink" placeholder="Pega un link de YouTube o Spotify"><button class="btn mini" id="musPoner">Poner</button><button class="btn mini" id="musArchivo" title="Música de tu computadora (MP3)">MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden></div>
+      <div class="mus-fuentes"><button class="btn mini primario" id="musArchivo" title="Música de tu computadora (MP3)">＋ Agregar MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden><span class="pista">Los videos de YouTube están en Medios → En línea</span></div>
+      <input id="musLink" hidden><button id="musPoner" hidden></button>
       <div id="musLista" class="mus-lista"></div>
-      <div class="sp-caja" id="spCaja"></div>
     </div>
     <div class="panel-der" data-p="escenario" hidden>
       <div class="capas-encab">Monitor de escenario <span class="pista">para los músicos y el predicador: letra actual, lo que sigue, orden de la canción, hora y mensajes</span></div>
@@ -142,7 +162,7 @@
     </div>
     <div class="capas-panel panel-der" data-p="capas" hidden>
       <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
-      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos">Elegir…</button></div>
+      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos" title="Centro o esquinas, con o sin el nombre de los pastores">Centro / esquinas…</button></div>
       <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
       <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
       <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span>
@@ -161,7 +181,7 @@
       <label class="er-fila er-v" title="Qué tan rápido cambia de una diapositiva a otra"><span>Transición</span><input type="range" id="erVelTrans" min="1" max="5" step="1" value="3"><b id="erVelTransN">Normal</b></label>
     </div>
     <div class="mus-mini" id="musMini">
-      <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música: Spotify, YouTube y MP3"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Spotify, YouTube o MP3</small></span></button>
+      <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música (MP3)"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Tu música MP3</small></span></button>
       <button class="mus-mini-play" id="musMiniPlay" title="Reproducir / pausa" hidden>▶</button>
     </div>
   </section>
@@ -209,22 +229,45 @@
     </div>
 
     <div class="pestana" id="p-medios">
-      <div class="fila"><input id="linkYouTube" type="url" placeholder="Pega un link de YouTube (o Ctrl+V en cualquier parte)"><button class="btn primario" id="btnYouTube">Proyectar</button></div>
-      <div class="fila tres-btn"><button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button><button class="btn" data-crear="rapido">Fondo rápido</button></div>
-      <div class="soltar" id="zonaSoltar">Arrastra aquí imágenes o videos<br><small>o</small> <button class="btn" id="btnSubir">Elegir archivos…</button>
-        <input type="file" id="archivoMedio" accept="image/*,video/*" multiple hidden></div>
-      <div class="fila acciones-medios">
-        <button class="btn" id="btnVerAnuncios" disabled>Ver seleccionados como anuncios</button>
+     <div class="medios-cuerpo">
+      <aside class="medios-cats" id="mediosCats">
+        <button type="button" data-c="todo" class="activa">Todo <i id="nMedTodo"></i></button>
+        <button type="button" data-c="imagen">Imágenes <i id="nMedImagen"></i></button>
+        <button type="button" data-c="video">Videos <i id="nMedVideo"></i></button>
+        <button type="button" data-c="linea" title="Videos de YouTube">En línea <i id="nMedLinea"></i></button>
+        <button type="button" data-c="estudio">Fondos del Estudio</button>
+        <button type="button" data-c="anim">Fondos animados</button>
+      </aside>
+      <div class="medios-cont">
+        <div class="medios-barra" data-para="todo imagen video">
+          <div class="soltar" id="zonaSoltar"><button class="btn primario" id="btnSubir">＋ Subir imágenes o videos</button> <small>o arrástralos aquí</small>
+            <input type="file" id="archivoMedio" accept="image/*,video/*" multiple hidden></div>
+          <button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button><button class="btn" data-crear="rapido">Fondo rápido</button>
+          <button class="btn" id="btnVerAnuncios" disabled>Ver seleccionados como anuncios</button>
+          <label class="ajuste-medios">Si no son Full HD
+            <select id="selAjuste"><option value="difuminado">Fondo difuminado</option><option value="llenar">Llenar (recorta)</option><option value="barras">Barras negras</option><option value="estirar">Estirar</option></select>
+          </label>
+        </div>
+        <div class="medios-barra" data-para="linea">
+          <button class="btn primario" id="btnAnadirLinea">＋ Añadir</button>
+          <span class="pista">Pega el link de YouTube. Luego: <b>Al aire</b> lo proyecta con video, <b>Escuchar</b> lo pone de música de fondo (solo en la computadora). También funciona Ctrl+V en cualquier parte.</span>
+        </div>
+        <div class="medios-barra" data-para="estudio">
+          <button class="btn primario" data-crear="estudio">✦ Abrir el Estudio de fondos</button>
+          <span class="pista">Clic: de fondo para todo · clic derecho: más opciones</span>
+        </div>
+        <div class="medios-barra" data-para="anim"><span class="pista">Usan los colores del tema. Clic: de fondo para todo · clic derecho: solo en canciones.</span></div>
+        <div class="rejilla-medios" id="rejillaMedios" data-para="todo imagen video linea"></div>
+        <div class="rejilla-medios" id="rejillaEstudio" data-para="estudio"></div>
+        <div class="rejilla-medios" id="rejillaAnim" data-para="anim"></div>
       </div>
-      <label>Imágenes y videos que no son Full HD
-        <select id="selAjuste"><option value="difuminado">Completas, con fondo difuminado (recomendado)</option><option value="llenar">Llenar la pantalla (recorta bordes)</option><option value="barras">Completas, con barras negras</option><option value="estirar">Estirar (puede deformar)</option></select>
-      </label>
-      <div class="rejilla-medios" id="rejillaMedios"></div>
-      <h4 class="sub-tit">Mis fondos del Estudio <button class="btn mini primario" data-crear="estudio">✦ Abrir el Estudio</button></h4>
-      <div class="rejilla-medios" id="rejillaEstudio"></div>
-      <h4 class="sub-tit">Fondos animados</h4>
-      <p class="pista">Usan los colores del tema. Clic para ponerlo de fondo.</p>
-      <div class="rejilla-medios" id="rejillaAnim"></div>
+     </div>
+     <dialog id="dlgLinea" class="ventana dlg-chico"><div class="dlg-c">
+       <h3>Añadir de YouTube</h3>
+       <label>Link del video <input id="linkYouTube" type="url" placeholder="https://youtube.com/…"></label>
+       <label>Nombre (opcional) <input id="nombreYouTube" placeholder="Por ejemplo: Me alegraré"></label>
+       <div class="fila"><button class="btn" id="btnLineaCancelar">Cancelar</button><span class="flex"></span><button class="btn" id="btnLineaGuardar">Solo guardar</button><button class="btn primario" id="btnYouTube">Guardar y proyectar</button></div>
+     </div></dialog>
     </div>
 
     <div class="pestana" id="p-disenos">
@@ -545,7 +588,7 @@
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
         <button type="button" data-s="celular">📱 Celular y PIN</button>
         <button type="button" data-s="audio">🔊 Audio</button>
-        <button type="button" data-s="musica">♫ Música y Spotify</button>
+        <button type="button" data-s="musica">♫ Música</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
         <button type="button" data-s="general">⚙ General</button>
         <button type="button" data-s="respaldo">💾 Respaldo</button>
@@ -556,12 +599,10 @@
         <div id="cfgPantallas" class="cfg-pantallas"></div>
         <div class="fila"><button type="button" class="btn" id="cfgDetectar">Detectar pantallas</button><button type="button" class="btn" id="cfgPrueba">🖥 Abrir pantalla de prueba</button></div>
         <h3>Salidas</h3>
-        <p class="pista">Formato (16:9, proyector antiguo 4:3 o vertical), margen si el proyector corta los bordes, capas, modo cámara y OBS.</p>
+        <p class="pista">Formato (16:9 o proyector antiguo 4:3), margen si el proyector corta los bordes y capas.</p>
         <div id="cfgSalidas" class="cfg-lista"></div>
-        <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato, margen y OBS…</button></div>
-        <h3>OBS en otra computadora (sin cables)</h3>
-        <p class="pista">En OBS: <b>Fuentes → + → Navegador</b>, pega la dirección, ancho 1920 y alto 1080 (vertical: 1080 × 1920). Las dos computadoras en la misma red. Así funciona como NDI, pero sin instalar nada.</p>
-        <div id="cfgOBS" class="cfg-lista"></div>
+        <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato y margen…</button></div>
+        <div id="cfgOBS" class="cfg-lista" hidden></div>
         <h3>Imágenes y videos que no son 16:9</h3>
         <select id="cfgAjuste"><option value="difuminado">Completas, con los lados difuminados (recomendado)</option><option value="llenar">Llenar la pantalla (recorta un poco)</option><option value="barras">Completas con barras negras</option><option value="estirar">Estirar (deforma)</option></select>
       </div>
@@ -586,13 +627,8 @@
       </div>
       <div class="config-sec" data-s="musica" hidden>
         <h3>Música de fondo</h3>
-        <p>Abre <b>♫ Música</b> (abajo del servicio, a la derecha). Ahí pegas un link de YouTube o Spotify, o subes tus MP3. Cada uno tiene su volumen. Suena en esta computadora, no en la pantalla.</p>
+        <p>Abre <b>♫ Música</b> (a la derecha) y agrega tus MP3. Cada uno tiene su volumen. Suena en esta computadora, no en la pantalla. Los videos y la música de YouTube están en <b>Medios → En línea</b>.</p>
         <div class="fila"><button type="button" class="btn primario" id="cfgAbrirMusica">Abrir Música</button></div>
-        <h3>Spotify dentro de la app</h3>
-        <p>En <b>♫ Música</b> está el reproductor de Spotify: buscas canciones o tus listas, cambias de canción, pausas y subes o bajas el volumen sin salir de J.C. Lyrics.</p>
-        <ol class="cel-pasos"><li>Abre Música y sigue los 4 pasos para conectar tu cuenta (una sola vez, unos 5 minutos).</li><li>Pulsa <b>Conectar Spotify</b> y acepta.</li><li>Listo: J.C. Lyrics aparece como un altavoz más de tu Spotify.</li></ol>
-        <p class="pista">Para que suene dentro de la app Spotify pide cuenta <b>Premium</b>. Sin Premium puedes pegar un enlace de Spotify (reproductor sencillo).</p>
-        <div class="fila"><button type="button" class="btn" id="cfgSpotify">Abrir Spotify en Música</button></div>
       </div>
       <div class="config-sec" data-s="biblias" hidden>
         <h3>Tus Biblias</h3>
@@ -637,10 +673,10 @@
 <dialog id="dlgSalidas" class="ventana ancha">
   <form method="dialog">
     <h2>Salidas</h2>
-    <p class="pista">Cada salida es una pantalla: el proyector o una fuente en OBS. Elige qué capas muestra cada una. Apaga una salida para que no muestre nada.</p>
+    <p class="pista">Cada salida es una pantalla: el proyector u otra TV. Elige qué capas muestra cada una. Apaga una salida para que no muestre nada.</p>
     <div class="tabla-salidas"><table class="salidas" id="tablaSalidas"></table></div>
     <div class="fila"><button type="button" class="btn" id="btnNuevaSalida">+ Agregar salida</button><span class="flex"></span></div>
-    <div class="caja-obs">
+    <div class="caja-obs" hidden>
       <div>
         <h3>Enviar todo a OBS con un botón</h3>
         <p class="pista">En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>, activa «Habilitar servidor» y copia la contraseña aquí. Se crea una escena <b>«J.C. · …»</b> con su fuente para cada salida marcada «OBS». Después las usas dentro de tus escenas (o con «Agregar fuente existente») como quieras.</p>
@@ -660,22 +696,28 @@
     <h2>Logos</h2>
     <p class="pista">Tus logos quedan guardados aquí. Clic en uno para usarlo. Lo mejor es un PNG con fondo transparente.</p>
     <div class="rejilla-logos" id="rejillaLogos"></div>
-    <div class="dos">
-      <label>Esquina
-        <div class="esquinas" id="esquinasLogo"><button type="button" data-pos="arriba-izq">↖</button><button type="button" data-pos="arriba-der">↗</button><button type="button" data-pos="abajo-izq">↙</button><button type="button" data-pos="abajo-der">↘</button></div>
-      </label>
-    </div>
-    <div class="logo-centro">
-      <div class="pista">En el centro, en grande</div>
-      <div class="chips-filtro" id="logoCentro">
-        <button type="button" data-pie="">Solo el logo</button>
-        <button type="button" data-pie="PRS. HOMER GONZÁLEZ">Logo + Prs. Homer González</button>
-        <button type="button" data-pie="PRSA. MARLENY GONZÁLEZ">Logo + Prsa. Marleny González</button>
+    <div class="logo-donde">
+      <div>
+        <h3>1. ¿Dónde va?</h3>
+        <div class="pantallita" id="esquinasLogo">
+          <button type="button" data-pos="arriba-izq" title="Arriba a la izquierda">↖</button><span></span><button type="button" data-pos="arriba-der" title="Arriba a la derecha">↗</button>
+          <span></span><button type="button" data-pos="centro" class="centro" title="En el centro, en grande">● Centro</button><span></span>
+          <button type="button" data-pos="abajo-izq" title="Abajo a la izquierda">↙</button><span></span><button type="button" data-pos="abajo-der" title="Abajo a la derecha">↘</button>
+        </div>
       </div>
-      <label class="pista">Texto debajo del logo <input id="logoPieTxt" placeholder="Por ejemplo: PRS. HOMER GONZÁLEZ"></label>
+      <div>
+        <h3>2. ¿Con nombre debajo?</h3>
+        <div class="chips-filtro columna" id="logoCentro">
+          <button type="button" data-pie="">Sin nombre</button>
+          <button type="button" data-pie="PRS. HOMER GONZÁLEZ">Prs. Homer González</button>
+          <button type="button" data-pie="PRSA. MARLENY GONZÁLEZ">Prsa. Marleny González</button>
+        </div>
+        <label class="pista">Otro texto <input id="logoPieTxt" placeholder="Escribe y presiona Enter"></label>
+      </div>
     </div>
     <div class="dos">
-      <label>Tamaño (en las esquinas) <input type="range" id="tamLogo" min="5" max="30"></label>
+      <label class="chk"><input type="checkbox" id="logoFondoAzul"> Fondo azul oscuro detrás del logo (cuando está en el centro)</label>
+      <label>Tamaño en las esquinas <input type="range" id="tamLogo" min="5" max="30"></label>
     </div>
     <div class="botones">
       <button type="button" class="btn" id="btnSubirLogo">Subir logo…</button><input type="file" id="archivoLogo" accept="image/*" multiple hidden>
@@ -800,9 +842,9 @@
 <script src="/panel.js"></script>
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
+<script src="/tira-temas.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
-<script src="/spotify.js"></script>
 <script src="/diseno-a.js"></script>
 <script src="/estudio.js"></script>
 </body>

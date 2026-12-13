@@ -59,7 +59,7 @@
     const a = window.JCMusica.actual;
     $('musMini').classList.toggle('sonando', !!(a && a.sonando));
     $('musMiniNombre').textContent = a ? a.nombre : 'Música';
-    $('musMiniSub').textContent = a ? (a.fuente + (a.sonando ? ' · sonando' : ' · en pausa')) : 'Spotify, YouTube o MP3';
+    $('musMiniSub').textContent = a ? (a.fuente + (a.sonando ? ' · sonando' : ' · en pausa')) : 'Tu música MP3';
     $('musMiniPlay').hidden = !a;
     $('musMiniPlay').textContent = a && a.sonando ? 'II' : '▶';
   };

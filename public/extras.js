@@ -68,11 +68,11 @@
 
   $('musPoner').onclick = async () => {
     const t = $('musLink').value.trim(); if (!t) return;
-    const yt = idYT(t), lyt = listaYT(t), sp = refSpotify(t);
+    const yt = idYT(t), lyt = listaYT(t), sp = null;
     let it;
     if (yt || lyt) it = { id: 'yt-' + (yt || lyt) + '-' + Date.now().toString(36), fuente: 'yt', ref: yt || '', lista: lyt || '', titulo: 'YouTube', vol: 60 };
     else if (sp) it = { id: 'sp-' + sp.id, fuente: 'sp', ref: sp.id, tipo: sp.tipo, titulo: 'Spotify · ' + ({ track: 'canción', album: 'álbum', playlist: 'lista', episode: 'episodio', show: 'podcast', artist: 'artista' }[sp.tipo] || sp.tipo), vol: 100 };
-    else return avisar('Pega un link de YouTube o de Spotify (Compartir → Copiar enlace).', true);
+    else return avisar('Pega un link de YouTube (Compartir → Copiar enlace).', true);
     if (lista.some(x => x.id === it.id)) return avisar('Ese ya está en la lista.');
     lista.unshift(it); guardar(); $('musLink').value = '';
     pintar();
@@ -132,7 +132,7 @@
         videoId: it.ref || undefined,
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin, ...(it.lista ? { listType: 'playlist', list: it.lista } : {}), ...(it.lista && !it.ref ? {} : {}) },
         events: {
-          onReady: e => { e.target.setVolume(it.vol); const d = e.target.getVideoData && e.target.getVideoData(); if (d && d.title && it.titulo === 'YouTube') { it.titulo = d.title; guardar(); nombre.textContent = d.title; } },
+          onReady: e => { e.target.setVolume(it.vol); if (it.tocar) { delete it.tocar; guardar(); e.target.playVideo(); } const d = e.target.getVideoData && e.target.getVideoData(); if (d && d.title && it.titulo === 'YouTube') { it.titulo = d.title; guardar(); nombre.textContent = d.title; } },
           onStateChange: e => { v.sonando = e.data === 1; btnPlay.textContent = v.sonando ? '❚❚' : '▶'; marcarBoton();
             if ((e.data === 1 || e.data === 2) && window.JCMusica) { JCMusica.actual = { nombre: it.titulo, fuente: 'YouTube', sonando: e.data === 1, alternar: () => (v.sonando ? v.reproductor.pauseVideo() : v.reproductor.playVideo()) }; window.pintarMusMini && pintarMusMini(); } if (e.data === 1) { const d = e.target.getVideoData(); if (d && d.title && d.title !== it.titulo) { it.titulo = d.title; guardar(); nombre.textContent = d.title; } } },
           onError: () => avisar('YouTube no deja reproducir ese video fuera de su página. Prueba con otro.', true),
@@ -210,7 +210,7 @@
       }
       filas.push(cacheFilas[id]);
     }
-    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Pega un link de YouTube o Spotify, o sube tus MP3 (también puedes soltarlos aquí). Cada uno tiene su volumen.' }));
+    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Sube tus MP3 (también puedes soltarlos aquí). Los videos de YouTube están en Medios → En línea → «Escuchar».' }));
     cont.replaceChildren(...filas);
   }
 
@@ -224,6 +224,17 @@
   };
   btnMus.addEventListener('click', primeraVez);
   if (abierto === 'musica') primeraVez();
+  // Desde Medios → En línea → «Escuchar»: agrega el video a la música y lo empieza a sonar
+  window.escucharYouTubeMusica = async (url, titulo) => {
+    const yt = idYT(url); if (!yt) return avisar('Ese link no es de YouTube.', true);
+    let it = lista.find(x => x.fuente === 'yt' && x.ref === yt && !x.lista);
+    if (it) { lista = lista.filter(x => x !== it); lista.unshift(it); }
+    else { it = { id: 'yt-' + yt + '-' + Date.now().toString(36), fuente: 'yt', ref: yt, lista: '', titulo: titulo || 'YouTube', vol: 60 }; lista.unshift(it); }
+    const v = vivos[it.id];
+    if (v && v.reproductor && v.reproductor.playVideo) { v.reproductor.playVideo(); guardar(); }
+    else { it.tocar = true; guardar(); }
+    if (abierto !== 'musica') btnMus.click(); else if (!pintado) await primeraVez(); else pintar();
+  };
 })();
 
 /* ---------- Letras desde Word, PDF o texto ---------- */

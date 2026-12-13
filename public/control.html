@@ -226,12 +226,13 @@
     <div class="tarjeta">
       <div class="cab">◎ Logo</div>
       <select id="logoSel"></select>
-      <div class="r2" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button><button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
-      <div class="pista">En el centro, en grande</div>
+      <div class="pista">1. ¿Dónde va?</div>
+      <div class="r2" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button><button class="btn" data-pos="centro" style="grid-column:1/-1">● En el centro, en grande</button><button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
+      <div class="pista">2. ¿Con nombre debajo?</div>
       <div class="lista" id="logoCentro">
-        <button class="btn" data-pie="">Solo el logo</button>
-        <button class="btn" data-pie="PRS. HOMER GONZÁLEZ">Logo + Prs. Homer González</button>
-        <button class="btn" data-pie="PRSA. MARLENY GONZÁLEZ">Logo + Prsa. Marleny González</button>
+        <button class="btn" data-pie="">Sin nombre</button>
+        <button class="btn" data-pie="PRS. HOMER GONZÁLEZ">Prs. Homer González</button>
+        <button class="btn" data-pie="PRSA. MARLENY GONZÁLEZ">Prsa. Marleny González</button>
       </div>
     </div>
     <div class="tarjeta">
@@ -436,8 +437,8 @@ function pintarVivo() {
   document.querySelectorAll('#fondosAnim button').forEach(b => b.classList.toggle('on', !!(f && f.tipo === 'anim' && f.src === b.dataset.id)));
   document.querySelectorAll('#fondosEstudio button').forEach(b => b.classList.toggle('on', !!(f && f.tipo === 'estudio' && f.src === b.dataset.id)));
   const lc = vivo.logoCfg || {};
-  document.querySelectorAll('#logoEsq button').forEach(b => b.classList.toggle('on', lc.posicion === b.dataset.pos));
-  document.querySelectorAll('#logoCentro button').forEach(b => b.classList.toggle('on', lc.posicion === 'centro' && (lc.pie || '') === b.dataset.pie));
+  document.querySelectorAll('#logoEsq button').forEach(b => b.classList.toggle('on', (lc.posicion || 'abajo-izq') === b.dataset.pos));
+  document.querySelectorAll('#logoCentro button').forEach(b => b.classList.toggle('on', (lc.pie || '') === b.dataset.pie));
   pintarCuenta(); pintarVista();
 }
 const marcarSeg = (id, v) => { let mejor = null, d = 9; const bs = document.querySelectorAll('#' + id + ' button'); bs.forEach(b => { const x = Math.abs(Number(b.dataset.v) - Number(v)); if (x < d) { d = x; mejor = b; } }); bs.forEach(b => b.classList.toggle('activa', b === mejor)); };
@@ -587,8 +588,8 @@ $('bYt').onclick = () => { const u = $('yt').value.trim(); if (!u) return; contr
 
 // ---------- logo, cuenta, escenario, música, texto
 $('logoSel').onchange = e => vivoSet({ logoCfg: { nombre: e.target.value }, logo: true });
-document.querySelectorAll('#logoEsq button').forEach(b => b.onclick = () => vivoSet({ logoCfg: { posicion: b.dataset.pos, pie: '' }, logo: true }));
-document.querySelectorAll('#logoCentro button').forEach(b => b.onclick = () => { vivoSet({ logoCfg: { posicion: 'centro', pie: b.dataset.pie }, logo: true }); toast('Logo en el centro'); });
+document.querySelectorAll('#logoEsq button').forEach(b => b.onclick = () => vivoSet({ logoCfg: { posicion: b.dataset.pos }, logo: true }));
+document.querySelectorAll('#logoCentro button').forEach(b => b.onclick = () => { vivoSet({ logoCfg: { pie: b.dataset.pie }, logo: true }); toast(b.dataset.pie ? 'Con ' + b.textContent : 'Logo sin nombre'); });
 $('bMusica').onclick = () => control('musica');
 let segCuenta = Number(leer('jc:cel-cuenta', '300')) || 300;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

@@ -7,6 +7,8 @@ const http = require('http');
 
 // Videos con sonido sin tener que hacer clic primero
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// La vista en vivo (vista.localhost) corre en su propio proceso: sus animaciones no frenan lo que escribes en el panel
+app.commandLine.appendSwitch('site-per-process');
 
 // Una sola copia del programa abierta
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
@@ -116,8 +118,16 @@ app.whenReady().then(() => {
   menu();
   // Permisos que usa la app: ver las pantallas conectadas, pantalla completa, portapapeles
   const permitidos = new Set(['window-management', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'media', 'notifications']);
-  session.defaultSession.setPermissionRequestHandler((wc, permiso, cb) => cb(permitidos.has(permiso)));
-  session.defaultSession.setPermissionCheckHandler((wc, permiso) => permitidos.has(permiso));
+  // La cámara NUNCA: de «media» solo se permite el audio (probar el micrófono y elegir altavoces)
+  const sinCamara = (permiso, detalles) => {
+    if (permiso !== 'media') return true;
+    const tipos = (detalles && (detalles.mediaTypes || (detalles.mediaType ? [detalles.mediaType] : []))) || [];
+    return !tipos.includes('video');
+  };
+  session.defaultSession.setPermissionRequestHandler((wc, permiso, cb, detalles) => cb(permitidos.has(permiso) && sinCamara(permiso, detalles)));
+  session.defaultSession.setPermissionCheckHandler((wc, permiso, origen, detalles) => permitidos.has(permiso) && sinCamara(permiso, detalles));
+  // Y por si acaso, Electron no entrega ninguna cámara al pedir la lista de dispositivos
+  try { session.defaultSession.setDevicePermissionHandler(() => false); } catch {}
   app.on('web-contents-created', (_, wc) => prepararVentanasHijas(wc));
   // Primera vez: traer canciones, Biblias, medios y ajustes de la versión anterior (la que se abría con el ícono de la carpeta)
   const fs = require('fs');

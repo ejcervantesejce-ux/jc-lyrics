@@ -60,7 +60,7 @@ uniform vec3 C0, C1, C2, C3;
 uniform sampler2D TX; uniform float TXV;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),u.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),u.x),u.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 vec3 pal(float x){x=clamp(x,0.,1.)*3.;return x<1.?mix(C0,C1,x):x<2.?mix(C1,C2,x-1.):mix(C2,C3,x-2.);}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec2 voro(vec2 p,float t){vec2 i=floor(p),f=fract(p);float d1=8.,d2=8.;float id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h1(i+g),h1(i+g+7.3));o=.5+.4*sin(t*.6+6.28*o);float d=length(g+o-f);if(d<d1){d2=d1;d1=d;id=h1(i+g+3.1);}else if(d<d2)d2=d;}return vec2(d2-d1,id);}
@@ -200,9 +200,10 @@ void main(){
   function fondoEstudio(canvas, diseno, opciones = {}) {
     let d = normalizar(diseno);
     const W0 = opciones.ancho || canvas.clientWidth || 1920, H0 = opciones.alto || canvas.clientHeight || 1080;
-    // Se dibuja un poco más chico y se agranda (los degradados se ven igual y va más fluido); LED, pixeles y trama a tamaño completo
+    // Se dibuja más chico y se agranda (los degradados se ven igual y la computadora trabaja mucho menos);
+    // LED, pixeles, trama y palabras un poco más nítidos
     const nitido = ['led', 'trama', 'pixeles', 'tv'].some(a => a === d.acabado || a === d.acabado2) || (d.texto && d.texto.estilo);
-    const k = opciones.exacto ? 1 : opciones.ligero ? .5 : nitido ? 1 : Math.min(1, 1440 / Math.max(W0, H0));
+    const k = opciones.exacto ? 1 : opciones.ligero ? .4 : Math.min(1, (nitido ? 1440 : 1080) / Math.max(W0, H0));
     const W = Math.max(2, Math.round(W0 * k)), H = Math.max(2, Math.round(H0 * k));
     canvas.width = W; canvas.height = H;
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: !!opciones.unCuadro || !!opciones.grabar, antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -230,7 +231,8 @@ void main(){
     const cuadro = ahora => {
       if (!vivo) return;
       raf = requestAnimationFrame(cuadro);
-      if (opciones.ligero && (cuenta++ % 2)) return;
+      // 30 cuadros por segundo es suficiente para un fondo que se mueve lento (la mitad de trabajo); las vistas chicas, 20
+      if (prev && ahora - prev < (opciones.ligero ? 48 : 31)) return;
       if (canvas.closest && canvas.closest('[data-pausa]')) { prev = 0; return; }
       const dt = prev ? Math.min(.1, (ahora - prev) / 1000) : 1 / 60; prev = ahora;
       tt += dt * velD * velGeneral();

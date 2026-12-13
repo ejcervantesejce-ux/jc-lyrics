@@ -1,5 +1,18 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.5
+- Más fluido al escribir (anuncios, canciones, texto): mientras escribes, la vista en vivo del panel deja quieto su fondo un momento y vuelve a moverse sola. Lo que sale al proyector no cambia.
+- El editor de canciones ya no rehace el fondo con cada letra que escribes, y la vista de anuncios espera a que hagas una pausa.
+- Fondos del Estudio más livianos: se dibujan más chicos y a 30 cuadros por segundo (se ven igual y la computadora trabaja mucho menos).
+- Tira de temas a la derecha de las diapositivas (como Holyrics): clic en un tema y queda puesto. «Usar en»: lo que está abierto, todo, solo canciones o solo la Biblia. Con una canción abierta: «Guardar tema para esta canción» (esa canción sale siempre con ese tema). Se esconde con ›.
+- Logo más fácil: en Capas → Logo → «Centro / esquinas…». Primero eliges dónde va (las 4 esquinas o el centro en grande) y luego si lleva nombre debajo (sin nombre, Prs. Homer González o Prsa. Marleny González). Ahora también con nombre en las esquinas.
+- Logo en el centro con fondo azul oscuro detrás (ya no molesta la vista). Se puede quitar en la misma ventana.
+- Imágenes y videos ordenado como FreeShow: Todo, Imágenes, Videos, En línea (YouTube), Fondos del Estudio y Fondos animados.
+- YouTube ahora está en Imágenes y videos → En línea → «＋ Añadir» (link y nombre). Cada video tiene «Al aire» y «Escuchar» (lo pone de música de fondo).
+- Se quitó el reproductor de Spotify.
+- Se quitaron las salidas de OBS y redes (Facebook, TikTok/Instagram y letra sobre la cámara). Queda el proyector y las pantallas que agregues.
+- La app de Windows ya no puede encender la cámara (solo se permite el audio).
+
 ## 0.7.4
 - Logo en el centro: los nombres dicen «PRS. HOMER GONZÁLEZ» y «PRSA. MARLENY GONZÁLEZ» (con Z).
 

@@ -839,3 +839,54 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 
 .logo-centro { margin: 10px 0; display: grid; gap: 6px; }
 .logo-centro .chips-filtro { flex-wrap: wrap; }
+
+/* Medios como FreeShow: categorías a la izquierda */
+#p-medios.activa { display: block; }
+.medios-cuerpo { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 10px; min-height: 100%; }
+.medios-cats { display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--borde); padding-right: 8px; }
+.medios-cats button { text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; color: var(--suave); font: inherit; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
+.medios-cats button i { font-style: normal; font-size: 11px; opacity: .7; }
+.medios-cats button:hover { background: #1f232c; color: var(--texto); }
+.medios-cats button.activa { background: #1f232c; color: var(--texto); box-shadow: inset 3px 0 0 #2f7cf6; }
+.medios-cont { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.medios-cont [hidden] { display: none !important; }
+.medios-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.medios-barra .soltar { margin: 0; padding: 6px 10px; display: flex; align-items: center; gap: 8px; }
+.ajuste-medios { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--suave); margin-left: auto; }
+.ajuste-medios select { width: auto; }
+.dlg-chico { width: min(480px, 92vw); }
+.dlg-chico .dlg-c { display: flex; flex-direction: column; gap: 12px; }
+.dlg-chico h3 { margin: 0 0 4px; }
+.dlg-chico label { display: grid; gap: 4px; font-size: 13px; }
+.medios-cont .rejilla-medios { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+/* Ventana del logo: dónde va y con qué nombre */
+.logo-donde { display: grid; grid-template-columns: auto 1fr; gap: 22px; margin: 10px 0; }
+.logo-donde h3 { margin: 0 0 8px; font-size: 14px; }
+.pantallita { display: grid; grid-template-columns: 70px 96px 70px; grid-template-rows: 46px 54px 46px; gap: 4px; padding: 8px; border-radius: 10px; background: #0d1426; border: 1px solid var(--borde); aspect-ratio: auto; }
+.pantallita button { border: 1px solid #2a3550; background: #18213a; color: var(--texto); border-radius: 7px; font: inherit; font-size: 18px; cursor: pointer; }
+.pantallita button.centro { font-size: 13px; font-weight: 700; }
+.pantallita button:hover { background: #22305a; }
+.pantallita button.activa { background: #2f7cf6; border-color: #2f7cf6; color: #fff; }
+.chips-filtro.columna { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.chips-filtro.columna button { text-align: left; }
+
+/* Tira de temas a la derecha de las diapositivas (como Holyrics) */
+.centro-cuerpo { flex: 1; min-height: 0; display: flex; position: relative; }
+.centro-cuerpo > .diapos { min-width: 0; }
+.tira-temas { width: 168px; flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 0; border-left: 1px solid var(--borde); background: rgba(0,0,0,.12); min-height: 0; }
+.tira-temas[hidden] { display: none; }
+.tt-cab { display: flex; align-items: center; justify-content: space-between; font-size: 13px; }
+.tt-campo { display: grid; gap: 3px; font-size: 11px; color: var(--suave); }
+.tt-campo select, select.tt-campo { width: 100%; font-size: 12px; padding: 4px 6px; }
+.tt-guardar { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.25; padding: 6px; border-radius: 8px; background: #1b2130; cursor: pointer; }
+.tt-guardar input { margin-top: 2px; }
+.tt-lista { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 10px; overscroll-behavior: contain; }
+.tt-item { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--texto); font: inherit; }
+.tt-item .mini-tema { border-width: 2px; }
+.tt-item:hover .mini-tema { border-color: #5a6672; }
+.tt-item.uso .mini-tema { border-color: #2f7cf6; box-shadow: 0 0 0 2px #2f7cf6; }
+.tt-item.cancion .mini-tema { border-color: var(--oro); box-shadow: 0 0 0 2px var(--oro); }
+.tt-n { font-size: 11px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--suave); }
+.tt-item.uso .tt-n, .tt-item.cancion .tt-n { color: var(--texto); font-weight: 700; }
+.tt-abrir { position: absolute; right: 0; top: 10px; border: 1px solid var(--borde); border-right: 0; border-radius: 8px 0 0 8px; background: #1b2130; color: var(--texto); font: inherit; font-size: 12px; padding: 6px 8px; cursor: pointer; }

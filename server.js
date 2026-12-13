@@ -87,10 +87,6 @@ const CAPAS = ['fondo', 'medio', 'texto', 'reloj', 'logo'];
 const todas = () => Object.fromEntries(CAPAS.map(c => [c, true]));
 const SALIDAS_INICIALES = [
   { id: 'proyector', nombre: 'Proyector del templo', formato: 'horizontal', camara: false, activa: true, obs: false, capas: todas() },
-  { id: 'horizontal', nombre: 'OBS · Facebook (pantalla completa)', formato: 'horizontal', camara: false, activa: true, obs: true, capas: todas() },
-  { id: 'vertical', nombre: 'OBS · TikTok e Instagram', formato: 'vertical', camara: false, activa: true, obs: true, capas: todas() },
-  { id: 'camara', nombre: 'OBS · Letra sobre la cámara', formato: 'horizontal', camara: true, activa: true, obs: true, capas: { ...todas(), fondo: false } },
-  { id: 'camara-vertical', nombre: 'OBS · Letra sobre la cámara (vertical)', formato: 'vertical', camara: true, activa: true, obs: true, capas: { ...todas(), fondo: false } },
 ];
 let canciones = [];
 let temasUsuario = [];   // temas creados o importados por el usuario
@@ -118,6 +114,13 @@ function cargarTodo() {
   ajustes.ia ||= { motor: 'gratis', clave: '', modeloTexto: 'gemini-flash-latest', modeloImagen: 'gemini-3.1-flash-image' };
   if (!ajustes.pin) { ajustes.pin = String(crypto.randomInt(1000, 10000)); guardarJSON('ajustes.json', ajustes); }
   ajustes.salidas ||= SALIDAS_INICIALES;
+  // Se quitaron las salidas de OBS y redes (Facebook, vertical, cámara): queda el proyector y las pantallas que agregues
+  if (!ajustes.sinOBS) {
+    ajustes.salidas = ajustes.salidas.filter(s => !s.obs && !s.camara && s.formato !== 'vertical');
+    if (!ajustes.salidas.length) ajustes.salidas = SALIDAS_INICIALES;
+    ajustes.sinOBS = true;
+    try { guardarJSON('ajustes.json', ajustes); } catch {}
+  }
   ajustes.logoCfg ||= { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
   biblias = leerJSON('biblias.json', []);
 }
@@ -1236,7 +1239,8 @@ async function api(req, res, url) {
     const c = await cuerpoJSON(req);
     if (!c.titulo || !String(c.titulo).trim()) return json(res, { error: 'La canción necesita un título.' }, 400);
     const limpio = { id: c.id || crypto.randomUUID(), titulo: String(c.titulo).trim(), autor: String(c.autor || '').trim(), letra: String(c.letra || ''),
-      estilo: c.estilo && typeof c.estilo === 'object' ? c.estilo : undefined };
+      estilo: c.estilo && typeof c.estilo === 'object' ? c.estilo : undefined,
+      tema: typeof c.tema === 'string' && c.tema ? c.tema.slice(0, 120) : undefined };
     const i = canciones.findIndex(x => x.id === limpio.id);
     if (i >= 0) canciones[i] = limpio; else canciones.push(limpio);
     canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
@@ -1422,13 +1426,13 @@ async function api(req, res, url) {
     return json(res, { ok: true, musica: listaMusica() });
   }
   if (p === '/api/youtube' && m === 'POST') {
-    const { url: enlace } = await cuerpoJSON(req);
+    const { url: enlace, nombre } = await cuerpoJSON(req);
     const id = idYouTube(enlace);
     if (!id) return json(res, { error: 'No reconozco ese link de YouTube. Cópialo con «Compartir → Copiar enlace».' }, 400);
-    if (!youtube.some(v => v.id === id)) {
-      youtube.push({ id, titulo: (await tituloYouTube(id)) || `Video de YouTube (${id})` });
-      guardarJSON('youtube.json', youtube);
-    }
+    const propio = String(nombre || '').trim().slice(0, 80);
+    const ya = youtube.find(v => v.id === id);
+    if (!ya) { youtube.push({ id, titulo: propio || (await tituloYouTube(id)) || `Video de YouTube (${id})` }); guardarJSON('youtube.json', youtube); }
+    else if (propio) { ya.titulo = propio; guardarJSON('youtube.json', youtube); }
     return json(res, { ok: true, nombre: 'yt:' + id, medios: listaMedios() });
   }
   if (p.startsWith('/api/youtube/') && m === 'DELETE') {
