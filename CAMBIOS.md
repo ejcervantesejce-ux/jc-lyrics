@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.7.7
+- El logo grande del centro (con el nombre del pastor y el fondo azul) ya no tapa lo que proyectas: se esconde solo cuando pones una canción, versículo, imagen, video o diseño, y vuelve a aparecer cuando limpias la pantalla. El logo en las esquinas sigue igual que siempre.
+
 ## 0.7.6
 - «Proyectar» en la app de Windows y Mac ya no muestra «El navegador bloqueó la ventana»: la pantalla del proyector se abre directo, sin ventanas emergentes.
 

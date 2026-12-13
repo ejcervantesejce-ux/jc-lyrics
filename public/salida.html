@@ -383,7 +383,10 @@
         } else Object.assign(pie.style, { left: '0', right: '0', bottom: 'auto' });
       }
     }
-    $('capa-logo').style.opacity = e.logo ? 1 : 0;
+    // El logo grande del centro (con su fondo azul) es una «pantalla de espera»: se esconde solo cuando hay
+    // letra, versículo, imagen, video, diseño o cuenta regresiva al aire, y vuelve cuando se limpia la pantalla
+    const hayAlAire = !!((e.texto && (e.texto.texto || e.texto.ref)) || (e.anuncio && e.anuncio.src) || e.diseno || (e.cuenta && e.cuenta.hasta > Date.now()));
+    $('capa-logo').style.opacity = e.logo && !(lc.posicion === 'centro' && hayAlAire) ? 1 : 0;
     // Negro (sobre la cámara: oculta todo y deja ver la cámara)
     $('capa-negro').style.opacity = (e.negro || cfg.activa === false) && !camara ? 1 : 0;
     escena.querySelectorAll('#capa-fondo,#capa-deco,#capa-diseno,#capa-anuncio,#capa-texto').forEach(c => { c.style.opacity = e.negro && camara ? 0 : 1; });
