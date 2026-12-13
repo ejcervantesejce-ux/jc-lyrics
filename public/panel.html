@@ -112,15 +112,30 @@
   <section class="col der">
     <div class="vista">
       <div class="vista-encab"><span class="punto-vivo"></span> Salida
+        <button class="btn mini" id="btnAcomodar" title="Mueve y cambia el tamaño de la letra y del logo arrastrándolos en la pantalla">✥ Acomodar</button>
         <div class="segmento" id="segVista" hidden><button data-v="horizontal" class="activa">Horizontal</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
       <div class="barra-video" id="barraVideo" hidden>
-        <button class="btn mini" data-bv="alternar" id="bvPlay" title="Pausa">❚❚</button>
-        <button class="btn mini" data-bv="reiniciar" title="Desde el inicio">⟲</button>
-        <button class="btn mini bv-bucle" data-bv="bucle" id="bvBucle" title="Repetir al terminar (encendido/apagado)">🔁</button>
-        <button class="btn mini" data-bv="silencio" id="bvMudo" title="Silenciar">🔊</button>
-        <span class="bv-nombre" id="bvNombre"></span>
+        <div class="bv-fila">
+          <button class="btn mini" data-bv="alternar" id="bvPlay" title="Pausa">❚❚</button>
+          <button class="btn mini" data-bv="reiniciar" title="Desde el inicio">⟲</button>
+          <button class="btn mini" data-bv-mover="-10" title="Atrasar 10 segundos">−10</button>
+          <button class="btn mini" data-bv-mover="10" title="Adelantar 10 segundos">+10</button>
+          <button class="btn mini bv-bucle" data-bv="bucle" id="bvBucle" title="Repetir al terminar (encendido/apagado)">🔁</button>
+          <span class="bv-nombre" id="bvNombre"></span>
+        </div>
+        <div class="bv-fila">
+          <span class="bv-t" id="bvT">0:00</span>
+          <input type="range" id="bvPos" min="0" max="1000" value="0" title="Arrastra para ir a otra parte del video">
+          <span class="bv-t" id="bvDur">--:--</span>
+          <input id="bvIr" class="bv-ir" placeholder="Ir a 2:30" title="Escribe el minuto (por ejemplo 2:30) y presiona Enter">
+        </div>
+        <div class="bv-fila">
+          <button class="btn mini" data-bv="silencio" id="bvMudo" title="Silenciar">🔊</button>
+          <input type="range" id="bvVol" min="0" max="100" value="100" title="Volumen del video en el proyector">
+          <span class="bv-audio" id="bvAudio"></span>
+        </div>
       </div>
       <div class="limpiar-rejilla">
         <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo<kbd data-acc="fondo">F2</kbd></button>
@@ -235,6 +250,7 @@
         <button type="button" data-c="imagen">Imágenes <i id="nMedImagen"></i></button>
         <button type="button" data-c="video">Videos <i id="nMedVideo"></i></button>
         <button type="button" data-c="linea" title="Videos de YouTube">En línea <i id="nMedLinea"></i></button>
+        <button type="button" data-c="pantalla" title="Mostrar en el proyector la pantalla de tu teléfono">📱 Pantalla del teléfono</button>
         <button type="button" data-c="estudio">Fondos del Estudio</button>
         <button type="button" data-c="anim">Fondos animados</button>
       </aside>
@@ -255,6 +271,16 @@
         <div class="medios-barra" data-para="estudio">
           <button class="btn primario" data-crear="estudio">✦ Abrir el Estudio de fondos</button>
           <span class="pista">Clic: de fondo para todo · clic derecho: más opciones</span>
+        </div>
+        <div class="pantalla-tel" data-para="pantalla">
+          <ol class="pasos-tel">
+            <li><b>En la computadora</b> abre <b>«Pantalla inalámbrica»</b> (Windows 11: Inicio → escribe «Pantalla inalámbrica»). Si no aparece: Configuración → Sistema → Características opcionales → Agregar → «Pantalla inalámbrica».</li>
+            <li><b>En el teléfono Android</b> baja la barra de arriba y toca <b>«Smart View»</b>, <b>«Transmitir pantalla»</b> o <b>«Duplicar pantalla»</b> y elige esta computadora. El teléfono y la computadora deben estar en el mismo Wi-Fi.</li>
+            <li>Cuando ya veas tu teléfono en la computadora, toca <b>«Buscar»</b> aquí y elige esa ventana. Queda al aire en el proyector.</li>
+          </ol>
+          <div class="fila"><button class="btn primario" id="btnBuscarPantallas">🔍 Buscar la pantalla del teléfono</button><button class="btn" id="btnQuitarPantalla">Quitar del proyector</button></div>
+          <p class="pista">El sonido del teléfono sale por la computadora. iPhone no se puede conectar así a Windows: desde el celular usa <b>Medios → Subir y proyectar</b> para un video rápido. Solo funciona en la app J.C. Lyrics de Windows.</p>
+          <div class="rejilla-medios" id="rejillaPantallas"></div>
         </div>
         <div class="medios-barra" data-para="anim"><span class="pista">Usan los colores del tema. Clic: de fondo para todo · clic derecho: solo en canciones.</span></div>
         <div class="rejilla-medios" id="rejillaMedios" data-para="todo imagen video linea"></div>
@@ -284,6 +310,7 @@
       <p class="pista">Escribe un mensaje rápido: bienvenida, avisos, el nombre de quien predica…</p>
       <textarea id="textoRapido" rows="6" placeholder="¡Bienvenidos!&#10;Iglesia LR Petén"></textarea>
       <input id="refRapida" placeholder="Línea pequeña opcional (ej. Pastor Juan Pérez)">
+      <div class="fila tam-letra"><span>Tamaño de la letra</span><button class="btn mini" id="tamTextoMenos" title="Más pequeña">A−</button><input type="range" id="tamTexto" min="40" max="220" step="2"><button class="btn mini" id="tamTextoMas" title="Más grande">A+</button><b id="tamTextoN"></b><button class="btn mini sutil" id="tamTextoTema" title="Usar el tamaño del tema">Del tema</button></div>
       <div class="fila"><button class="btn vivo" id="btnTextoVivo">Al aire</button><button class="btn" id="btnTextoServicio">Agregar al servicio</button></div>
       <h3 class="sub-tit">Cinta de avisos <span class="pista">corre abajo, encima de todo</span></h3>
       <textarea id="cintaTexto" rows="2" placeholder="Se busca al dueño del carro placa P-123ABC, sus luces están encendidas"></textarea>
@@ -513,6 +540,8 @@
         <label>Detalle <input id="anDetalle" placeholder="¡Trae a un amigo!"></label>
         <label>Diseño <div class="chips-filtro" id="anDisenos"></div></label>
         <div class="dos"><label>Fondo <select id="anFondo"></select></label><label>Colores y letras <select id="anTema"></select></label></div>
+        <div class="dos"><label>Tamaño del título <span class="tam-fila"><input type="range" id="anTamTit" min="50" max="180" step="5" value="100"><b id="anTamTitN">100%</b></span></label>
+          <label>Tamaño de los demás textos <span class="tam-fila"><input type="range" id="anTamTxt" min="50" max="180" step="5" value="100"><b id="anTamTxtN">100%</b></span></label></div>
         <label class="chk"><input type="checkbox" id="anLogo" checked> Poner el logo</label>
       </div>
       <div class="fd-previa">
@@ -691,6 +720,22 @@
   </form>
 </dialog>
 
+<dialog id="dlgAcomodar" class="ventana ancha acomodar"><div class="ac-c">
+  <div class="ac-cab"><h2>Acomodar en la pantalla</h2><span class="pista">Arrastra la <b>letra</b> o el <b>logo</b> para moverlos; jala la esquina ◢ para cambiar el tamaño. El proyector cambia al momento.</span></div>
+  <div class="ac-escena" id="acEscena">
+    <iframe id="acVista" title="Pantalla" tabindex="-1"></iframe>
+    <div class="ac-caja letra" id="acLetra"><span>Letra y versículos</span><i class="ac-asa"></i></div>
+    <div class="ac-caja logo" id="acLogo"><span>Logo</span><i class="ac-asa"></i></div>
+    <div class="ac-guia" id="acGuia" hidden></div>
+  </div>
+  <div class="fila">
+    <button class="btn" id="acResLetra">↺ Letra como el tema</button>
+    <button class="btn" id="acResLogo">↺ Logo en su esquina</button>
+    <label class="chk"><input type="checkbox" id="acMuestra" checked> Ver letra de muestra si no hay nada al aire</label>
+    <span class="flex"></span>
+    <button class="btn primario" id="acListo">Listo</button>
+  </div>
+</div></dialog>
 <dialog id="dlgLogos" class="ventana ancha">
   <form method="dialog">
     <h2>Logos</h2>
@@ -843,6 +888,7 @@
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
 <script src="/tira-temas.js"></script>
+<script src="/acomodar.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
 <script src="/diseno-a.js"></script>

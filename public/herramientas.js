@@ -530,8 +530,19 @@ function armarAnuncio(d, diseno, tema, fondoSel, conLogo) {
 let anT = null;
 function paginaAnuncio() {
   const tema = D.temas.find(t => t.id === $('anTema').value) || temaActivo();
-  return armarAnuncio(datosAnuncio(), AN.diseno, tema, $('anFondo').value, $('anLogo').checked);
+  const pag = armarAnuncio(datosAnuncio(), AN.diseno, tema, $('anFondo').value, $('anLogo').checked);
+  // Tamaño de la letra: el título y los demás textos por separado (la caja crece con la letra)
+  const fT = (+$('anTamTit').value || 100) / 100, fO = (+$('anTamTxt').value || 100) / 100;
+  for (const e of pag.elementos) {
+    if (e.tipo !== 'texto' || !e.tamano) continue;
+    const f = e.nombre === 'Título' ? fT : fO;
+    if (f === 1) continue;
+    e.tamano = Math.round(e.tamano * f);
+    if (f > 1) { const nh = Math.min(100 - e.y, e.h * f); e.h = +nh.toFixed(1); const nw = Math.min(96, e.w * Math.min(f, 1.25)); e.x = +Math.max(2, e.x - (nw - e.w) / (e.alineacion === 'izquierda' ? 1e9 : 2)).toFixed(1); e.w = +nw.toFixed(1); }
+  }
+  return pag;
 }
+for (const [id, n] of [['anTamTit', 'anTamTitN'], ['anTamTxt', 'anTamTxtN']]) $(id).addEventListener('input', () => { $(n).textContent = $(id).value + '%'; previaAnuncio(); });
 function previaAnuncio(e) {
   clearTimeout(anT);
   // Al escribir se espera a que hagas una pausa y no se repite la animación (así no se traba)

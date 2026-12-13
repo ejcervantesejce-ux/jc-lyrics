@@ -1,5 +1,12 @@
 # Novedades de J.C. Lyrics
 
+## 0.8.0
+- **Pantalla del teléfono en el proyector** (app de Windows): Imágenes y videos → 📱 Pantalla del teléfono. El teléfono Android se transmite a la computadora con «Pantalla inalámbrica» y tú eliges esa ventana para mandarla al proyector.
+- **Video al aire con barra de tiempo** (YouTube y videos): ver el minuto y lo que dura, arrastrar para ir a otra parte, −10 / +10 segundos, «Ir a 2:30», volumen y si está sonando o sin sonido. En el celular también: −10 / +10 y barra para arrastrar.
+- **Tamaño de la letra** en Texto y avisos (A− / A+ o «Del tema») y en el Anuncio rápido (título y demás textos por separado).
+- **Acomodar en la pantalla**: botón «✥ Acomodar» junto a Salida. Arrastra la letra o el logo para moverlos y jala la esquina para cambiar el tamaño; el proyector cambia al momento. «Letra como el tema» y «Logo en su esquina» lo regresan como estaba.
+- Arreglo: al abrir el proyector o poner otro video ya no se repite la última orden del video anterior (adelantar, volumen…).
+
 ## 0.7.7
 - El logo grande del centro (con el nombre del pastor y el fondo azul) ya no tapa lo que proyectas: se esconde solo cuando pones una canción, versículo, imagen, video o diseño, y vuelve a aparecer cuando limpias la pantalla. El logo en las esquinas sigue igual que siempre.
 

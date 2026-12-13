@@ -59,6 +59,8 @@
   .sigue b { color: var(--texto); font-weight: 600; }
   .video-ctl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .video-ctl .btn { min-height: 38px; font-size: 12px; }
+  .video-ctl .vt { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .video-ctl .vt input { flex: 1; accent-color: #2f7cf6; height: 30px; }
   main { flex: 1; overflow: auto; padding: 10px; -webkit-overflow-scrolling: touch; }
   .vista-tab { display: none; flex-direction: column; gap: 10px; }
   .vista-tab.activa { display: flex; }
@@ -172,6 +174,8 @@
   <div class="video-ctl" id="ctlVideo" hidden>
     <button class="btn" data-v="alternar" id="bPlay">❚❚ Pausa</button><button class="btn" data-v="reiniciar">⟲ Inicio</button>
     <button class="btn" data-v="bucle" id="bBucle">🔁 Repetir</button><button class="btn" data-v="silencio" id="bMudo">🔊</button>
+    <button class="btn" data-mover="-10">−10 s</button><button class="btn" data-mover="10">+10 s</button>
+    <div class="vt"><span id="vtT">0:00</span><input type="range" id="vtPos" min="0" max="1000" value="0"><span id="vtDur">--:--</span></div>
   </div>
   <div class="sigue" id="sigue"></div>
 </section>
@@ -346,6 +350,19 @@ $('bLogo').onclick = () => vivoSet({ logo: !vivo.logo });
 $('bNegro').onclick = () => vivoSet({ negro: !vivo.negro });
 $('bSoloFondo').onclick = () => { control('limpiarTodo'); toast('Solo el fondo'); };
 document.querySelectorAll('#ctlVideo [data-v]').forEach(b => b.onclick = () => control('video', { accion: b.dataset.v }));
+// Adelantar/atrasar y arrastrar el video al aire
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let medioEst = null, arrastrando = false;
+document.querySelectorAll('#ctlVideo [data-mover]').forEach(b => b.onclick = () => control('video', { accion: 'mover', valor: +b.dataset.mover }));
+$('vtPos').addEventListener('input', () => { arrastrando = true; if (medioEst && medioEst.dur) $('vtT').textContent = fmtT($('vtPos').value / 1000 * medioEst.dur); });
+$('vtPos').addEventListener('change', () => { arrastrando = false; if (medioEst && medioEst.dur) control('video', { accion: 'ir', valor: $('vtPos').value / 1000 * medioEst.dur }); });
+setInterval(() => {
+  if ($('ctlVideo').hidden || arrastrando) return;
+  const d = medioEst; if (!d) return;
+  const t = d.t + (d.pausa ? 0 : (Date.now() - d.recibido) / 1000);
+  $('vtT').textContent = fmtT(t); $('vtDur').textContent = d.dur ? fmtT(d.dur) : '--:--';
+  $('vtPos').value = d.dur ? Math.round(Math.min(1, t / d.dur) * 1000) : 0;
+}, 500);
 
 // ---------- vista ligera: se dibuja quieta con el tema (no gasta batería); «Movimiento» abre la de verdad
 let vistaReal = leer('jc:cel-vistareal', '0') === '1', claveVista = '', pararVista = null;
@@ -374,6 +391,7 @@ function pintarVista() {
   v.querySelectorAll('iframe,.escena,.medio').forEach(x => x.remove());
   if (pararVista) pararVista(); pararVista = null;
   if (e.negro) return;
+  if (a && a.tipo === 'pantalla') { v.prepend(el('div', { class: 'medio', style: 'display:grid;place-items:center;background:#0b1530;color:#cfe0ff;font-weight:700', text: '📱 Pantalla del teléfono' })); return; }
   if (a) { v.prepend(a.tipo === 'video' ? el('video', { class: 'medio', src: a.src + '#t=1', muted: '', preload: 'metadata', playsinline: '' }) : el('img', { class: 'medio', src: (a.tipo === 'youtube' ? a.miniatura : a.src) || '' })); return; }
   const cont = el('div', { class: 'escena' });
   v.prepend(cont);
@@ -631,6 +649,7 @@ function conectar() {
   fuente = new EventSource('/api/eventos');
   fuente.onopen = () => { $('conexion').classList.remove('mal'); $('avisoRed').classList.remove('on'); espera = 1000; };
   fuente.onmessage = ev => { try { vivo = JSON.parse(ev.data); } catch { return; } if (!cuadroVivo) cuadroVivo = requestAnimationFrame(() => { cuadroVivo = 0; pintarVivo(); }); };
+  fuente.addEventListener('medio', ev => { try { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); } catch {} });
   fuente.addEventListener('panel', ev => { try { panel = JSON.parse(ev.data); pintarPanel(); pintarVivo(); } catch {} });
   fuente.onerror = () => { $('conexion').classList.add('mal'); if (fuente.readyState === 2) { $('avisoRed').classList.add('on'); reintento = setTimeout(conectar, espera); espera = Math.min(15000, espera * 1.6); } };
 }

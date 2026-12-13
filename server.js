@@ -149,6 +149,12 @@ function difundirPanel() {
   const msg = `event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`;
   for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
 }
+// Estado del video al aire (tiempo, duración, sonido) que reporta el proyector; se reparte al panel y al celular
+let estadoMedio = null, ultimoMedio = 0;
+function difundirMedio() {
+  const msg = `event: medio\ndata: ${JSON.stringify(estadoMedio)}\n\n`;
+  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
+}
 const esLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
 function difundir() {
   vivo.version++;
@@ -157,6 +163,7 @@ function difundir() {
   vivo.temaCanciones = ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null;
   vivo.logo = !!ajustes.logo;
   vivo.logoCfg = ajustes.logoCfg;
+  vivo.marco = ajustes.marco || {};
   vivo.salidas = ajustes.salidas;
   vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
   vivo.forzar = ajustes.forzar || {};
@@ -1153,7 +1160,7 @@ async function api(req, res, url) {
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, marco: ajustes.marco || {}, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
     if (esPanel) panelesAbiertos++;
@@ -1190,9 +1197,18 @@ async function api(req, res, url) {
     });
     if (cambio.fondo && !('sinFondo' in cambio)) vivo.sinFondo = false; // elegir un fondo lo vuelve a mostrar
     if ('anuncio' in cambio && !('medioPausa' in cambio)) vivo.medioPausa = false;
+    if ('anuncio' in cambio && !('medioCtl' in cambio)) vivo.medioCtl = null; // las órdenes de un video no pasan al siguiente
     for (const k of ['fondo', 'fondoCanciones', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
+    // Posición y tamaño que acomodaste arrastrando en la pantalla (en % de la pantalla)
+    if (cambio.marco && typeof cambio.marco === 'object') {
+      const pc = (v, a = 0, b = 100) => Math.max(a, Math.min(b, Math.round(Number(v) * 10) / 10 || 0));
+      const mz = { ...(ajustes.marco || {}) };
+      if ('texto' in cambio.marco) { const t = cambio.marco.texto; mz.texto = t && typeof t === 'object' ? { x: pc(t.x), y: pc(t.y), w: pc(t.w, 5), h: pc(t.h, 5) } : null; }
+      if ('logo' in cambio.marco) { const l = cambio.marco.logo; mz.logo = l && typeof l === 'object' ? { x: pc(l.x), y: pc(l.y) } : null; }
+      ajustes.marco = mz; guardarJSON('ajustes.json', ajustes);
+    }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
     if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
     // Audio: volumen y altavoz de cada pantalla ({ idSalida: { vol: 0..1, disp: 'nombre del altavoz' } })
@@ -1478,6 +1494,25 @@ async function api(req, res, url) {
   if (p.startsWith('/api/disenos/') && m === 'DELETE') {
     const id = decodeURIComponent(p.split('/').pop());
     disenos = disenos.filter(d => d.id !== id); guardarJSON('disenos.json', disenos);
+    return json(res, { ok: true });
+  }
+  // Pantalla del teléfono (app de escritorio): lista de ventanas para capturar y elegir cuál
+  if (p === '/api/capturas' && m === 'GET') {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    if (!(EN_ELECTRON && global.jcElectron && global.jcElectron.ventanas)) return json(res, { electron: false, ventanas: [] });
+    try { return json(res, { electron: true, ventanas: await global.jcElectron.ventanas() }); } catch (e) { return json(res, { error: e.message }, 500); }
+  }
+  if (p === '/api/captura' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    if (!(EN_ELECTRON && global.jcElectron && global.jcElectron.elegirCaptura)) return json(res, { electron: false });
+    const { id } = await cuerpoJSON(req);
+    return json(res, global.jcElectron.elegirCaptura(id));
+  }
+  if (p === '/api/medio-estado' && m === 'POST') {
+    const d = await cuerpoJSON(req);
+    const num = v => Number.isFinite(+v) ? Math.max(0, +v) : 0;
+    estadoMedio = d && d.tipo ? { tipo: String(d.tipo).slice(0, 20), clave: String(d.clave || '').slice(0, 300), t: num(d.t), dur: num(d.dur), pausa: !!d.pausa, mudo: !!d.mudo, vol: Math.min(100, num(d.vol)), audio: d.audio === true ? true : d.audio === false ? false : null, capa: d.capa === 'fondo' ? 'fondo' : 'anuncio', hora: Date.now() } : null;
+    if (Date.now() - ultimoMedio > 400 || !estadoMedio) { ultimoMedio = Date.now(); difundirMedio(); }
     return json(res, { ok: true });
   }
   // App de escritorio: abrir la salida en el proyector directamente (sin ventana emergente que se pueda bloquear)

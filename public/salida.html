@@ -138,6 +138,24 @@
       const mute = (!conSonido || vista) ? 1 : 0;
       el.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.src)}?autoplay=1&mute=${mute}&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&iv_load_policy=3&loop=${m.loop ? 1 : 0}&playlist=${encodeURIComponent(m.src)}`;
       el.allow = 'autoplay; encrypted-media'; el.setAttribute('frameborder', '0');
+      // Pedirle a YouTube que nos cuente el tiempo, la duración y el sonido (para la barra del panel)
+      el._yt = {}; el._clave = 'yt:' + m.src;
+      el.addEventListener('load', () => { let n = 0; const pedir = () => { try { el.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'jc', channel: 'widget' }), '*'); } catch {} if (++n < 6 && !el._yt.dur) setTimeout(pedir, 800); }; pedir(); });
+    } else if (m.tipo === 'pantalla') {
+      // Pantalla del teléfono (o de otra ventana) capturada por la app de Windows
+      if (vista || q.get('monitor') === '1') {
+        el = document.createElement('div');
+        el.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;background:#0b1530;color:#cfe0ff;font:600 64px Montserrat,sans-serif;text-align:center">📱<br><span style="font-size:44px">Pantalla del teléfono en el proyector</span></div>';
+      } else {
+        el = document.createElement('video'); el.autoplay = true; el.muted = true; el.playsInline = true; el.style.objectFit = 'contain'; el.style.background = '#000';
+        let flujo = null, vivoEl = true;
+        pararFondo.set(el, () => { vivoEl = false; if (flujo) flujo.getTracks().forEach(t => t.stop()); });
+        if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+          navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30 }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+            .then(st => { if (!vivoEl) return st.getTracks().forEach(t => t.stop()); flujo = st; el.srcObject = st; el.play().catch(() => {}); })
+            .catch(er => { console.warn('captura:', er); const aviso = document.createElement('div'); aviso.className = 'medio'; aviso.style.cssText = 'display:grid;place-items:center;color:#fff;font:600 48px Montserrat,sans-serif;text-align:center;padding:80px'; aviso.textContent = 'No se pudo mostrar la pantalla del teléfono. Ábrela desde la app J.C. Lyrics de Windows.'; el.replaceWith(aviso); });
+        }
+      }
     } else if (m.tipo === 'anim') {
       el = document.createElement('canvas');
       const t = temaActual(estado) || {};
@@ -214,13 +232,71 @@
         else if (ctl.accion === 'reiniciar') { x.currentTime = 0; x.play().catch(() => {}); }
       }
       if (ctl.accion === 'silencio' && !vista) v.muted = !!ctl.valor;
+      // Adelantar, atrasar, ir a un minuto y volumen
+      const dur = isFinite(v.duration) ? v.duration : 0;
+      const a = t => Math.max(0, Math.min(dur ? dur - 0.2 : t, t));
+      if (ctl.accion === 'ir' || ctl.accion === 'mover') {
+        const t = a(ctl.accion === 'ir' ? +ctl.valor || 0 : v.currentTime + (+ctl.valor || 0));
+        for (const x of [v, difuso].filter(Boolean)) x.currentTime = t;
+      }
+      if (ctl.accion === 'volumen' && !vista) { v.volume = Math.max(0, Math.min(1, (+ctl.valor || 0) / 100)); if (v.volume > 0) v.muted = false; }
+      reportarMedio(true);
     } else if (v.tagName === 'IFRAME') {
+      const yt = (func, args = []) => v.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+      const y = v._yt || {};
+      if (ctl.accion === 'ir' || ctl.accion === 'mover') {
+        const actual = (y.t || 0) + (y.pausa ? 0 : (Date.now() - (y.cuando || Date.now())) / 1000);
+        let t = ctl.accion === 'ir' ? +ctl.valor || 0 : actual + (+ctl.valor || 0);
+        t = Math.max(0, y.dur ? Math.min(y.dur - 1, t) : t);
+        yt('seekTo', [t, true]); y.t = t; y.cuando = Date.now();
+        return reportarMedio(true);
+      }
+      if (ctl.accion === 'volumen') { if (vista) return; yt('setVolume', [Math.round(+ctl.valor || 0)]); if (+ctl.valor > 0) yt('unMute'); return; }
       const f = { pausa: 'pauseVideo', play: 'playVideo', reiniciar: 'seekTo', silencio: ctl.valor ? 'mute' : 'unMute' }[ctl.accion];
       if (!f || (vista && f === 'unMute')) return;
-      v.contentWindow.postMessage(JSON.stringify({ event: 'command', func: f, args: f === 'seekTo' ? [0, true] : [] }), '*');
-      if (f === 'seekTo') v.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+      yt(f, f === 'seekTo' ? [0, true] : []);
+      if (f === 'seekTo') yt('playVideo');
     }
   }
+  // YouTube nos avisa del tiempo, duración, pausa y sonido
+  addEventListener('message', ev => {
+    if (!/youtube(-nocookie)?\.com$/.test(new URL(ev.origin || 'http://x').hostname)) return;
+    let d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch { return; }
+    if (!d || !d.info || (d.event !== 'infoDelivery' && d.event !== 'initialDelivery' && d.event !== 'onReady')) return;
+    const fr = [...document.querySelectorAll('iframe.medio')].find(f => f.contentWindow === ev.source);
+    if (!fr) return;
+    const y = fr._yt || (fr._yt = {}), i = d.info;
+    if (typeof i.currentTime === 'number') { y.t = i.currentTime; y.cuando = Date.now(); }
+    if (typeof i.duration === 'number' && i.duration > 0) y.dur = i.duration;
+    if (typeof i.playerState === 'number') y.pausa = i.playerState !== 1 && i.playerState !== 3;
+    if (typeof i.muted === 'boolean') y.mudo = i.muted;
+    if (typeof i.volume === 'number') y.vol = i.volume;
+  });
+  // Cada segundo, el proyector le cuenta al panel cómo va el video (para la barra con el tiempo)
+  let ultimoReporte = '';
+  function reportarMedio(ya) {
+    if (vista || q.get('monitor') === '1' || !estado) return;
+    let v = $('capa-anuncio').lastElementChild, capa = 'anuncio';
+    if (v && v._principal) v = v._principal;
+    if (!v || !/^(VIDEO|IFRAME)$/.test(v.tagName) || v.style.opacity === '0') {
+      v = $('capa-fondo').lastElementChild; capa = 'fondo';
+      if (v && v._principal) v = v._principal;
+      if (!v || v.tagName !== 'VIDEO') v = null;
+    }
+    let d = null;
+    if (v && v.tagName === 'VIDEO') {
+      const audio = v.mozHasAudio !== undefined ? v.mozHasAudio : v.audioTracks ? v.audioTracks.length > 0 : v.webkitAudioDecodedByteCount > 0 ? true : v.currentTime > 2 ? false : null;
+      d = { tipo: 'video', clave: v.currentSrc || v.src, t: v.currentTime, dur: isFinite(v.duration) ? v.duration : 0, pausa: v.paused, mudo: v.muted, vol: Math.round(v.volume * 100), audio, capa };
+    } else if (v && v.tagName === 'IFRAME' && v._yt) {
+      const y = v._yt, t = (y.t || 0) + (y.pausa || !y.cuando ? 0 : (Date.now() - y.cuando) / 1000);
+      d = { tipo: 'youtube', clave: v._clave, t: y.dur ? Math.min(t, y.dur) : t, dur: y.dur || 0, pausa: !!y.pausa, mudo: y.mudo !== undefined ? y.mudo : true, vol: y.vol !== undefined ? y.vol : 100, audio: null, capa };
+    }
+    const k = JSON.stringify(d && { ...d, t: Math.round(d.t) });
+    if (!ya && k === ultimoReporte) return;
+    ultimoReporte = k;
+    fetch('/api/medio-estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d || {}) }).catch(() => {});
+  }
+  setInterval(() => reportarMedio(false), 1000);
 
   // Si hay un tema aparte para la Biblia, se usa mientras un versículo está al aire
   // Tema: el de la Biblia para versículos, el de canciones para letras, y si no el general
@@ -234,7 +310,8 @@
     if (fz.animacion) est.animacion = fz.animacion;
     if (fz.transicion) est.transicion = fz.transicion;
     const manual = tx && tx.revelados != null;
-    const clave = JSON.stringify([tx && { ...tx, revelados: manual }, est, camara]);
+    const mt = !camara && !vertical && e.marco && e.marco.texto;
+    const clave = JSON.stringify([tx && { ...tx, revelados: manual }, est, camara, mt]);
     if (clave === claveTexto) {
       // misma diapositiva en modo «con cada toque»: solo mostrar las palabras nuevas
       const actual = capa.lastElementChild && capa.lastElementChild.querySelector('.jc-t');
@@ -246,6 +323,8 @@
     if (!tx || (!tx.texto && !tx.texto2)) return;
     const caja = JC.cajaTexto(tx, est);
     JC.ponerZona(caja, JC.zona(est.posicion, { vertical, camara, margenX: est.margenX }), H);
+    // Acomodada a mano (arrastrando en el panel)
+    if (mt) Object.assign(caja.style, { left: mt.x / 100 * W + 'px', top: mt.y / 100 * H + 'px', width: mt.w / 100 * W + 'px', height: mt.h / 100 * H + 'px', right: 'auto', bottom: 'auto' });
     caja.style.opacity = 0;
     capa.appendChild(caja);
     const max = camara ? Math.min(est.tamano, vertical ? 58 : 72) : est.tamano * (vertical ? 0.85 : 1);
@@ -301,6 +380,8 @@
   }
 
   function pintar(e) {
+    // Al abrir la pantalla no se repite la última orden de video (adelantar, volumen…) que ya pasó
+    if (!estado && e.medioCtl) ctlVisto = e.medioCtl.n;
     estado = e;
     JC.velocidades(e.forzar, temaActual(e)); // velocidad del fondo, de las letras y de las transiciones (general × tema)
     pintarCinta(e);
@@ -351,7 +432,8 @@
     // Logo
     const logo = $('logo');
     const lc = e.logoCfg || { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
-    const cl = JSON.stringify([lc, camara, vertical]);
+    const ml = !camara && !vertical && lc.posicion !== 'centro' && e.marco && e.marco.logo;
+    const cl = JSON.stringify([lc, camara, vertical, ml]);
     if (cl !== claveLogo) {
       claveLogo = cl;
       const nuevoSrc = '/logos/' + encodeURIComponent(lc.nombre);
@@ -381,6 +463,11 @@
           pie.className = 'esq ' + (lado === 'der' ? 'der' : 'izq');
           Object.assign(pie.style, { fontSize: tamPie + 'px', left: lado === 'der' ? 'auto' : margen + 'px', right: lado === 'der' ? margen + 'px' : 'auto', top: vert === 'arriba' ? (margen + alto + tamPie * 0.6) + 'px' : 'auto', bottom: vert === 'arriba' ? 'auto' : margen + 'px' });
         } else Object.assign(pie.style, { left: '0', right: '0', bottom: 'auto' });
+        // Acomodado a mano: el logo (y su nombre debajo) donde lo dejaste
+        if (ml) {
+          Object.assign(logo.style, { left: ml.x / 100 * W + 'px', top: ml.y / 100 * H + 'px', right: 'auto', bottom: 'auto' });
+          if (conPie) { pie.className = 'esq izq'; Object.assign(pie.style, { left: ml.x / 100 * W + 'px', right: 'auto', top: (ml.y / 100 * H + alto + tamPie * 0.6) + 'px', bottom: 'auto' }); }
+        }
       }
     }
     // El logo grande del centro (con su fondo azul) es una «pantalla de espera»: se esconde solo cuando hay

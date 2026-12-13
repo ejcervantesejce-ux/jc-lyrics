@@ -1,7 +1,7 @@
 /* J.C. Lyrics como programa de escritorio (Electron).
    Arranca el mismo servidor de siempre dentro del programa y muestra el panel en su propia ventana.
    Las salidas (proyector, TV) se abren a pantalla completa en la pantalla elegida, sin clic. */
-const { app, BrowserWindow, screen, shell, Menu, session, dialog } = require('electron');
+const { app, BrowserWindow, screen, shell, Menu, session, dialog, desktopCapturer } = require('electron');
 const path = require('path');
 const http = require('http');
 
@@ -29,8 +29,18 @@ function cargarActualizador() {
   return actualizador;
 }
 
+// Pantalla del teléfono: la ventana (o pantalla) que se eligió en el panel para mostrar en el proyector
+let capturaElegida = '';
 global.jcElectron = {
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
+  // Ventanas abiertas en la computadora (con miniatura) para elegir la del teléfono
+  async ventanas() {
+    const fuentes = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false });
+    return fuentes
+      .filter(f => !/^J\.C\. Lyrics/i.test(f.name))
+      .map(f => ({ id: f.id, nombre: f.name || 'Pantalla', pantalla: f.id.startsWith('screen:'), img: f.thumbnail && !f.thumbnail.isEmpty() ? f.thumbnail.toDataURL() : '' }));
+  },
+  elegirCaptura(id) { capturaElegida = String(id || ''); return { ok: true }; },
   // El panel pide abrir una salida (proyector) directamente, sin depender de las ventanas emergentes
   proyectar(url, nombre, punto) {
     const u = new URL(url);
@@ -126,13 +136,25 @@ app.whenReady().then(() => {
   // Permisos que usa la app: ver las pantallas conectadas, pantalla completa, portapapeles
   const permitidos = new Set(['window-management', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'media', 'notifications']);
   // La cámara NUNCA: de «media» solo se permite el audio (probar el micrófono y elegir altavoces)
-  const sinCamara = (permiso, detalles) => {
+  //    (excepto la captura de la pantalla del teléfono, solo en las ventanas del proyector y solo si la elegiste en el panel)
+  const esSalida = (wc, detalles) => { try { return /\/salida\//.test((detalles && (detalles.requestingUrl || detalles.securityOrigin)) || (wc && wc.getURL()) || ''); } catch { return false; } };
+  const sinCamara = (permiso, detalles, wc) => {
+    if (permiso === 'display-capture') return !!capturaElegida && esSalida(wc, detalles);
     if (permiso !== 'media') return true;
     const tipos = (detalles && (detalles.mediaTypes || (detalles.mediaType ? [detalles.mediaType] : []))) || [];
-    return !tipos.includes('video');
+    return !tipos.includes('video') || (!!capturaElegida && esSalida(wc, detalles) && (!detalles || !detalles.mediaTypes || detalles.mediaTypes.length === 1));
   };
-  session.defaultSession.setPermissionRequestHandler((wc, permiso, cb, detalles) => cb(permitidos.has(permiso) && sinCamara(permiso, detalles)));
-  session.defaultSession.setPermissionCheckHandler((wc, permiso, origen, detalles) => permitidos.has(permiso) && sinCamara(permiso, detalles));
+  session.defaultSession.setPermissionRequestHandler((wc, permiso, cb, detalles) => cb((permitidos.has(permiso) || permiso === 'display-capture') && sinCamara(permiso, detalles, wc)));
+  session.defaultSession.setPermissionCheckHandler((wc, permiso, origen, detalles) => (permitidos.has(permiso) || permiso === 'display-capture') && sinCamara(permiso, detalles, wc));
+  // La captura (getDisplayMedia) entrega directo la ventana elegida, sin preguntar; nunca la cámara
+  try {
+    session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+      if (!capturaElegida) return cb({});
+      desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 0, height: 0 } })
+        .then(fs => { const f = fs.find(x => x.id === capturaElegida); cb(f ? { video: f } : {}); })
+        .catch(() => cb({}));
+    });
+  } catch (e) { console.error('captura:', e); }
   // Y por si acaso, Electron no entrega ninguna cámara al pedir la lista de dispositivos
   try { session.defaultSession.setDevicePermissionHandler(() => false); } catch {}
   app.on('web-contents-created', (_, wc) => prepararVentanasHijas(wc));

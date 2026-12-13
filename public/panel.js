@@ -693,6 +693,31 @@ function pintarBarraVideo(nombreMedio) {
   $('bvMudo').hidden = !enAire;
 }
 document.querySelectorAll('#barraVideo [data-bv]').forEach(b => b.onclick = () => controlVideo(b.dataset.bv, $('barraVideo').dataset.capa));
+// Tiempo del video al aire: arrastrar, ±10 s, ir a un minuto y volumen
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+const leerT = txt => { const p = String(txt).trim().replace(/[.,]/g, ':').split(':').map(Number); if (p.some(isNaN) || !p.length) return null; return p.reduce((a, n) => a * 60 + n, 0); };
+let medioEst = null, arrastrandoBV = false, volT = 0;
+const ctlMedio = (accion, valor) => enviar({ medioCtl: { accion, valor, n: Date.now(), capa: $('barraVideo').dataset.capa } });
+document.querySelectorAll('#barraVideo [data-bv-mover]').forEach(b => b.onclick = () => ctlMedio('mover', +b.dataset.bvMover));
+$('bvPos').addEventListener('input', () => { arrastrandoBV = true; if (medioEst && medioEst.dur) $('bvT').textContent = fmtT($('bvPos').value / 1000 * medioEst.dur); });
+$('bvPos').addEventListener('change', () => { arrastrandoBV = false; if (medioEst && medioEst.dur) ctlMedio('ir', $('bvPos').value / 1000 * medioEst.dur); });
+$('bvIr').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const t = leerT(e.target.value); if (t === null) return avisar('Escribe el minuto así: 2:30', true); ctlMedio('ir', t); e.target.value = ''; e.target.blur(); avisar('Video en ' + fmtT(t)); });
+$('bvVol').addEventListener('input', e => { clearTimeout(volT); volT = setTimeout(() => ctlMedio('volumen', +e.target.value), 120); });
+function pintarEstadoMedio() {
+  const d = medioEst, viejo = !d || Date.now() - (d.recibido || 0) > 4000;
+  const t = d ? d.t + (d.pausa || viejo ? 0 : (Date.now() - d.recibido) / 1000) : 0;
+  $('bvT').textContent = arrastrandoBV ? $('bvT').textContent : d ? fmtT(t) : '0:00';
+  $('bvDur').textContent = d && d.dur ? fmtT(d.dur) : '--:--';
+  $('bvPos').disabled = !(d && d.dur);
+  if (!arrastrandoBV) $('bvPos').value = d && d.dur ? Math.round(Math.min(1, t / d.dur) * 1000) : 0;
+  if (d && document.activeElement !== $('bvVol')) $('bvVol').value = d.mudo ? 0 : d.vol;
+  const au = $('bvAudio');
+  if (!d) { au.textContent = 'Esperando al proyector…'; au.className = 'bv-audio'; return; }
+  if (d.audio === false) { au.textContent = 'Este video no tiene audio'; au.className = 'bv-audio no'; }
+  else if (d.mudo) { au.textContent = '🔇 Sin sonido en el proyector'; au.className = 'bv-audio no'; }
+  else { au.textContent = `🔊 Con sonido · ${d.vol}%`; au.className = 'bv-audio si'; }
+}
+setInterval(() => { if (!$('barraVideo').hidden) pintarEstadoMedio(); }, 500);
 
 // ------------------------------------------------------------------ cerrar la app
 $('btnCerrarApp').onclick = async () => {
@@ -958,6 +983,31 @@ function pintarCatMedios() {
   if (catMedios === 'estudio' && window.pintarRejillaEstudio) pintarRejillaEstudio();
 }
 document.querySelectorAll('#mediosCats button').forEach(b => b.onclick = () => { catMedios = b.dataset.c; pintarCatMedios(); pintarMedios(); });
+// Pantalla del teléfono: elegir la ventana de «Pantalla inalámbrica» y mandarla al proyector
+async function buscarPantallas() {
+  const g = $('rejillaPantallas');
+  g.replaceChildren(el('p', { class: 'pista', text: 'Buscando ventanas…' }));
+  try {
+    const r = await (await fetch('/api/capturas')).json();
+    if (r.electron === false) return g.replaceChildren(el('p', { class: 'pista', text: 'Esto solo funciona en la app J.C. Lyrics de Windows (no en el navegador).' }));
+    const vs = (r.ventanas || []).sort((a, b) => (/inal|wireless|conectar|connect|smart ?view|android|teléfono|phone/i.test(b.nombre) ? 1 : 0) - (/inal|wireless|conectar|connect|smart ?view|android|teléfono|phone/i.test(a.nombre) ? 1 : 0) || a.pantalla - b.pantalla);
+    if (!vs.length) return g.replaceChildren(el('p', { class: 'pista', text: 'No encontré ventanas. Abre primero «Pantalla inalámbrica» y conecta el teléfono.' }));
+    g.replaceChildren(...vs.map(v => el('div', { class: 'medio-item', title: v.nombre },
+      v.img ? el('img', { src: v.img }) : el('div', { class: 'sin-img', text: '🖥' }),
+      el('span', { class: 'nombre', text: (v.pantalla ? '🖥 ' : '') + v.nombre }),
+      el('div', { class: 'menu-medio' },
+        el('button', { class: 'btn vivo', text: 'Al aire', onclick: async () => {
+          try {
+            await postJSON('/api/captura', { id: v.id });
+            await enviar({ anuncio: { tipo: 'pantalla', src: v.id, titulo: v.nombre, nombre: 'pantalla:' + v.id, n: Date.now() }, texto: null, diseno: null, negro: false });
+            presVivo = null; idxVivo = -1; marcarVivo();
+            avisar('En el proyector: ' + v.nombre);
+          } catch (e) { avisar(e.message, true); }
+        } })))));
+  } catch (e) { g.replaceChildren(el('p', { class: 'pista', text: 'No se pudo buscar: ' + e.message })); }
+}
+$('btnBuscarPantallas').onclick = buscarPantallas;
+$('btnQuitarPantalla').onclick = () => { if (vivo.anuncio && vivo.anuncio.tipo === 'pantalla') enviar({ anuncio: null }); postJSON('/api/captura', { id: '' }).catch(() => {}); avisar('Pantalla del teléfono quitada'); };
 function marcarSeleccion() {
   document.querySelectorAll('#rejillaMedios .medio-item').forEach(it => { const s = medioSel.has(it.dataset.nombre); it.classList.toggle('sel', s); it.querySelector('.marca-sel').textContent = s ? '✓' : ''; });
   $('btnVerAnuncios').disabled = !medioSel.size;
@@ -1021,8 +1071,25 @@ zona.ondrop = e => { e.preventDefault(); zona.classList.remove('encima'); subir(
 function presTexto() {
   const t = $('textoRapido').value.trim();
   if (!t) { avisar('Escribe algo primero.', true); return null; }
-  return { tipo: 'texto', titulo: t.split('\n')[0].slice(0, 40), texto: t, ref: $('refRapida').value.trim(), diapos: [{ etiqueta: 'Texto', texto: t, ref: $('refRapida').value.trim() }] };
+  const tam = +($('tamTexto').dataset.propio ? $('tamTexto').value : 0);
+  return { tipo: 'texto', titulo: t.split('\n')[0].slice(0, 40), texto: t, ref: $('refRapida').value.trim(), estilo: tam ? { tamano: tam } : null, diapos: [{ etiqueta: 'Texto', texto: t, ref: $('refRapida').value.trim() }] };
 }
+// Tamaño de la letra del texto rápido («Del tema» = el que trae el tema). Si ya está al aire, cambia en vivo.
+(() => {
+  const r = $('tamTexto');
+  const temaTam = () => ((vivo && vivo.tema && (vivo.tema.estilo && vivo.tema.estilo.tamano || vivo.tema.tamano)) || 96);
+  const pintar = () => { $('tamTextoN').textContent = r.dataset.propio ? r.value : 'del tema'; $('tamTextoTema').disabled = !r.dataset.propio; };
+  let t0 = 0;
+  const aplicar = () => { pintar(); try { localStorage.setItem('jc:tam-texto', r.dataset.propio ? r.value : ''); } catch {}
+    clearTimeout(t0); t0 = setTimeout(() => { if (presVivo && presVivo.tipo === 'texto' && vivo.texto && vivo.texto.tipo === 'texto') { const p = presTexto(); if (p) { abrirPres(p); alAire(p, 0); } } }, 250); };
+  let guardado = ''; try { guardado = localStorage.getItem('jc:tam-texto') || ''; } catch {}
+  if (guardado) { r.value = guardado; r.dataset.propio = '1'; } else r.value = temaTam();
+  r.addEventListener('input', () => { r.dataset.propio = '1'; aplicar(); });
+  $('tamTextoMenos').onclick = () => { r.dataset.propio = '1'; r.value = +r.value - 8; aplicar(); };
+  $('tamTextoMas').onclick = () => { r.dataset.propio = '1'; r.value = +r.value + 8; aplicar(); };
+  $('tamTextoTema').onclick = () => { delete r.dataset.propio; r.value = temaTam(); aplicar(); };
+  pintar();
+})();
 $('btnTextoVivo').onclick = () => { const p = presTexto(); if (p) { abrirPres(p); alAire(p, 0); } };
 $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPres(p); $('btnAgregarServicio').click(); } };
 
@@ -1132,7 +1199,7 @@ function pintarBotonesCapas() {
   const descTexto = m => m.texto ? corto(sinAst(m.texto.texto)) : m.diseno ? 'Diseño' : '';
   $('capaTextoD').textContent = vivo.texto || vivo.diseno ? descTexto(vivo) : memoria.texto ? 'Apagado: ' + descTexto(memoria.texto) : '—';
   $('capaMedio').classList.toggle('on', !!vivo.anuncio);
-  const nombreMedio = a => a.tipo === 'estudio' ? 'Estudio: ' + (a.nombre || 'fondo') : a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
+  const nombreMedio = a => a.tipo === 'pantalla' ? '📱 ' + (a.titulo || 'Pantalla del teléfono') : a.tipo === 'estudio' ? 'Estudio: ' + (a.nombre || 'fondo') : a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
   const esVid = !!(vivo.anuncio && (vivo.anuncio.tipo === 'video' || vivo.anuncio.tipo === 'youtube'));
   $('ctlVideo').hidden = !esVid;
   $('btnMudo').textContent = vivo.medioMudo ? '🔇' : '🔊';
@@ -1604,6 +1671,7 @@ async function manejarControl(o) {
       case 'video': {
         const accion = o.accion;
         if (['play', 'pausa', 'reiniciar', 'silencio', 'alternar', 'bucle'].includes(accion)) controlVideo(accion, $('barraVideo').dataset.capa);
+        if ((accion === 'mover' || accion === 'ir' || accion === 'volumen') && Number.isFinite(+o.valor)) ctlMedio(accion, +o.valor);
         return;
       }
       case 'agregarServicio': return $('btnAgregarServicio').click();
@@ -1633,6 +1701,7 @@ async function iniciar() {
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
+  es.addEventListener('medio', ev => { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); if (!$('barraVideo').hidden) pintarEstadoMedio(); });
   let caidaDesde = 0, timerCaida = null;
   es.onopen = () => {
     publicarPanel();
