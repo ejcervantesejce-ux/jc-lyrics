@@ -41,7 +41,7 @@
     ['geometrico', 'Navidad geométrica'], ['fuegos', 'Fuegos artificiales'], ['confeti', 'Confeti'], ['burbujas', 'Burbujas (brindis)'],
     ['velas', 'Luz de velas'], ['neon', 'Navidad neón'], ['lluvia', 'Lluvia de estrellas'], ['montanas', 'Montañas al amanecer'], ['reflejos', 'Reflejos de luz'], ['prisma', 'Haces de luz (prisma)'], ['cuadricula', 'Cuadrícula retro'], ['ascender', 'Luces que ascienden'], ['humo', 'Humo (para neón)'], ['remolino', 'Remolino de color'], ['diagonal', 'Franja diagonal']].map(([id, nombre]) => ({ id, nombre }));
   const ENTRADAS = [['ninguna', 'Sin animación'], ['fundido', 'Fundido'], ['subir', 'Subir'], ['zoom', 'Zoom rebote'], ['desenfoque', 'Desenfoque'], ['deslizar', 'Deslizar']].map(([id, nombre]) => ({ id, nombre }));
-  const VELOCIDAD = { lenta: 1.6, normal: 1, rapida: 0.6 };
+  const VELOCIDAD = { muylenta: 2.4, lenta: 1.6, normal: 1, rapida: 0.6, muyrapida: 0.38 };
   // Velocidad general («Estilo rápido» del panel): 1 = normal, 2 = el doble de rápido, 0.5 = la mitad. El fondo puede quedar quieto (0).
   // También cada tema puede tener su propia velocidad de fondo y de cambio (se multiplican).
   const VEL = { fondo: 1, letras: 1, trans: 1, gFondo: 1, gTrans: 1 };
@@ -388,9 +388,9 @@
       if (opts.estatico) { const im = document.createElement('img'); im.src = window.JC.miniaturaEstudio(tema.estudio, 384, 216); Object.assign(im.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(im); }
       else { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c); parar = window.JC.fondoEstudio(c, tema.estudio, { ancho: Math.round(W * .5), alto: Math.round(H * .5), velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) }); }
     } else if (f) {
-      const esVid = /\.(mp4|webm|mov|m4v)$/i.test(f) && !opts.estatico;
-      const m = document.createElement(esVid ? 'video' : 'img');
-      m.src = '/medios/' + encodeURIComponent(f); if (esVid) { m.muted = true; m.autoplay = true; m.loop = true; }
+      const esVideo = /\.(mp4|webm|mov|m4v)$/i.test(f), esVid = esVideo && !opts.estatico;
+      const m = document.createElement(esVideo ? 'video' : 'img');
+      m.src = '/medios/' + encodeURIComponent(f) + (esVideo && !esVid ? '#t=1' : ''); if (esVid) { m.muted = true; m.autoplay = true; m.loop = true; } else if (esVideo) { m.muted = true; m.preload = 'metadata'; m.playsInline = true; }
       Object.assign(m.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }); cont.appendChild(m);
     }
     cont.appendChild(decoracion(tema.deco, coloresTema(tema), W, H));

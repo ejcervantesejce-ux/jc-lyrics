@@ -169,6 +169,13 @@
       ref: { fuente: 'DM Sans', color: '#4cc9f0', mayusculas: true, espaciado: .3, peso: 700, tamano: .24 },
       biblia: { fuente: 'DM Sans', mayusculas: false, peso: 500, tamano: 86, espaciado: 0, interlineado: 1.3, numeros: true } },
     // ------------------------------------------------------------ Alabanza
+    { id: 'grandeza', nombre: 'Grandeza', categoria: 'Alabanza', descripcion: 'Amanecer dorado y majestuoso que se mueve despacio; la letra arriba, grande y clara.',
+      fondo: 'estudio:grandeza', estudio: { look: 'horizonte', acabado: 'grano', acabado2: 'vineta', colores: ['#07060a', '#3a2412', '#c98a2e', '#ffe7b0'], vel: .8, escala: 1, detalle: .5, brillo: .55, giro: 0, texto: {} },
+      colorFondo: '#0b0806', colorRef: '#f3c969', colorLuz2: '#ffe7b0',
+      fuente: 'Cinzel', color: '#fff8ea', tamano: 96, mayusculas: true, espaciado: .05, peso: 700, efecto: 'resplandor', posicion: 'arriba', transicion: 'luz', interlineado: 1.12,
+      estilo: { animacion: 'desenfoque', acento: '#f3c969' },
+      ref: { fuente: 'Cinzel', color: '#f3c969', mayusculas: true, espaciado: .3, peso: 600, tamano: .32 },
+      biblia: { fuente: 'Cardo', mayusculas: false, peso: 400, tamano: 80, espaciado: 0, interlineado: 1.3, numeros: true, animacion: 'desenfoque', efecto: 'sombra' } },
     { id: 'neon-cruz', nombre: 'Neón y la cruz', categoria: 'Alabanza', descripcion: 'Cruz de neón rosa sobre humo, letras de tubo neón azul que parpadean al entrar.',
       fondo: 'anim:humo', colorFondo: '#3a3d44', colorRef: '#ffe45c', colorLuz2: '#b26bff',
       deco: { cruz: '#ff3d7f', grano: .15 },

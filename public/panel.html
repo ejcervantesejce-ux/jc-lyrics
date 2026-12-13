@@ -24,6 +24,9 @@
   <label class="tema-sel">Tema
     <select id="selTema" title="Cambia el estilo de todo lo que sale en pantalla"></select>
   </label>
+  <label class="tema-sel">Canciones
+    <select id="selTemaCanciones" title="Tema solo para las letras de las canciones"></select>
+  </label>
   <label class="tema-sel">Biblia
     <select id="selTemaBiblia" title="Tema para los versículos (puede ser distinto al de las canciones)"></select>
   </label>
@@ -154,7 +157,7 @@
       <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
       <div class="er-vel-cab">Velocidad <button type="button" class="btn mini sutil" id="erVelNormal" title="Volver todo a la velocidad normal">Normal</button></div>
       <label class="er-fila er-v" title="Qué tan rápido se mueve el fondo animado o el video de fondo"><span>Fondo</span><input type="range" id="erVelFondo" min="0" max="5" step="1" value="3"><b id="erVelFondoN">Normal</b></label>
-      <label class="er-fila er-v" title="Qué tan rápido entran las letras"><span>Letras</span><input type="range" id="erVelLetras" min="1" max="5" step="1" value="3"><b id="erVelLetrasN">Normal</b></label>
+      <label class="er-fila er-v" title="Qué tan rápido entran las letras"><span>Animación letras</span><input type="range" id="erVelLetras" min="1" max="5" step="1" value="3"><b id="erVelLetrasN">Normal</b></label>
       <label class="er-fila er-v" title="Qué tan rápido cambia de una diapositiva a otra"><span>Transición</span><input type="range" id="erVelTrans" min="1" max="5" step="1" value="3"><b id="erVelTransN">Normal</b></label>
     </div>
     <div class="mus-mini" id="musMini">
@@ -319,7 +322,7 @@
           <button type="button" class="btn mini" id="cPrevAnt">◀</button><button type="button" class="btn mini" id="cPrevSig">▶</button></div>
         <details id="cDetalles"><summary>Ajustar letra, animación y colores</summary>
           <div class="dos"><label>Letra <select id="eFuente"></select></label><label>Letra de las palabras resaltadas <select id="eFuenteAcento"></select></label></div>
-          <div class="dos"><label>Animación <select id="eAnimacion"></select></label><label>Ritmo <select id="eVelocidad"><option value="normal">Normal</option><option value="lenta">Lento</option><option value="rapida">Rápido</option><option value="toque">Con cada toque (tú marcas el ritmo)</option></select></label></div>
+          <div class="dos"><label>Animación <select id="eAnimacion"></select></label><label>Ritmo <select id="eVelocidad"><option value="muylenta">Muy lento</option><option value="lenta">Lento</option><option value="normal">Normal</option><option value="rapida">Rápido</option><option value="muyrapida">Muy rápido</option><option value="toque">Con cada toque (tú marcas el ritmo)</option></select></label></div>
           <div class="dos"><label>Resaltar <select id="eResaltar"><option value="marcadas">Las palabras con *asteriscos*</option><option value="ultima">La última palabra de cada frase</option><option value="ninguna">Nada</option></select></label><label>Cambio entre diapositivas <select id="eTransicion"></select></label></div>
           <div class="tres"><label>Color del texto <input id="eColor" type="color"></label><label>Color resaltado <input id="eAcento" type="color"></label><label>Efecto <select id="eEfecto"></select></label></div>
           <div class="tres"><label>Tamaño máx. <input id="eTamano" type="number" min="40" max="220"></label><label>Posición <select id="ePosicion"><option value="centro">Centro</option><option value="arriba">Arriba</option><option value="abajo">Abajo</option></select></label><label class="chk"><input type="checkbox" id="eMayus"> MAYÚSCULAS</label></div>
@@ -367,10 +370,17 @@
         <p class="pista" id="galDesc"></p>
         <div class="gal-acc">
           <button type="button" class="btn primario" id="galUsar">Usar para todo</button>
+          <button type="button" class="btn" id="galUsarCanciones">Usar solo en canciones</button>
           <button type="button" class="btn" id="galUsarBiblia">Usar solo en la Biblia</button>
           <button type="button" class="btn" id="galEditar">Duplicar y editar</button>
           <button type="button" class="btn" id="galExportar" title="Guardar el tema en un archivo para pasarlo a otra computadora">Exportar</button>
           <button type="button" class="btn peligro" id="galBorrar">Borrar</button>
+        </div>
+        <div class="gal-vel">
+          <div class="pista">Velocidad (para todo lo que sale en pantalla)</div>
+          <label>Animación de las letras <select id="galVelLetras"></select></label>
+          <label>Movimiento del fondo <select id="galVelFondo"></select></label>
+          <label>Cambio entre diapositivas <select id="galVelTrans"></select></label>
         </div>
       </div>
       <div id="galEditor" class="gal-editor" hidden>
@@ -654,7 +664,18 @@
       <label>Esquina
         <div class="esquinas" id="esquinasLogo"><button type="button" data-pos="arriba-izq">↖</button><button type="button" data-pos="arriba-der">↗</button><button type="button" data-pos="abajo-izq">↙</button><button type="button" data-pos="abajo-der">↘</button></div>
       </label>
-      <label>Tamaño <input type="range" id="tamLogo" min="5" max="30"></label>
+    </div>
+    <div class="logo-centro">
+      <div class="pista">En el centro, en grande</div>
+      <div class="chips-filtro" id="logoCentro">
+        <button type="button" data-pie="">Solo el logo</button>
+        <button type="button" data-pie="PRS. HOMER GONZÁLEZ">Logo + Prs. Homer González</button>
+        <button type="button" data-pie="PRSA. MARLENY GONZÁLEZ">Logo + Prsa. Marleny González</button>
+      </div>
+      <label class="pista">Texto debajo del logo <input id="logoPieTxt" placeholder="Por ejemplo: PRS. HOMER GONZÁLEZ"></label>
+    </div>
+    <div class="dos">
+      <label>Tamaño (en las esquinas) <input type="range" id="tamLogo" min="5" max="30"></label>
     </div>
     <div class="botones">
       <button type="button" class="btn" id="btnSubirLogo">Subir logo…</button><input type="file" id="archivoLogo" accept="image/*" multiple hidden>

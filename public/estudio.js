@@ -105,7 +105,7 @@
     return r.fondo;
   }
   $('esGuardar').onclick = async () => { try { const f = await guardar(); avisar(`«${f.nombre}» guardado en tus fondos`); } catch (e) { avisar(e.message, true); } };
-  const usar = f => { enviar({ fondo: { tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, usarFondoTema: true }); if (typeof fondoPropio !== 'undefined') fondoPropio = false; };
+  const usar = f => usarFondo({ tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, 'todo');
   $('esUsar').onclick = async () => { try { const f = await guardar(); usar(f); avisar('Fondo en pantalla: ' + f.nombre); } catch (e) { avisar(e.message, true); } };
   $('esTema').onclick = async () => {
     try {
@@ -177,7 +177,7 @@
     const lista = D.estudio || [];
     r.replaceChildren(...(lista.length ? lista.map(f => {
       const item = el('div', { class: 'medio-item', title: 'Clic: usar de fondo · clic derecho: más', onclick: () => { usar(f); avisar('Fondo: ' + f.nombre); },
-        oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo', () => { usar(f); avisar('Fondo: ' + f.nombre); }], ['✎', 'Abrir en el Estudio', () => abrirEstudio(f)], null, ['×', 'Borrar', async () => { if (!confirm(`¿Borrar «${f.nombre}»?`)) return; D.estudio = (await pedir('/api/estudio/' + encodeURIComponent(f.id), { method: 'DELETE' })).estudio; pintarRejillaEstudio(); }, 'peligro']]); } },
+        oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => { usar(f); avisar('Fondo: ' + f.nombre); }], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, 'canciones')], ['✎', 'Abrir en el Estudio', () => abrirEstudio(f)], null, ['×', 'Borrar', async () => { if (!confirm(`¿Borrar «${f.nombre}»?`)) return; D.estudio = (await pedir('/api/estudio/' + encodeURIComponent(f.id), { method: 'DELETE' })).estudio; pintarRejillaEstudio(); }, 'peligro']]); } },
         el('img', { src: JC.miniaturaEstudio(f.diseno, 240, 135), loading: 'lazy' }), el('span', { class: 'n', text: f.nombre }));
       return item;
     }) : [el('p', { class: 'pista', text: 'Diseña tus propios fondos en movimiento con el Estudio.' })]));

@@ -97,13 +97,13 @@ function tarjetaTema(t) {
   return info;
 }
 function marcarTarjetas() {
-  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id;
+  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id, usoC = vivo.temaCanciones && vivo.temaCanciones.id;
   for (const [id, info] of G.tarjetas) {
     info.nodo.classList.toggle('sel', id === G.sel);
-    const k = [id === uso, id === usoB].join();
+    const k = [id === uso, id === usoB, id === usoC].join();
     if (info.marcas === k) continue;
     info.marcas = k;
-    info.nombre.replaceChildren(el('span', { text: info.tema.nombre }), id === uso ? el('i', { class: 'insignia', text: 'En uso' }) : '', id === usoB ? el('i', { class: 'insignia biblia', text: 'Biblia' }) : '');
+    info.nombre.replaceChildren(el('span', { text: info.tema.nombre }), id === uso ? el('i', { class: 'insignia', text: 'En uso' }) : '', id === usoC ? el('i', { class: 'insignia biblia', text: 'Canciones' }) : '', id === usoB ? el('i', { class: 'insignia biblia', text: 'Biblia' }) : '');
   }
 }
 function pintarGaleria() {
@@ -135,8 +135,7 @@ function pintarInfoGaleria() {
     $('galDesc').textContent = (t.descripcion || (t.incluido ? '' : 'Tema propio.')) + (t.incluido ? ' · Viene con la app.' : '');
     $('galEditar').textContent = t.incluido ? 'Duplicar y editar' : 'Editar';
     $('galBorrar').hidden = !!t.incluido;
-    $('galUsar').textContent = t.id === uso ? '✓ En uso' : 'Usar para todo';
-    $('galUsarBiblia').textContent = t.id === usoB ? '✓ En la Biblia (quitar)' : 'Usar solo en la Biblia';
+    botonesGaleria();
   }
   if (G.editando) pintarEditorTema();
   pintarPreviaGaleria();
@@ -156,6 +155,12 @@ document.querySelectorAll('#galFormato button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#galFormato button').forEach(x => x.classList.toggle('activa', x === b)); G.vertical = b.dataset.f === 'v'; pintarPreviaGaleria();
 });
 $('galUsar').onclick = async () => { await enviar({ tema: G.sel, fondo: null, usarFondoTema: true }); D.ajustes.tema = G.sel; setTimeout(pintarGaleria, 150); avisar('Tema en uso: ' + $('galNombre').textContent); };
+$('galUsarCanciones').onclick = async () => {
+  const quitar = vivo.temaCanciones && vivo.temaCanciones.id === G.sel;
+  await enviar({ temaCanciones: quitar ? '' : G.sel });
+  setTimeout(pintarGaleria, 150);
+  avisar(quitar ? 'Las canciones vuelven al tema general' : 'Tema de las canciones: ' + $('galNombre').textContent);
+};
 $('galUsarBiblia').onclick = async () => {
   const quitar = vivo.temaBiblia && vivo.temaBiblia.id === G.sel;
   await enviar({ temaBiblia: quitar ? '' : G.sel }); setTimeout(pintarGaleria, 150);
@@ -217,7 +222,7 @@ function camposTema() {
       ['tamano', 'Tamaño máximo', 'rango', 50, 180, 1], ['peso', 'Grosor', 'sel', PESOS],
       ['espaciado', 'Espacio entre letras', 'rango', -.02, .4, .01], ['interlineado', 'Espacio entre líneas', 'rango', .9, 1.7, .02],
       ['mayusculas', 'MAYÚSCULAS', 'chk'], ['cursiva', 'Cursiva', 'chk'],
-      ['efecto', 'Efecto', 'sel', lista(JC.EFECTOS)], ['estilo.animacion', 'Animación', 'sel', lista(JC.ANIMACIONES)], ['estilo.velocidad', 'Ritmo de las letras', 'sel', [['', 'Normal'], ['lenta', 'Lento'], ['rapida', 'Rápido']]],
+      ['efecto', 'Efecto', 'sel', lista(JC.EFECTOS)], ['estilo.animacion', 'Animación', 'sel', lista(JC.ANIMACIONES)], ['estilo.velocidad', 'Velocidad de la animación de las letras', 'sel', [['muylenta', 'Muy lenta'], ['lenta', 'Lenta'], ['', 'Normal'], ['rapida', 'Rápida'], ['muyrapida', 'Muy rápida']]],
       ['posicion', 'Posición', 'sel', POSICIONES], ['alineacion', 'Alineación', 'sel', ALINEACIONES], ['margenX', 'Margen a los lados', 'rango', 40, 500, 10],
     ],
     biblia: [
@@ -241,7 +246,8 @@ function pintarEditorTema() {
   const t = G.editando;
   $('geNombre').value = t.nombre || '';
   document.querySelectorAll('#gePestanas button').forEach(b => b.classList.toggle('activa', b.dataset.g === G.pestana));
-  const fondos = [['', 'Solo color'], ...(D.estudio || []).map(f => ['estudio:' + f.id, 'Del Estudio: ' + f.nombre]), ...JC.FONDOS_ANIM.map(a => ['anim:' + a.id, 'En movimiento: ' + a.nombre]), ...D.medios.filter(m => m.tipo !== 'youtube').map(m => [m.nombre, m.nombre])];
+  const propio = t.estudio && String(t.fondo || '').startsWith('estudio:') && !(D.estudio || []).some(f => 'estudio:' + f.id === t.fondo) ? [[t.fondo, 'Del Estudio: el de este tema']] : [];
+  const fondos = [['', 'Solo color'], ...propio, ...(D.estudio || []).map(f => ['estudio:' + f.id, 'Del Estudio: ' + f.nombre]), ...JC.FONDOS_ANIM.map(a => ['anim:' + a.id, 'En movimiento: ' + a.nombre]), ...D.medios.filter(m => m.tipo !== 'youtube').map(m => [m.nombre, m.nombre])];
   const campos = camposTema()[G.pestana].map(([ruta, nombre, tipo, a, b, c]) => {
     const v = leer(t, ruta);
     let control;
@@ -821,6 +827,7 @@ function pintarEstiloRapido() {
   $('erTema').textContent = (tema.nombre || 'Tema') + ' · Editar';
   const f = vivo.fondo, nf = f ? (f.tipo === 'estudio' ? 'Estudio: ' + (f.nombre || '') : f.tipo === 'anim' ? ((JC.FONDOS_ANIM.find(x => x.id === f.src) || {}).nombre || f.src) : decodeURIComponent(String(f.src).split('/').pop())) : (tema.fondo ? (tema.fondo.startsWith('anim:') ? ((JC.FONDOS_ANIM.find(x => x.id === tema.fondo.slice(5)) || {}).nombre || '') : tema.fondo) + ' (del tema)' : 'Color del tema');
   $('erFondo').textContent = (vivo.sinFondo ? 'Oculto · ' : '') + nf + ' · Cambiar';
+  if (vivo.fondoCanciones) $('erFondo').textContent += ' (canciones: ' + nombreMedioCorto(vivo.fondoCanciones) + ')';
   for (const k in velLocal) if (fz[k] === velLocal[k]) delete velLocal[k];
   for (const [id, k] of VEL_CTL) if (document.activeElement !== $(id) && !velEnvio[k] && !(k in velLocal)) ponerVel(id, k, fz[k] ?? 1);
 }
@@ -909,3 +916,21 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); abrirBuscar(); }
   else if ((e.ctrlKey || e.metaKey) && /^[1-6]$/.test(e.key)) { e.preventDefault(); const b = document.querySelectorAll('#pestanas button')[Number(e.key) - 1]; if (b) b.click(); }
 }, true);
+
+// Velocidad también a la mano en la galería de temas (es la misma de ✨ Estilo)
+[['galVelLetras', 'velLetras', false], ['galVelFondo', 'velFondo', true], ['galVelTrans', 'velTrans', false]].forEach(([id, k, quieto]) => {
+  const sel = $(id);
+  sel.replaceChildren(...VEL_PASOS.filter(([v]) => quieto || v > 0).map(([v, n]) => new Option(n, String(v))));
+  sel.onchange = async () => { velLocal[k] = Number(sel.value); await enviar({ forzar: { ...(vivo.forzar || {}), ...velLocal } }); avisar('Velocidad: ' + sel.selectedOptions[0].text); };
+  setInterval(() => { if (document.activeElement !== sel && $('dlgGaleria').open) { const v = (vivo.forzar || {})[k] ?? 1; sel.value = String(VEL_PASOS[pasoDeVel(Number(v))][0]); } }, 800);
+});
+
+// Los botones «En uso / En canciones / En la Biblia» se actualizan solos cuando cambia el estado
+function botonesGaleria() {
+  const t = D.temas.find(x => x.id === G.sel); if (!t) return;
+  const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id, usoC = vivo.temaCanciones && vivo.temaCanciones.id;
+  $('galUsar').textContent = t.id === uso ? '✓ En uso' : 'Usar para todo';
+  $('galUsarBiblia').textContent = t.id === usoB ? '✓ En la Biblia (quitar)' : 'Usar solo en la Biblia';
+  $('galUsarCanciones').textContent = t.id === usoC ? '✓ En canciones (quitar)' : 'Usar solo en canciones';
+}
+window.alCambiarVivoGaleria = () => { if ($('dlgGaleria').open && !G.editando) { botonesGaleria(); marcarTarjetas(); } };

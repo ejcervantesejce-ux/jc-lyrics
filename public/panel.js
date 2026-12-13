@@ -639,7 +639,8 @@ function pintarAnim() {
     let mov = null;
     c.addEventListener('mouseenter', () => { mov = JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135 }); });
     c.addEventListener('mouseleave', () => { if (mov) mov(); mov = null; });
-    return el('div', { class: 'medio-item anim-item', title: 'Usar de fondo', onclick: () => { enviar({ fondo: { tipo: 'anim', src: a.id }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo animado: ' + a.nombre); } },
+    return el('div', { class: 'medio-item anim-item', title: 'Clic: fondo para todo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
+      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')]]); } },
       c, el('span', { class: 'nombre', text: a.nombre }));
   }));
 }
@@ -950,7 +951,7 @@ function pintarMedios() {
     arrastrable(item, () => {
       const nombres = medioSel.has(m.nombre) && medioSel.size > 1 ? D.medios.map(x => x.nombre).filter(n => medioSel.has(n)) : [m.nombre];
       return { tipo: 'anuncios', medios: nombres, titulo: nombres.length > 1 ? `Anuncios (${nombres.length})` : (m.titulo || m.nombre) };
-    }, { opciones: () => m.tipo === 'youtube' ? [] : [['▣', 'Usar de fondo', () => { enviar({ fondo: { src: m.src, tipo: m.tipo }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado'); }], ['✦', m.tipo === 'video' ? 'Hacer tema con este video' : 'Hacer tema con esta imagen', () => temaDesdeMedio(m)]] });
+    }, { opciones: () => m.tipo === 'youtube' ? [] : [['▣', 'Usar de fondo para todo', () => usarFondo({ src: m.src, tipo: m.tipo }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ src: m.src, tipo: m.tipo }, 'canciones')], ['✦', m.tipo === 'video' ? 'Hacer tema con este video' : 'Hacer tema con esta imagen', () => temaDesdeMedio(m)]] });
     g.append(item);
   }
   $('btnVerAnuncios').disabled = !medioSel.size;
@@ -1083,6 +1084,7 @@ function pintarBotonesCapas() {
   $('txtSiguiente').textContent = vivo.siguiente ? vivo.siguiente.replace(/\n/g, ' / ') : '—';
   if (vivo.tema && document.activeElement !== $('selTema')) $('selTema').value = vivo.tema.id;
   if (document.activeElement !== $('selTemaBiblia')) $('selTemaBiblia').value = vivo.temaBiblia ? vivo.temaBiblia.id : '';
+  if (document.activeElement !== $('selTemaCanciones')) $('selTemaCanciones').value = vivo.temaCanciones ? vivo.temaCanciones.id : '';
   // filas de capas
   const corto = t => String(t || '').replace(/\n/g, ' / ');
   $('capaTexto').classList.toggle('on', !!(vivo.texto || vivo.diseno));
@@ -1098,6 +1100,7 @@ function pintarBotonesCapas() {
   const tema = vivo.tema || {};
   const descFondo = vivo.fondo ? nombreMedio(vivo.fondo) : vivo.usarFondoTema !== false ? (tema.fondo ? tema.fondo.replace(/^anim:/, 'Animado: ') : 'Color del tema') + ' (tema)' : 'Sin fondo';
   $('capaFondoD').textContent = vivo.sinFondo ? 'Oculto: ' + descFondo : descFondo;
+  if (vivo.fondoCanciones) $('capaFondoD').textContent += ' · Canciones: ' + nombreMedioCorto(vivo.fondoCanciones);
   pintarBarraVideo(nombreMedio);
   $('capaLogo').classList.toggle('on', !!vivo.logo);
   $('capaLogoD').textContent = vivo.logoCfg ? vivo.logoCfg.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' ') : '';
@@ -1119,10 +1122,15 @@ function pintarLogos() {
       D.logos = (await pedir('/api/logos/' + encodeURIComponent(l.nombre), { method: 'DELETE' })).logos; pintarLogos();
     } }))));
   document.querySelectorAll('#esquinasLogo button').forEach(b => b.classList.toggle('activa', b.dataset.pos === (cfg.posicion || 'abajo-izq')));
+  document.querySelectorAll('#logoCentro button').forEach(b => b.classList.toggle('activo', cfg.posicion === 'centro' && (cfg.pie || '') === b.dataset.pie));
+  if (document.activeElement !== $('logoPieTxt')) $('logoPieTxt').value = cfg.posicion === 'centro' ? (cfg.pie || '') : '';
   if (document.activeElement !== $('tamLogo')) $('tamLogo').value = cfg.tamano || 12;
 }
 $('btnLogos').onclick = () => { pintarLogos(); $('dlgLogos').showModal(); };
-document.querySelectorAll('#esquinasLogo button').forEach(b => b.onclick = () => enviar({ logoCfg: { posicion: b.dataset.pos }, logo: true }));
+document.querySelectorAll('#esquinasLogo button').forEach(b => b.onclick = () => enviar({ logoCfg: { posicion: b.dataset.pos, pie: '' }, logo: true }));
+// Logo grande en el centro (solo, o con el nombre del pastor debajo)
+document.querySelectorAll('#logoCentro button').forEach(b => b.onclick = () => { $('logoPieTxt').value = b.dataset.pie; enviar({ logoCfg: { posicion: 'centro', pie: b.dataset.pie }, logo: true }); });
+$('logoPieTxt').onchange = e => enviar({ logoCfg: { posicion: 'centro', pie: e.target.value.trim() }, logo: true });
 $('tamLogo').oninput = e => enviar({ logoCfg: { tamano: Number(e.target.value) }, logo: true });
 $('btnSubirLogo').onclick = () => $('archivoLogo').click();
 $('archivoLogo').onchange = async e => {
@@ -1149,7 +1157,13 @@ function pintarSelectTema() {
   $('selTema').value = (vivo.tema && vivo.tema.id) || D.ajustes.tema || (D.temas[0] && D.temas[0].id);
   opcionesTemas($('selTemaBiblia'), 'Igual que el tema');
   $('selTemaBiblia').value = vivo.temaBiblia ? vivo.temaBiblia.id : (D.ajustes.temaBiblia || '');
+  opcionesTemas($('selTemaCanciones'), 'Igual que el tema');
+  // Para distinguirlos arriba: ♪ canciones, ✝ Biblia
+  [...$('selTemaCanciones').options].forEach(o => { o.textContent = '♪ ' + (o.value ? o.textContent : 'Canciones: igual que el tema'); });
+  [...$('selTemaBiblia').options].forEach(o => { if (!o.textContent.startsWith('✝')) o.textContent = '✝ ' + (o.value ? o.textContent : 'Biblia: igual que el tema'); });
+  $('selTemaCanciones').value = vivo.temaCanciones ? vivo.temaCanciones.id : (D.ajustes.temaCanciones || '');
 }
+$('selTemaCanciones').onchange = e => enviar({ temaCanciones: e.target.value });
 function pintarSelectsFondo() {
   opciones($('eFondo'), opcionesFondo(), 'El del tema');
 }
@@ -1526,7 +1540,7 @@ async function manejarControl(o) {
       }
       case 'cita': {
         if (o.version) $('selVersion').value = o.version;
-        await abrirCita(o.cita); if (o.aire && pres && pres.tipo === 'biblia') alAire(pres, 0); return;
+        await abrirCita(o.cita); if (o.aire && pres && pres.tipo === 'biblia') alAire(pres, pres.objetivo || 0); return;
       }
       case 'texto': {
         const t = String(o.texto || '').trim(); if (!t) return;
@@ -1548,6 +1562,10 @@ async function manejarControl(o) {
       case 'agregarServicio': return $('btnAgregarServicio').click();
       // Desde el celular: cualquier acción de los atajos (fondo, servicio siguiente, etc.)
       case 'atajo': { const a = ACCIONES.find(x => x.id === o.id); return a && a.fn(); }
+      case 'youtube': { // link de YouTube mandado desde el celular
+        try { const r = await postJSON('/api/youtube', { url: String(o.url || '') }); D.medios = r.medios; pintarMedios(); const m = D.medios.find(x => x.nombre === r.nombre); proyectarMedio(r.nombre, m ? m.titulo : 'YouTube'); } catch (e) { avisar(e.message, true); }
+        return;
+      }
       case 'musica': { const m = window.JCMusica && JCMusica.actual; if (m && m.alternar) { m.alternar(); setTimeout(publicarPanel, 400); } return; }
       case 'cuentaAjuste': return ajustarCuenta(Number(o.seg) || 0);
       case 'cuentaPausa': return pausarCuenta();
@@ -1566,7 +1584,7 @@ async function iniciar() {
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   pintarAtajos();
   const es = new EventSource('/api/eventos?rol=panel');
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); };
+  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('spotify', () => window.dispatchEvent(new Event('jc-spotify')));
   let caidaDesde = 0, timerCaida = null;
@@ -1689,3 +1707,12 @@ async function temaDesdeMedio(m) {
     avisar(`Tema «${res.tema.nombre}» creado y en uso. Puedes ajustarlo en Temas → Editar.`);
   } catch (e) { avisar('No se pudo hacer el tema: ' + e.message, true); }
 }
+
+// Fondo para todo, o solo para las letras de las canciones
+function usarFondo(f, alcance) {
+  if (alcance === 'canciones') { enviar({ fondoCanciones: f, sinFondo: false }); return avisar('Fondo de las canciones: ' + nombreMedioCorto(f)); }
+  enviar({ fondo: f, fondoCanciones: null, usarFondoTema: true, sinFondo: false }); fondoPropio = false;
+  avisar('Fondo: ' + nombreMedioCorto(f));
+}
+window.usarFondo = usarFondo;
+const nombreMedioCorto = f => f.nombre || (f.tipo === 'anim' ? ((JC.FONDOS_ANIM.find(x => x.id === f.src) || {}).nombre || f.src) : decodeURIComponent(String(f.src || '').split('/').pop()));

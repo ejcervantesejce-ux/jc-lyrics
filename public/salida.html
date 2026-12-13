@@ -44,6 +44,8 @@
   @keyframes jc-latido { 0% { transform: scale(1.6); opacity: 0; filter: blur(12px); } 25% { opacity: 1; filter: none; } 100% { transform: scale(1); opacity: 1; } }
   #cuenta .final { font-size: 170px; font-weight: 800; text-align: center; line-height: 1.05; padding: 0 80px; animation: jc-latido 1.2s ease-out; }
   #logo { position: absolute; inset: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); transition: opacity .5s ease; }
+  #logoPie { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font: 700 1em 'Montserrat', Arial, sans-serif; letter-spacing: .28em; text-transform: uppercase; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
+  #logoPie::before { content: ''; display: block; width: 2.2em; height: .09em; margin: 0 auto .7em; background: var(--pie-acento, #e7c36a); border-radius: 1em; }
   #aviso { position: fixed; left: 12px; bottom: 12px; font: 14px system-ui; color: #fff; background: rgba(180,30,30,.85);
            padding: 6px 10px; border-radius: 6px; display: none; }
   @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(-100%); } }
@@ -60,7 +62,7 @@
   <div class="capa" id="capa-texto"></div>
   <div class="capa" id="capa-cinta" style="opacity:0;transition:opacity .5s"></div>
   <div class="capa" id="capa-cuenta" style="opacity:0"><div id="cuenta"></div></div>
-  <div class="capa" id="capa-logo" style="opacity:0"><img id="logo" alt=""></div>
+  <div class="capa" id="capa-logo" style="opacity:0"><img id="logo" alt=""><div id="logoPie" hidden></div></div>
   <div class="capa" id="capa-negro"></div>
 </div>
 <div id="aviso">Sin conexión con J.C. Lyrics…</div>
@@ -212,7 +214,8 @@
   }
 
   // Si hay un tema aparte para la Biblia, se usa mientras un versículo está al aire
-  const temaActual = e => (e && e.texto && e.texto.tipo === 'biblia' && e.temaBiblia) || (e && e.tema) || {};
+  // Tema: el de la Biblia para versículos, el de canciones para letras, y si no el general
+  const temaActual = e => (e && e.texto && e.texto.tipo === 'biblia' && e.temaBiblia) || (e && e.texto && e.texto.tipo === 'cancion' && e.temaCanciones) || (e && e.tema) || {};
 
   function pintarTexto(e) {
     const capa = $('capa-texto');
@@ -313,7 +316,8 @@
     const fondoCapa = $('capa-fondo');
     let m = null;
     if (!camara && !e.sinFondo) {
-      if (e.fondo) m = e.fondo;
+      if (e.fondoCanciones && e.texto && e.texto.tipo === 'cancion') m = e.fondoCanciones; // fondo solo para las letras
+      else if (e.fondo) m = e.fondo;
       else if (e.usarFondoTema !== false) {
         const n = (vertical && tema.fondoVertical) || tema.fondo;
         if (n && n.startsWith('anim:')) m = { tipo: 'anim', src: n.slice(5) };
@@ -346,9 +350,20 @@
       const alto = Math.round(H * (lc.tamano || 12) / 100 * (vertical ? 0.62 : 1)), margen = Math.round(H * (vertical ? 0.03 : 0.05));
       let [vert, lado] = (lc.posicion || 'abajo-izq').split('-');
       if (camara && vert === 'abajo') vert = 'arriba'; // sobre la cámara, abajo va la barra de la letra
-      Object.assign(logo.style, { height: alto + 'px', left: 'auto', right: 'auto', top: 'auto', bottom: 'auto' });
-      logo.style[lado === 'der' ? 'right' : 'left'] = margen + 'px';
-      logo.style[vert === 'arriba' ? 'top' : 'bottom'] = margen + 'px';
+      const pie = $('logoPie');
+      if (lc.posicion === 'centro') {
+        // Logo grande en el centro, con un nombre debajo si se eligió (por ejemplo, el del pastor)
+        const conPie = !!(lc.pie && String(lc.pie).trim());
+        const grande = Math.round(H * (vertical ? 0.26 : conPie ? 0.36 : 0.44));
+        Object.assign(logo.style, { height: grande + 'px', left: '50%', right: 'auto', bottom: 'auto', top: (conPie ? 44 : 50) + '%', transform: 'translate(-50%, -50%)' });
+        pie.hidden = !conPie; pie.textContent = conPie ? lc.pie : '';
+        Object.assign(pie.style, { fontSize: Math.round(H * (vertical ? 0.028 : 0.042)) + 'px', top: `calc(${conPie ? 44 : 50}% + ${Math.round(grande / 2 + H * 0.04)}px)` });
+      } else {
+        pie.hidden = true;
+        Object.assign(logo.style, { height: alto + 'px', left: 'auto', right: 'auto', top: 'auto', bottom: 'auto', transform: '' });
+        logo.style[lado === 'der' ? 'right' : 'left'] = margen + 'px';
+        logo.style[vert === 'arriba' ? 'top' : 'bottom'] = margen + 'px';
+      }
     }
     $('capa-logo').style.opacity = e.logo ? 1 : 0;
     // Negro (sobre la cámara: oculta todo y deja ver la cámara)

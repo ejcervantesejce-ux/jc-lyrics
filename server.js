@@ -151,6 +151,7 @@ function difundir() {
   vivo.version++;
   vivo.tema = buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0];
   vivo.temaBiblia = ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null;
+  vivo.temaCanciones = ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null;
   vivo.logo = !!ajustes.logo;
   vivo.logoCfg = ajustes.logoCfg;
   vivo.salidas = ajustes.salidas;
@@ -1141,7 +1142,7 @@ async function api(req, res, url) {
     guardarJSON('canciones.json', canciones); guardarJSON('disenos.json', disenos); guardarJSON('temas.json', temasUsuario);
     if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1149,7 +1150,7 @@ async function api(req, res, url) {
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
     if (esPanel) panelesAbiertos++;
@@ -1179,14 +1180,14 @@ async function api(req, res, url) {
     // Lo que cambie mientras un perfil está en uso, se guarda en ese perfil
     setImmediate(() => {
       const perfil = ajustes.perfil && ajustes.perfiles.find(x => x.id === ajustes.perfil);
-      if (perfil && ['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'versiones'].some(k => k in cambio)) {
-        perfil.datos = JSON.parse(JSON.stringify(Object.fromEntries(['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'].map(k => [k, ajustes[k]]))));
+      if (perfil && ['tema', 'temaBiblia', 'temaCanciones', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'versiones'].some(k => k in cambio)) {
+        perfil.datos = JSON.parse(JSON.stringify(Object.fromEntries(['tema', 'temaBiblia', 'temaCanciones', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'].map(k => [k, ajustes[k]]))));
         guardarJSON('ajustes.json', ajustes);
       }
     });
     if (cambio.fondo && !('sinFondo' in cambio)) vivo.sinFondo = false; // elegir un fondo lo vuelve a mostrar
     if ('anuncio' in cambio && !('medioPausa' in cambio)) vivo.medioPausa = false;
-    for (const k of ['fondo', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
+    for (const k of ['fondo', 'fondoCanciones', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
@@ -1201,6 +1202,7 @@ async function api(req, res, url) {
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
     if ('temaBiblia' in cambio && (!cambio.temaBiblia || buscarTema(cambio.temaBiblia))) { ajustes.temaBiblia = cambio.temaBiblia || ''; guardarJSON('ajustes.json', ajustes); }
+    if ('temaCanciones' in cambio && (!cambio.temaCanciones || buscarTema(cambio.temaCanciones))) { ajustes.temaCanciones = cambio.temaCanciones || ''; guardarJSON('ajustes.json', ajustes); }
     if ('versiones' in cambio) { ajustes.version = cambio.versiones.version || ''; ajustes.version2 = cambio.versiones.version2 || ''; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     difundir();
     return json(res, { ok: true });
@@ -1296,6 +1298,7 @@ async function api(req, res, url) {
     temasUsuario = temasUsuario.filter(t => t.id !== id);
     if (ajustes.tema === id) ajustes.tema = TEMAS_INCLUIDOS[0].id;
     if (ajustes.temaBiblia === id) ajustes.temaBiblia = '';
+    if (ajustes.temaCanciones === id) ajustes.temaCanciones = '';
     guardarJSON('ajustes.json', ajustes);
     guardarJSON('temas.json', temasUsuario);
     difundir();
@@ -1304,7 +1307,7 @@ async function api(req, res, url) {
   // ---- Perfiles: cada uno guarda tema, logo, salidas, atajos y Biblias elegidas
   if (p === '/api/perfiles' && m === 'POST') {
     const o = await cuerpoJSON(req);
-    const CLAVES = ['tema', 'temaBiblia', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'];
+    const CLAVES = ['tema', 'temaBiblia', 'temaCanciones', 'logo', 'logoCfg', 'salidas', 'ajusteMedios', 'atajos', 'version', 'version2'];
     const foto = () => JSON.parse(JSON.stringify(Object.fromEntries(CLAVES.map(k => [k, ajustes[k]]))));
     const perfil = ajustes.perfiles.find(x => x.id === o.id);
     if (o.accion === 'crear') {
