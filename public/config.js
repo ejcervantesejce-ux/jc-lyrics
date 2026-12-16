@@ -9,7 +9,7 @@
     dlg.querySelectorAll('.config-sec').forEach(x => x.hidden = x.dataset.s !== s);
     guardarLS('jc-config-sec', s);
     if (s !== 'audio') pararEntrada();
-    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio })[s]?.();
+    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio, vivo: () => window.pintarTransmision && pintarTransmision() })[s]?.();
   }
   document.querySelectorAll('#cfgNav button').forEach(b => b.onclick = () => seccion(b.dataset.s));
   window.abrirConfig = (s) => {

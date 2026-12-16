@@ -151,6 +151,12 @@ function difundirPanel() {
 }
 // Estado del video al aire (tiempo, duración, sonido) que reporta el proyector; se reparte al panel y al celular
 let estadoMedio = null, ultimoMedio = 0;
+// Aviso al panel cuando empieza o termina una transmisión en vivo
+function difundirTx() {
+  const T = global.jcElectron && global.jcElectron.transmision;
+  const msg = `event: transmision\ndata: ${JSON.stringify(T ? T.estado() : { activo: false })}\n\n`;
+  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
+}
 function difundirMedio() {
   const msg = `event: medio\ndata: ${JSON.stringify(estadoMedio)}\n\n`;
   for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
@@ -1137,7 +1143,7 @@ async function api(req, res, url) {
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined }, transmision: undefined } }; // sin claves
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
     return res.end(JSON.stringify(datos));
   }
@@ -1495,6 +1501,38 @@ async function api(req, res, url) {
     const id = decodeURIComponent(p.split('/').pop());
     disenos = disenos.filter(d => d.id !== id); guardarJSON('disenos.json', disenos);
     return json(res, { ok: true });
+  }
+  // Transmitir en vivo (TikTok, Facebook, YouTube) sin OBS — solo en la app de escritorio
+  if (p.startsWith('/api/transmision')) {
+    if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
+    const T = EN_ELECTRON && global.jcElectron && global.jcElectron.transmision;
+    const guardados = () => { const t = { ...(ajustes.transmision || {}) }; return t; };
+    if (p === '/api/transmision' && m === 'GET') return json(res, { electron: !!T, ...(T ? T.estado() : { ffmpeg: false, activo: false }), ajustes: guardados() });
+    if (!T) return json(res, { error: 'Transmitir en vivo solo funciona en la app J.C. Lyrics de Windows (no en el navegador).' }, 400);
+    if (p === '/api/transmision/dispositivos' && m === 'GET') { try { return json(res, await T.dispositivos()); } catch (e) { return json(res, { error: e.message }, 500); } }
+    if (p === '/api/transmision/vista.jpg' && m === 'GET') {
+      const img = T.vista();
+      if (!img) { res.writeHead(204); return res.end(); }
+      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(img);
+    }
+    if (p === '/api/transmision/iniciar' && m === 'POST') {
+      const d = await cuerpoJSON(req);
+      const txt = (v, n = 300) => String(v == null ? '' : v).slice(0, n);
+      const c = {
+        destino: txt(d.destino, 20) || 'tiktok', servidor: txt(d.servidor).trim(), clave: txt(d.clave, 400).trim(),
+        fuente: ['programa', 'camara', 'camaraLetra'].includes(d.fuente) ? d.fuente : 'programa',
+        formato: d.formato === 'horizontal' ? 'horizontal' : 'vertical', calidad: d.calidad === 'alta' ? 'alta' : 'normal',
+        camara: txt(d.camara, 200), audio: txt(d.audio, 200), espejo: !!d.espejo, retrasoAudio: Math.max(0, Math.min(2000, +d.retrasoAudio || 0)),
+      };
+      // Se guarda para la próxima vez (en esta computadora). Cada destino recuerda su servidor y su clave.
+      const g = ajustes.transmision || {};
+      g.ultimo = { destino: c.destino, fuente: c.fuente, formato: c.formato, calidad: c.calidad, camara: c.camara, audio: c.audio, espejo: c.espejo, retrasoAudio: c.retrasoAudio };
+      g.destinos = { ...(g.destinos || {}), [c.destino]: { servidor: c.servidor, clave: c.clave } };
+      ajustes.transmision = g; guardarJSON('ajustes.json', ajustes);
+      try { const r = T.iniciar(c); difundirTx(); return json(res, r); } catch (e) { return json(res, { error: e.message }, 400); }
+    }
+    if (p === '/api/transmision/detener' && m === 'POST') { const r = T.detener(); difundirTx(); return json(res, r); }
+    return json(res, { error: 'No encontrado' }, 404);
   }
   // Pantalla del teléfono (app de escritorio): lista de ventanas para capturar y elegir cuál
   if (p === '/api/capturas' && m === 'GET') {

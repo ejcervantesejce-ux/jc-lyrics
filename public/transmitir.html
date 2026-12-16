@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>J.C. Lyrics · Transmisión</title>
+<!-- Lo que se manda a TikTok/Facebook: la pantalla del programa, la cámara, o la cámara con la letra encima.
+     La abre la app de escritorio en una ventana invisible; cada cuadro se convierte en video. -->
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  video, iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  video { object-fit: cover; }
+  video.espejo { transform: scaleX(-1); }
+  iframe { background: transparent; }
+  #aviso { position: absolute; left: 6%; right: 6%; top: 42%; color: #cfe0ff; font: 600 34px system-ui, sans-serif; text-align: center; }
+</style>
+</head>
+<body>
+<div id="aviso" hidden></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const fuente = q.get('fuente') || 'programa';         // programa | camara | camaraLetra
+  const formato = q.get('formato') === 'horizontal' ? 'horizontal' : 'vertical';
+  const camNombre = (q.get('cam') || '').toLowerCase();
+  const aviso = t => { const a = document.getElementById('aviso'); a.textContent = t; a.hidden = !t; };
+
+  // 1) La cámara (por ejemplo el iPhone con Camo)
+  if (fuente === 'camara' || fuente === 'camaraLetra') {
+    const v = document.createElement('video');
+    v.autoplay = true; v.muted = true; v.playsInline = true;
+    if (q.get('espejo') === '1') v.classList.add('espejo');
+    document.body.prepend(v);
+    const tam = formato === 'vertical' ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    try {
+      let flujo = await navigator.mediaDevices.getUserMedia({ video: { ...tam, frameRate: { ideal: 30 } }, audio: false });
+      if (camNombre) {
+        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+        const c = cams.find(d => d.label.toLowerCase() === camNombre) || cams.find(d => d.label.toLowerCase().includes(camNombre) || camNombre.includes(d.label.toLowerCase()));
+        const actual = flujo.getVideoTracks()[0] && flujo.getVideoTracks()[0].getSettings().deviceId;
+        if (c && c.deviceId !== actual) {
+          flujo.getTracks().forEach(t => t.stop());
+          flujo = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.deviceId }, ...tam, frameRate: { ideal: 30 } }, audio: false });
+        }
+      }
+      v.srcObject = flujo; v.play().catch(() => {});
+    } catch (e) {
+      aviso('No se pudo abrir la cámara (' + (e.message || e.name) + '). Revisa que Camo esté abierto y conectado.');
+    }
+  }
+  // 2) La pantalla del programa (letra, fondos, videos), o solo la letra encima de la cámara
+  if (fuente === 'programa' || fuente === 'camaraLetra') {
+    const f = document.createElement('iframe');
+    const p = new URLSearchParams({ tx: '1', formato });
+    if (fuente === 'camaraLetra') p.set('camara', '1');
+    f.src = '/salida/transmision-' + formato + '?' + p;
+    f.allow = 'autoplay; display-capture';
+    f.setAttribute('allowtransparency', 'true');
+    document.body.append(f);
+  }
+})();
+</script>
+</body>
+</html>

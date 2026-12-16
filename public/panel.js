@@ -1701,6 +1701,7 @@ async function iniciar() {
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
+  es.addEventListener('transmision', ev => { try { window.alEstadoTransmision && alEstadoTransmision(JSON.parse(ev.data)); } catch {} });
   es.addEventListener('medio', ev => { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); if (!$('barraVideo').hidden) pintarEstadoMedio(); });
   let caidaDesde = 0, timerCaida = null;
   es.onopen = () => {

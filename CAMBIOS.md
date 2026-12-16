@@ -1,5 +1,13 @@
 # Novedades de J.C. Lyrics
 
+## 0.9.0
+- **Transmitir en vivo sin OBS** (app de Windows): botón «Transmitir» arriba, o Ajustes → 🔴 Transmitir en vivo. Manda el video directo a TikTok LIVE, Facebook o YouTube con la URL del servidor y la clave de transmisión.
+- ¿Qué se ve?: la pantalla del programa (letra, fondos, videos), la cámara (iPhone con Camo) con la letra encima en una franja, o solo la cámara.
+- Formato vertical (TikTok) u horizontal, calidad 720p o 1080p, sonido desde la consola o el micrófono, «Retrasar el sonido» para que cuadre con la cámara, y vista de lo que se está mandando.
+- Si se cae el internet, se vuelve a conectar sola. El botón de arriba se pone rojo con el tiempo mientras estás en vivo.
+- Necesita **ffmpeg** (gratis) en la computadora: abre Terminal y escribe `winget install ffmpeg`.
+- El respaldo ya no guarda las claves de transmisión.
+
 ## 0.8.0
 - **Pantalla del teléfono en el proyector** (app de Windows): Imágenes y videos → 📱 Pantalla del teléfono. El teléfono Android se transmite a la computadora con «Pantalla inalámbrica» y tú eliges esa ventana para mandarla al proyector.
 - **Video al aire con barra de tiempo** (YouTube y videos): ver el minuto y lo que dura, arrastrar para ir a otra parte, −10 / +10 segundos, «Ir a 2:30», volumen y si está sonando o sin sonido. En el celular también: −10 / +10 y barra para arrastrar.

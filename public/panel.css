@@ -928,3 +928,26 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .pasos-tel { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-size: 13px; line-height: 1.45; }
 .pantalla-tel .sin-img { aspect-ratio: 16 / 9; display: grid; place-items: center; font-size: 40px; background: #111; }
 .rejilla-medios > .pista { grid-column: 1 / -1; }
+
+/* Transmitir en vivo */
+.tx-boton { display: inline-flex; align-items: center; gap: 6px; }
+.tx-pto { width: 9px; height: 9px; border-radius: 50%; background: #6b7280; }
+.tx-boton.al-aire { background: #c81e3a; color: #fff; border-color: #c81e3a; }
+.tx-boton.al-aire .tx-pto { background: #fff; animation: txLatir 1.2s infinite; }
+.tx-boton.conectando .tx-pto { background: #f0a35e; animation: txLatir .6s infinite; }
+@keyframes txLatir { 50% { opacity: .25; } }
+.tx-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; align-items: start; }
+.tx-form { display: flex; flex-direction: column; gap: 10px; }
+.tx-form > label, .tx-form .dos label { display: grid; gap: 4px; font-size: 13px; }
+.tx-clave { display: flex; gap: 6px; align-items: center; }
+.tx-clave input:not([type=checkbox]), .tx-clave select { flex: 1; }
+.tx-clave input[type=range] { accent-color: #2f7cf6; }
+.tx-ayuda { margin: -4px 0 0; line-height: 1.45; }
+.tx-iniciar { font-weight: 800; }
+.tx-vista { position: relative; background: #000; border-radius: 10px; overflow: hidden; aspect-ratio: 9 / 16; display: grid; place-items: center; border: 1px solid var(--borde); }
+.tx-vista.horizontal { aspect-ratio: 16 / 9; }
+.tx-vista img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tx-vista span { color: var(--suave); font-size: 12px; text-align: center; padding: 14px; }
+.tx-estado { margin-top: 8px; font-size: 13px; line-height: 1.45; }
+.tx-estado.error { color: #ff8a8a; }
+.tx-estado.vivo { color: #6fd08c; font-weight: 700; }

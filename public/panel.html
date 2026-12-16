@@ -42,6 +42,7 @@
       <button data-crear="drive"><b>Traer de Google Drive</b><span>Por link o desde tu carpeta de Drive</span></button>
     </div>
   </div>
+  <button class="btn sutil tx-boton" id="btnTransmitir" title="Transmitir en vivo a TikTok, Facebook o YouTube (sin OBS)"><span class="tx-pto"></span><span id="btnTransmitirTxt">Transmitir</span></button>
   <span class="estado-vivo" id="estadoVivo" title="Lo que está saliendo en pantalla"><span class="pto"></span><span id="estadoVivoTxt">En vivo</span></span>
   <div class="reloj" id="reloj"></div>
   <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
@@ -616,6 +617,7 @@
       <nav class="config-nav" id="cfgNav">
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
         <button type="button" data-s="celular">📱 Celular y PIN</button>
+        <button type="button" data-s="vivo">🔴 Transmitir en vivo</button>
         <button type="button" data-s="audio">🔊 Audio</button>
         <button type="button" data-s="musica">♫ Música</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
@@ -642,6 +644,48 @@
           <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
           <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
           <div id="cfgURL" class="cel-url"></div></div></div>
+      </div>
+      <div class="config-sec" data-s="vivo" hidden>
+        <h3>Transmitir en vivo (sin OBS)</h3>
+        <p class="pista" id="txAviso">J.C. Lyrics manda el video directo a TikTok, Facebook o YouTube. Funciona en la app de Windows.</p>
+        <div class="tx-cuerpo">
+          <div class="tx-form">
+            <label>¿A dónde?
+              <select id="txDestino">
+                <option value="tiktok">TikTok LIVE</option>
+                <option value="facebook">Facebook Live</option>
+                <option value="youtube">YouTube</option>
+                <option value="otro">Otro (RTMP)</option>
+              </select>
+            </label>
+            <p class="pista tx-ayuda" id="txAyuda"></p>
+            <label>URL del servidor <input id="txServidor" placeholder="rtmp://…" autocomplete="off" spellcheck="false"></label>
+            <label>Clave de transmisión <span class="tx-clave"><input id="txClave" type="password" placeholder="Pega aquí la clave" autocomplete="off" spellcheck="false"><button type="button" class="btn mini" id="txVerClave" title="Ver u ocultar la clave">👁</button></span></label>
+            <label>¿Qué se ve?
+              <select id="txFuente">
+                <option value="programa">La pantalla del programa (letra, fondos, videos)</option>
+                <option value="camaraLetra">La cámara (iPhone con Camo) con la letra encima</option>
+                <option value="camara">Solo la cámara (iPhone con Camo)</option>
+              </select>
+            </label>
+            <label id="txCamaraFila">Cámara <span class="tx-clave"><select id="txCamara"></select><label class="chk"><input type="checkbox" id="txEspejo"> Espejo</label></span></label>
+            <div class="dos">
+              <label>Formato <select id="txFormato"><option value="vertical">Vertical 9:16 (TikTok)</option><option value="horizontal">Horizontal 16:9 (Facebook, YouTube)</option></select></label>
+              <label>Calidad <select id="txCalidad"><option value="normal">Normal 720p (recomendado)</option><option value="alta">Alta 1080p (buen internet)</option></select></label>
+            </div>
+            <label>Sonido <select id="txAudio"></select></label>
+            <label id="txRetrasoFila">Retrasar el sonido <span class="tx-clave"><input type="range" id="txRetraso" min="0" max="800" step="20" value="0"><b id="txRetrasoN">0 ms</b></span></label>
+            <div class="fila">
+              <button type="button" class="btn vivo tx-iniciar" id="txIniciar">● Iniciar transmisión</button>
+              <button type="button" class="btn peligro" id="txDetener" hidden>■ Terminar</button>
+              <button type="button" class="btn sutil" id="txRecargar" title="Volver a buscar micrófonos y cámaras">↻ Buscar micrófonos y cámaras</button>
+            </div>
+          </div>
+          <div class="tx-lado">
+            <div class="tx-vista" id="txVista"><img id="txVistaImg" alt=""><span id="txVistaTxt">Aquí verás lo que se manda</span></div>
+            <div class="tx-estado" id="txEstado">Sin transmitir</div>
+          </div>
+        </div>
       </div>
       <div class="config-sec" data-s="audio" hidden>
         <h3>Salida de audio</h3>
@@ -889,6 +933,7 @@
 <script src="/herramientas.js"></script>
 <script src="/tira-temas.js"></script>
 <script src="/acomodar.js"></script>
+<script src="/transmitir-panel.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
 <script src="/diseno-a.js"></script>

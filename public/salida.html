@@ -82,7 +82,9 @@
   const tipo = decodeURIComponent(partes[1] || 'horizontal');   // id de la salida (ver «Salidas» en el panel)
   const q = new URLSearchParams(location.search);
   const vista = q.get('vista') === '1';              // vista previa dentro del panel (sin sonido)
-  const enOBS = !!window.obsstudio, enMonitor = q.get('monitor') === '1';
+  // tx=1: la ve la transmisión en vivo (sin pedir clic ni pantalla completa, como OBS)
+  const enTx = q.get('tx') === '1';
+  const enOBS = !!window.obsstudio || enTx, enMonitor = q.get('monitor') === '1';
   // Chrome no deja que suene un video si nadie ha hecho clic en esta ventana: se pide un clic (y de paso se pone en pantalla completa)
   let activada = false, pausaVista = false;
   function pedirActivacion() {
@@ -275,7 +277,7 @@
   // Cada segundo, el proyector le cuenta al panel cómo va el video (para la barra con el tiempo)
   let ultimoReporte = '';
   function reportarMedio(ya) {
-    if (vista || q.get('monitor') === '1' || !estado) return;
+    if (vista || enTx || q.get('monitor') === '1' || !estado) return;
     let v = $('capa-anuncio').lastElementChild, capa = 'anuncio';
     if (v && v._principal) v = v._principal;
     if (!v || !/^(VIDEO|IFRAME)$/.test(v.tagName) || v.style.opacity === '0') {
