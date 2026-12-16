@@ -577,7 +577,7 @@
   }
   // Dentro de la pantalla de prueba, el estado llega desde la ventana de prueba (una sola conexión para todas las salidas)
   // Vista previa dentro del panel: mientras escribes allá, el fondo se queda quieto un momento (así no se traba el teclado)
-  if (vista && window.parent !== window) addEventListener('message', ev => {
+  if ((vista || enTx) && window.parent !== window) addEventListener('message', ev => {
     if (ev.source !== window.parent || !ev.data || !('jcPausaVista' in ev.data)) return;
     pausaVista = !!ev.data.jcPausaVista;
     if (estado) pintar(estado);

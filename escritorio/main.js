@@ -38,8 +38,8 @@ global.jcElectron = {
     estado: () => transmision.estado(),
     dispositivos: () => transmision.dispositivos(),
     iniciar: c => transmision.iniciar(c, puerto),
-    detener: () => transmision.detener(),
-    vista: () => transmision.vistaJPEG(),
+    detener: id => transmision.detener(id),
+    vista: id => transmision.vistaJPEG(id),
   },
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
   // Ventanas abiertas en la computadora (con miniatura) para elegir la del teléfono

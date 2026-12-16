@@ -1,5 +1,14 @@
 # Novedades de J.C. Lyrics
 
+## 0.10.0
+- **Mesa de transmisión**: se maneja desde la Mac (o cualquier compu) por el Wi-Fi, sin instalar nada: Safari o Chrome en `http://IP-de-Windows:puerto/mesa` con el PIN. La compu de Windows hace todo el trabajo. También se abre con el botón «Transmitir».
+- **Varios destinos a la vez**: TikTok vertical y Facebook u YouTube horizontal al mismo tiempo, cada uno con su vista en vivo, «Probar» (ver sin transmitir), Iniciar y Terminar.
+- **Escenas como en OBS** (teclas 1 a 9): Pantalla, Cámara + letra, Cámara, Pantalla + cámara chica, Cámara + pantalla chica y Dos cámaras. Transición suave o corte. Se pueden renombrar, agregar y quitar.
+- **Hasta 3 cámaras** (iPhone con Camo u otras), con espejo.
+- **Mezclador de sonido**: dos entradas (consola y otro micrófono) con volumen, silencio y medidor; volumen maestro, limitador y retraso para cuadrar con la cámara.
+- Usa la tarjeta de video de la compu (NVIDIA, Intel o AMD) para convertir el video; si no hay, el procesador. Avisa si la compu va lenta.
+- Lo que no se ve en una escena se queda quieto, para no gastar la computadora.
+
 ## 0.9.0
 - **Transmitir en vivo sin OBS** (app de Windows): botón «Transmitir» arriba, o Ajustes → 🔴 Transmitir en vivo. Manda el video directo a TikTok LIVE, Facebook o YouTube con la URL del servidor y la clave de transmisión.
 - ¿Qué se ve?: la pantalla del programa (letra, fondos, videos), la cámara (iPhone con Camo) con la letra encima en una franja, o solo la cámara.

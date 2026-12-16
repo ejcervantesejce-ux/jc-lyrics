@@ -3,60 +3,201 @@
 <head>
 <meta charset="utf-8">
 <title>J.C. Lyrics · Transmisión</title>
-<!-- Lo que se manda a TikTok/Facebook: la pantalla del programa, la cámara, o la cámara con la letra encima.
-     La abre la app de escritorio en una ventana invisible; cada cuadro se convierte en video. -->
+<!-- Lo que se manda a TikTok/Facebook. La abre la app de Windows en una ventana invisible (una por destino).
+     Arma la escena elegida en la Mesa (programa, cámaras, cámara con letra, imagen en imagen…) y mezcla el sonido. -->
 <style>
   html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
-  video, iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-  video { object-fit: cover; }
+  .capa { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; border: 0; overflow: hidden; background: #000; }
+  .suave .capa { transition: left .5s ease, top .5s ease, width .5s ease, height .5s ease, opacity .5s ease, border-radius .5s ease; }
+  .capa.chica { border-radius: 18px; box-shadow: 0 8px 30px rgba(0,0,0,.6), 0 0 0 3px rgba(255,255,255,.85); }
+  video.capa { object-fit: cover; }
   video.espejo { transform: scaleX(-1); }
-  iframe { background: transparent; }
-  #aviso { position: absolute; left: 6%; right: 6%; top: 42%; color: #cfe0ff; font: 600 34px system-ui, sans-serif; text-align: center; }
+  iframe.capa { background: transparent; }
+  #letra { background: transparent; }
+  .sin-cam { position: absolute; inset: 0; display: grid; place-items: center; color: #9fb3d9; font: 600 30px system-ui, sans-serif; text-align: center; padding: 30px; background: #0b1530; }
 </style>
 </head>
-<body>
-<div id="aviso" hidden></div>
+<body class="suave">
 <script>
 (async () => {
   const q = new URLSearchParams(location.search);
-  const fuente = q.get('fuente') || 'programa';         // programa | camara | camaraLetra
   const formato = q.get('formato') === 'horizontal' ? 'horizontal' : 'vertical';
-  const camNombre = (q.get('cam') || '').toLowerCase();
-  const aviso = t => { const a = document.getElementById('aviso'); a.textContent = t; a.hidden = !t; };
+  const destino = q.get('destino') || '';
+  const V = formato === 'vertical';
+  const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
-  // 1) La cámara (por ejemplo el iPhone con Camo)
-  if (fuente === 'camara' || fuente === 'camaraLetra') {
-    const v = document.createElement('video');
-    v.autoplay = true; v.muted = true; v.playsInline = true;
-    if (q.get('espejo') === '1') v.classList.add('espejo');
-    document.body.prepend(v);
-    const tam = formato === 'vertical' ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  // ------------------------------------------------------------ capas: 3 cámaras, el programa y la letra sola
+  const cams = [0, 1, 2].map(i => { const d = el('div', { className: 'capa', id: 'cam' + i }); d.style.zIndex = 1; document.body.append(d); return d; });
+  const prog = el('iframe', { className: 'capa', id: 'prog', allow: 'autoplay; display-capture', src: `/salida/transmision-${formato}?${new URLSearchParams({ tx: '1', formato })}` });
+  const letra = el('iframe', { className: 'capa', id: 'letra', allow: 'autoplay', src: `/salida/transmision-camara-${formato}?${new URLSearchParams({ tx: '1', formato, camara: '1' })}` });
+  letra.setAttribute('allowtransparency', 'true');
+  prog.style.zIndex = 1; letra.style.zIndex = 5;
+  document.body.append(prog, letra);
+
+  // ------------------------------------------------------------ cámaras (por ejemplo el iPhone con Camo)
+  const abiertas = [null, null, null]; // { nombre, flujo, video }
+  let listaCams = null;
+  async function camarasDisponibles() {
     try {
-      let flujo = await navigator.mediaDevices.getUserMedia({ video: { ...tam, frameRate: { ideal: 30 } }, audio: false });
-      if (camNombre) {
-        const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-        const c = cams.find(d => d.label.toLowerCase() === camNombre) || cams.find(d => d.label.toLowerCase().includes(camNombre) || camNombre.includes(d.label.toLowerCase()));
-        const actual = flujo.getVideoTracks()[0] && flujo.getVideoTracks()[0].getSettings().deviceId;
-        if (c && c.deviceId !== actual) {
-          flujo.getTracks().forEach(t => t.stop());
-          flujo = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.deviceId }, ...tam, frameRate: { ideal: 30 } }, audio: false });
-        }
+      if (!listaCams || !listaCams.some(d => d.label)) {
+        const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }).catch(() => null);
+        listaCams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+        if (s) s.getTracks().forEach(t => t.stop());
       }
-      v.srcObject = flujo; v.play().catch(() => {});
-    } catch (e) {
-      aviso('No se pudo abrir la cámara (' + (e.message || e.name) + '). Revisa que Camo esté abierto y conectado.');
+    } catch { listaCams = []; }
+    return listaCams;
+  }
+  const parecido = (lista, nombre) => { const n = String(nombre || '').toLowerCase(); if (!n) return null; return lista.find(d => d.label.toLowerCase() === n) || lista.find(d => d.label && (d.label.toLowerCase().includes(n) || n.includes(d.label.toLowerCase()))); };
+  async function ponerCamara(i, cfg, usada) {
+    const caja = cams[i], a = abiertas[i];
+    const nombre = cfg && cfg.nombre || '';
+    if (a && (a.nombre !== nombre || !usada)) { a.flujo && a.flujo.getTracks().forEach(t => t.stop()); abiertas[i] = null; caja.replaceChildren(); }
+    if (!usada) return;
+    if (!nombre) { caja.replaceChildren(); return; }
+    if (!abiertas[i]) {
+      abiertas[i] = { nombre };
+      const lista = await camarasDisponibles(), d = parecido(lista, nombre);
+      try {
+        const flujo = await navigator.mediaDevices.getUserMedia({ video: { ...(d ? { deviceId: { exact: d.deviceId } } : {}), width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false });
+        const v = el('video', { autoplay: true, muted: true, playsInline: true, srcObject: flujo });
+        v.className = 'capa'; v.style.opacity = 1;
+        caja.replaceChildren(v); v.play().catch(() => {});
+        Object.assign(abiertas[i], { flujo, video: v });
+      } catch (e) { caja.replaceChildren(el('div', { className: 'sin-cam', textContent: `Cámara ${i + 1} (${nombre}) no conectada. Abre Camo.` })); }
+    }
+    if (abiertas[i] && abiertas[i].video) abiertas[i].video.classList.toggle('espejo', !!cfg.espejo);
+  }
+
+  // ------------------------------------------------------------ escenas
+  // Cada escena dice dónde va cada capa (en % de la pantalla). Con «suave» se mueven y se funden en medio segundo.
+  const LLENO = { x: 0, y: 0, w: 100, h: 100 };
+  // Recuadro chico en una esquina: ancho en % de la pantalla y la proporción (ancho/alto) de lo que se muestra
+  function chica(esq, ancho, aspecto) {
+    const r = V ? 720 / 1280 : 1280 / 720;           // ancho/alto de la pantalla
+    const h = ancho * r / aspecto, m = 3.5, mh = m * r;
+    return { x: esq.includes('der') ? 100 - ancho - m : m, y: esq.includes('abajo') ? 100 - h - mh : mh, w: ancho, h, chica: true };
+  }
+  function disposicion(esc, m) {
+    const L = {}; // capa → rect
+    // Si la cámara de la escena no está elegida, se usa una que sí esté (para que nunca salga un letrero en el live)
+    const hay = i => !!(m.camaras[i] && m.camaras[i].nombre);
+    const primera = [0, 1, 2].find(hay);
+    let c = esc.cam || 0, c2 = esc.cam2 ?? 1;
+    if (!hay(c) && primera !== undefined) c = primera;
+    if (!hay(c2)) c2 = c;
+    if (primera === undefined && esc.tipo !== 'programa') return { prog: LLENO }; // sin cámaras: la pantalla del programa
+    switch (esc.tipo) {
+      case 'camara': L['cam' + c] = LLENO; break;
+      case 'camaraLetra': L['cam' + c] = LLENO; L.letra = LLENO; break;
+      case 'pip': L.prog = LLENO; L['cam' + c] = { ...chica('abajo-der', V ? 50 : 30, 16 / 9), z: 4 }; break;
+      case 'camPip': L['cam' + c] = LLENO; L.prog = { ...chica('arriba-der', V ? 34 : 30, V ? 9 / 16 : 16 / 9), z: 4 }; break;
+      case 'dividida':
+        if (c === c2) { L['cam' + c] = LLENO; L.letra = LLENO; break; }
+        L['cam' + c] = V ? { x: 0, y: 0, w: 100, h: 50 } : { x: 0, y: 0, w: 50, h: 100 };
+        L['cam' + c2] = V ? { x: 0, y: 50, w: 100, h: 50 } : { x: 50, y: 0, w: 50, h: 100 };
+        L.letra = LLENO; break;
+      default: L.prog = LLENO;
+    }
+    return L;
+  }
+  let mesa = null, escenaPuesta = '';
+  const ocultas = { prog: false, letra: false };
+  function avisarPausa() { for (const [k, f] of [['prog', prog], ['letra', letra]]) { try { f.contentWindow.postMessage({ jcPausaVista: ocultas[k] }, '*'); } catch {} } }
+  prog.addEventListener('load', () => setTimeout(avisarPausa, 300)); letra.addEventListener('load', () => setTimeout(avisarPausa, 300));
+  function aplicarEscena(m, avisar) {
+    const esc = m.escenas.find(e => e.id === m.escena) || m.escenas[0];
+    document.body.classList.toggle('suave', m.transicion !== 'corte');
+    const L = disposicion(esc, m);
+    const todas = { cam0: cams[0], cam1: cams[1], cam2: cams[2], prog, letra };
+    for (const [k, nodo] of Object.entries(todas)) {
+      const r = L[k];
+      if (!r) { nodo.style.opacity = 0; continue; }
+      Object.assign(nodo.style, { left: r.x + '%', top: r.y + '%', width: r.w + '%', height: r.h + '%', opacity: 1, zIndex: k === 'letra' ? 6 : r.z || 2 });
+      nodo.classList.toggle('chica', !!r.chica);
+    }
+    // lo que no se ve en esta escena se queda quieto (no gasta la computadora)
+    ocultas.prog = !L.prog; ocultas.letra = !L.letra; avisarPausa();
+    // cámaras: se abren las que usan las escenas (para cambiar al instante), se cierran las que no
+    const usadas = new Set();
+    for (const e of m.escenas) { if (e.tipo !== 'programa') usadas.add(e.cam || 0); if (e.tipo === 'dividida') usadas.add(e.cam2 ?? 1); }
+    m.camaras.forEach((cfg, i) => ponerCamara(i, cfg, usadas.has(i)));
+    if (avisar && esc.id !== escenaPuesta) fetch('/api/transmision/aplicada', { method: 'POST', body: JSON.stringify({ destino, escena: esc.id, t: Date.now() }) }).catch(() => {});
+    escenaPuesta = esc.id;
+  }
+
+  // ------------------------------------------------------------ mezclador de sonido
+  // Entrada 1 (consola) y 2 (otro micrófono) → volumen → maestro → retraso → limitador → a la app (y de ahí a TikTok)
+  const ctx = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+  const PROC = `class PCM extends AudioWorkletProcessor {
+    constructor() { super(); this.buf = new Int16Array(960 * 2); this.n = 0; }
+    process(inputs) {
+      const ent = inputs[0] || [], L = ent[0], R = ent[1] || ent[0], len = L ? L.length : 128;
+      for (let i = 0; i < len; i++) {
+        const l = L ? L[i] : 0, r = R ? R[i] : 0;
+        this.buf[this.n++] = Math.max(-1, Math.min(1, l)) * 32767; this.buf[this.n++] = Math.max(-1, Math.min(1, r)) * 32767;
+        if (this.n >= this.buf.length) { this.port.postMessage(this.buf.buffer, [this.buf.buffer]); this.buf = new Int16Array(960 * 2); this.n = 0; }
+      }
+      return true;
     }
   }
-  // 2) La pantalla del programa (letra, fondos, videos), o solo la letra encima de la cámara
-  if (fuente === 'programa' || fuente === 'camaraLetra') {
-    const f = document.createElement('iframe');
-    const p = new URLSearchParams({ tx: '1', formato });
-    if (fuente === 'camaraLetra') p.set('camara', '1');
-    f.src = '/salida/transmision-' + formato + '?' + p;
-    f.allow = 'autoplay; display-capture';
-    f.setAttribute('allowtransparency', 'true');
-    document.body.append(f);
+  registerProcessor('jc-pcm', PCM);`;
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PROC], { type: 'application/javascript' })));
+  const pcm = new AudioWorkletNode(ctx, 'jc-pcm', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' });
+  pcm.port.onmessage = ev => { if (window.jcTx && window.jcTx.audio) window.jcTx.audio(ev.data); };
+  const cero = ctx.createGain(); cero.gain.value = 0; pcm.connect(cero).connect(ctx.destination); // para que el mezclador siempre esté andando
+  const maestro = ctx.createGain(), retraso = ctx.createDelay(2), limitador = ctx.createDynamicsCompressor(), salidaMezcla = ctx.createGain();
+  Object.assign(limitador, {}); limitador.threshold.value = -3; limitador.knee.value = 0; limitador.ratio.value = 20; limitador.attack.value = 0.003; limitador.release.value = 0.25;
+  const medMaestro = ctx.createAnalyser(); medMaestro.fftSize = 1024;
+  maestro.connect(retraso);
+  let conLimitador = null;
+  function rutaLimitador(si) {
+    if (si === conLimitador) return; conLimitador = si;
+    try { retraso.disconnect(); limitador.disconnect(); } catch {}
+    if (si) { retraso.connect(limitador); limitador.connect(salidaMezcla); } else retraso.connect(salidaMezcla);
   }
+  rutaLimitador(true);
+  salidaMezcla.connect(pcm); salidaMezcla.connect(medMaestro);
+  const entradas = [0, 1].map(() => { const g = ctx.createGain(), med = ctx.createAnalyser(); med.fftSize = 1024; g.connect(maestro); return { g, med, disp: null, fuente: null, flujo: null }; });
+  let listaMics = null;
+  async function abrirEntrada(i, cfg) {
+    const e = entradas[i], disp = cfg.disp || '';
+    e.g.gain.setTargetAtTime(cfg.mudo ? 0 : cfg.vol, ctx.currentTime, 0.03);
+    if (e.disp === disp) return;
+    e.disp = disp;
+    if (e.flujo) { e.flujo.getTracks().forEach(t => t.stop()); e.fuente.disconnect(); e.flujo = e.fuente = null; }
+    if (!disp) return;
+    try {
+      if (!listaMics || !listaMics.some(d => d.label)) {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+        listaMics = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+        if (s) s.getTracks().forEach(t => t.stop());
+      }
+      const d = parecido(listaMics, disp);
+      const flujo = await navigator.mediaDevices.getUserMedia({ audio: { ...(d ? { deviceId: { exact: d.deviceId } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2, sampleRate: 48000 } });
+      if (e.disp !== disp) return flujo.getTracks().forEach(t => t.stop());
+      e.flujo = flujo; e.fuente = ctx.createMediaStreamSource(flujo);
+      e.fuente.connect(e.g); e.fuente.connect(e.med);
+    } catch (err) { console.warn('micrófono', disp, err); }
+  }
+  function aplicarAudio(a) {
+    a.entradas.forEach((cfg, i) => abrirEntrada(i, cfg));
+    maestro.gain.setTargetAtTime(a.maestro, ctx.currentTime, 0.03);
+    retraso.delayTime.setTargetAtTime((a.retraso || 0) / 1000, ctx.currentTime, 0.05);
+    rutaLimitador(a.limitador !== false);
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+  // Medidores: el pico de cada entrada y del maestro, para la Mesa
+  const datos = new Float32Array(1024);
+  const pico = an => { an.getFloatTimeDomainData(datos); let p = 0; for (let i = 0; i < datos.length; i++) { const v = Math.abs(datos[i]); if (v > p) p = v; } return Math.round(p * 1000) / 1000; };
+  setInterval(() => {
+    fetch('/api/transmision/niveles', { method: 'POST', body: JSON.stringify({ destino, e: entradas.map(e => e.fuente ? pico(e.med) : 0), m: pico(medMaestro) }) }).catch(() => {});
+  }, 150);
+
+  // ------------------------------------------------------------ conectado a la Mesa
+  function aplicarMesa(m, avisar) { mesa = m; aplicarEscena(m, avisar); aplicarAudio(m.audio); }
+  try { const r = await (await fetch('/api/transmision')).json(); aplicarMesa(r.mesa, false); } catch {}
+  const es = new EventSource('/api/eventos?rol=transmision');
+  es.addEventListener('txMesa', ev => { try { aplicarMesa(JSON.parse(ev.data), true); } catch {} });
 })();
 </script>
 </body>

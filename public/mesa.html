@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de transmisión · J.C. Lyrics</title>
+<!-- Mesa de transmisión: se abre desde la Mac (o cualquier compu) por el Wi-Fi, en http://IP-de-Windows:puerto/mesa
+     Todo el trabajo lo hace la app de Windows; aquí solo se elige y se controla. -->
+<style>
+  :root { --fondo: #0e1116; --panel: #161b22; --panel2: #1c232d; --borde: #2a3340; --texto: #e8edf3; --suave: #93a1b3; --rojo: #e5354f; --azul: #2f7cf6; --verde: #3ccf7a; --oro: #e7c36a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--borde); position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 800; letter-spacing: .02em; }
+  header h1 span { color: var(--suave); font-weight: 600; }
+  .flex { flex: 1; }
+  .con { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); font-size: 12px; }
+  .con i { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
+  .con.ok i { background: var(--verde); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; padding: 16px 18px 40px; }
+  section { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 14px; }
+  section + section { margin-top: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+  h2 .flex { flex: 1; }
+  button, select, input { font: inherit; color: inherit; }
+  .btn { background: var(--panel2); border: 1px solid var(--borde); border-radius: 9px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+  .btn:hover { border-color: #3d4a5c; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.rojo { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .btn.azul { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .btn.mini { padding: 4px 8px; font-size: 12px; }
+  select, input[type=text], input[type=password], input[type=url] { background: #0f141a; border: 1px solid var(--borde); border-radius: 8px; padding: 6px 8px; width: 100%; }
+  input[type=range] { accent-color: var(--azul); }
+  .pista { color: var(--suave); font-size: 12px; }
+
+  /* Destinos */
+  .destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .destino { background: var(--panel2); border: 1px solid var(--borde); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .destino.vivo { border-color: var(--rojo); box-shadow: 0 0 0 1px var(--rojo); }
+  .destino .cab { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+  .destino .cab small { color: var(--suave); font-weight: 600; }
+  .vista { position: relative; background: #000; border-radius: 8px; overflow: hidden; display: grid; place-items: center; margin: 0 auto; }
+  .vista.vertical { aspect-ratio: 9 / 16; height: 300px; }
+  .vista.horizontal { aspect-ratio: 16 / 9; width: 100%; }
+  .vista img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .vista span { color: #5f6b7a; font-size: 12px; padding: 10px; text-align: center; }
+  .etiqueta { position: absolute; left: 8px; top: 8px; background: var(--rojo); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+  .etiqueta.ensayo { background: #4b5563; }
+  .estado { font-size: 12px; min-height: 17px; }
+  .estado.error { color: #ff8a8a; } .estado.vivo { color: var(--verde); font-weight: 700; }
+  .botones { display: flex; gap: 6px; flex-wrap: wrap; }
+  .botones .btn { flex: 1; }
+  details.ajustes-destino summary { cursor: pointer; color: var(--suave); font-size: 12px; }
+  details.ajustes-destino label { display: grid; gap: 3px; font-size: 12px; margin-top: 6px; }
+  .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* Escenas */
+  .escenas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .escena { position: relative; background: var(--panel2); border: 2px solid var(--borde); border-radius: 12px; padding: 10px; cursor: pointer; text-align: left; min-height: 96px; display: flex; flex-direction: column; gap: 6px; }
+  .escena:hover { border-color: #4a5a70; }
+  .escena.aire { border-color: var(--rojo); background: #2a1219; }
+  .escena .nom { font-weight: 800; font-size: 14px; }
+  .escena .num { position: absolute; right: 8px; top: 6px; color: var(--suave); font-size: 11px; font-weight: 700; }
+  .escena svg { width: 100%; height: 44px; }
+  .escena.aire .num::after { content: ' · AL AIRE'; color: var(--rojo); }
+  .seg { display: inline-flex; border: 1px solid var(--borde); border-radius: 9px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: 5px 10px; cursor: pointer; color: var(--suave); font-weight: 600; font-size: 12px; }
+  .seg button.on { background: var(--azul); color: #fff; }
+  .respuesta { font-size: 12px; color: var(--suave); }
+  .editor-escenas { display: none; margin-top: 12px; }
+  .editor-escenas.abierto { display: grid; gap: 6px; }
+  .editor-escenas .fila { display: grid; grid-template-columns: 1.3fr 1.6fr 1fr 1fr auto; gap: 6px; align-items: center; }
+
+  /* Mezclador */
+  .canal { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px; background: var(--panel2); border: 1px solid var(--borde); border-radius: 12px; }
+  .canal + .canal { margin-top: 10px; }
+  .canal .cab { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .canal .cab input { background: none; border: 0; padding: 0; font-weight: 700; width: auto; flex: 1; }
+  .medidor { height: 10px; border-radius: 5px; background: #0a0d12; overflow: hidden; position: relative; }
+  .medidor i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, #2ecc71 0 65%, #f1c40f 65% 85%, #e74c3c 85%); background-size: 100% 100%; transition: width .08s linear; }
+  .medidor i { -webkit-mask: linear-gradient(#000 0 0); }
+  .vol { display: flex; align-items: center; gap: 8px; }
+  .vol input { flex: 1; }
+  .vol b { min-width: 44px; text-align: right; font-size: 12px; color: var(--suave); }
+  .mudo.on { background: var(--rojo); border-color: var(--rojo); color: #fff; }
+  .opciones-audio { display: grid; gap: 8px; margin-top: 10px; }
+  .opciones-audio label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .camaras { display: grid; gap: 8px; }
+  .camaras .fila { display: grid; grid-template-columns: 76px 1fr auto; gap: 6px; align-items: center; font-size: 13px; }
+
+  #pin { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; place-items: center; z-index: 50; }
+  #pin.ver { display: grid; }
+  #pin div { background: var(--panel); border: 1px solid var(--borde); border-radius: 14px; padding: 22px; width: 320px; display: grid; gap: 10px; text-align: center; }
+  #pin input { font-size: 24px; text-align: center; letter-spacing: .3em; }
+  #aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #222b36; border: 1px solid var(--borde); padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
+  #aviso.ver { opacity: 1; } #aviso.mal { border-color: var(--rojo); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>J.C. Lyrics <span>· Mesa de transmisión</span></h1>
+  <span class="flex"></span>
+  <span class="respuesta" id="respuesta"></span>
+  <span class="con" id="con"><i></i><span id="conTxt">Conectando…</span></span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Destinos <span class="flex"></span><span class="pista" id="motorAviso"></span></h2>
+      <div class="destinos" id="destinos"></div>
+    </section>
+    <section>
+      <h2>Escenas <span class="pista">(teclas 1 a 9)</span><span class="flex"></span>
+        <span class="seg" id="transicion"><button data-t="suave">Suave</button><button data-t="corte">Corte</button></span>
+        <button class="btn mini" id="editarEscenas">✎ Editar</button></h2>
+      <div class="escenas" id="escenas"></div>
+      <div class="editor-escenas" id="editorEscenas"></div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Sonido</h2>
+      <div id="canales"></div>
+      <div class="canal">
+        <div class="cab">Maestro (lo que se transmite)</div>
+        <div class="medidor"><i id="medMaestro"></i></div>
+        <div class="vol"><input type="range" id="volMaestro" min="0" max="300" step="1"><b id="volMaestroN"></b></div>
+      </div>
+      <div class="opciones-audio">
+        <label><input type="checkbox" id="limitador"> Limitador (evita que el sonido se distorsione si alguien grita)</label>
+        <label>Retrasar el sonido <input type="range" id="retraso" min="0" max="1000" step="10" style="flex:1"><b id="retrasoN" class="pista"></b></label>
+        <span class="pista">Si la boca va después de la voz, sube el retraso hasta que cuadre con la cámara.</span>
+      </div>
+    </section>
+    <section>
+      <h2>Cámaras <span class="flex"></span><button class="btn mini" id="buscar">↻ Buscar</button></h2>
+      <div class="camaras" id="camaras"></div>
+      <p class="pista">Las cámaras (el iPhone con Camo) y la consola se conectan a la computadora de Windows.</p>
+    </section>
+  </div>
+</main>
+<div id="pin"><div><b>PIN de J.C. Lyrics</b><span class="pista">Está en la compu de Windows: Ajustes → Celular y PIN</span><input id="pinInput" inputmode="numeric" maxlength="8"><button class="btn azul" id="pinOk">Entrar</button></div></div>
+<div id="aviso"></div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const el = (tag, props = {}, ...hijos) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e[k] = v; else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v); } e.append(...hijos.filter(h => h != null)); return e; };
+  const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+  let PIN = leer('jc:pin', '');
+  let avisoT = 0;
+  const avisar = (t, mal) => { const a = $('aviso'); a.textContent = t; a.className = 'ver' + (mal ? ' mal' : ''); clearTimeout(avisoT); avisoT = setTimeout(() => a.className = '', 3000); };
+  async function llamar(url, cuerpo) {
+    const r = await fetch(url, cuerpo === undefined ? { headers: { 'x-pin': PIN } } : { method: 'POST', headers: { 'x-pin': PIN, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    if (r.status === 401) { $('pin').classList.add('ver'); $('pinInput').focus(); throw new Error('Falta el PIN'); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.error) throw new Error(d.error || 'Error ' + r.status);
+    return d;
+  }
+  $('pinOk').onclick = async () => { PIN = $('pinInput').value.trim(); try { localStorage.setItem('jc:pin', PIN); } catch {} $('pin').classList.remove('ver'); iniciar(); };
+  $('pinInput').onkeydown = e => { if (e.key === 'Enter') $('pinOk').click(); };
+
+  let M = null, E = { transmisiones: [] }, electron = false, disp = { audio: [], video: [] };
+  const TIPOS = { programa: 'Pantalla del programa', camaraLetra: 'Cámara + letra', camara: 'Solo cámara', pip: 'Pantalla + cámara chica', camPip: 'Cámara + pantalla chica', dividida: 'Dos cámaras' };
+  const fmt = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  let guardarT = 0, pendiente = {};
+  // Los cambios se mandan juntos y rápido (los deslizadores no saturan el Wi-Fi)
+  function cambiar(c, ya) {
+    for (const [k, v] of Object.entries(c)) pendiente[k] = (v && typeof v === 'object' && !Array.isArray(v) && pendiente[k]) ? { ...pendiente[k], ...v } : v;
+    clearTimeout(guardarT);
+    guardarT = setTimeout(async () => { const p = pendiente; pendiente = {}; try { const r = await llamar('/api/transmision/mesa', p); M = r.mesa; } catch (e) { avisar(e.message, true); } }, ya ? 0 : 80);
+  }
+
+  // ------------------------------------------------------------ escenas
+  function dibujo(tipo) { // mini dibujo de la escena
+    const c = '#5ea2ff', p = '#e7c36a', l = '#ffffff';
+    const R = (x, y, w, h, f, o = 1) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}" opacity="${o}"/>`;
+    const fondo = R(0, 0, 80, 44, '#0b0f14');
+    const m = { programa: R(2, 2, 76, 40, p, .9), camara: R(2, 2, 76, 40, c, .9), camaraLetra: R(2, 2, 76, 40, c, .9) + R(12, 28, 56, 9, l, .85),
+      pip: R(2, 2, 76, 40, p, .9) + R(50, 24, 25, 15, c), camPip: R(2, 2, 76, 40, c, .9) + R(55, 5, 20, 13, p), dividida: R(2, 2, 37, 40, c, .9) + R(41, 2, 37, 40, '#8fd18f', .9) }[tipo] || '';
+    return `<svg viewBox="0 0 80 44">${fondo}${m}</svg>`;
+  }
+  let t0Escena = 0, escenaPedida = '';
+  function pintarEscenas() {
+    $('escenas').replaceChildren(...M.escenas.map((e, i) => {
+      const b = el('button', { class: 'escena' + (e.id === M.escena ? ' aire' : ''), title: TIPOS[e.tipo] });
+      b.innerHTML = dibujo(e.tipo);
+      b.append(el('span', { class: 'nom', text: e.nombre }), el('span', { class: 'num', text: i < 9 ? String(i + 1) : '' }));
+      b.onclick = () => ponerEscena(e.id);
+      return b;
+    }));
+    document.querySelectorAll('#transicion button').forEach(b => b.classList.toggle('on', b.dataset.t === M.transicion));
+  }
+  function ponerEscena(id) {
+    if (M.escena === id) return;
+    M.escena = id; pintarEscenas();
+    t0Escena = performance.now(); escenaPedida = id;
+    cambiar({ escena: id }, true);
+  }
+  document.querySelectorAll('#transicion button').forEach(b => b.onclick = () => { M.transicion = b.dataset.t; pintarEscenas(); cambiar({ transicion: b.dataset.t }, true); });
+  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const n = +e.key; if (n >= 1 && n <= 9 && M && M.escenas[n - 1]) ponerEscena(M.escenas[n - 1].id); });
+  $('editarEscenas').onclick = () => { $('editorEscenas').classList.toggle('abierto'); pintarEditor(); };
+  function pintarEditor() {
+    if (!$('editorEscenas').classList.contains('abierto')) return;
+    const camOps = sel => [0, 1, 2].map(i => el('option', { value: i, text: 'Cámara ' + (i + 1), selected: +sel === i }));
+    const guardar = () => cambiar({ escenas: M.escenas }, true);
+    $('editorEscenas').replaceChildren(
+      el('div', { class: 'pista', text: 'Nombre · qué se ve · cámara · segunda cámara (solo «Dos cámaras»)' }),
+      ...M.escenas.map((e, i) => el('div', { class: 'fila' },
+        el('input', { type: 'text', value: e.nombre, onchange: ev => { e.nombre = ev.target.value; guardar(); pintarEscenas(); } }),
+        el('select', { onchange: ev => { e.tipo = ev.target.value; guardar(); pintarEscenas(); } }, ...Object.entries(TIPOS).map(([k, v]) => el('option', { value: k, text: v, selected: e.tipo === k }))),
+        el('select', { onchange: ev => { e.cam = +ev.target.value; guardar(); } }, ...camOps(e.cam || 0)),
+        el('select', { onchange: ev => { e.cam2 = +ev.target.value; guardar(); } }, ...camOps(e.cam2 ?? 1)),
+        el('button', { class: 'btn mini', text: '✕', title: 'Quitar escena', onclick: () => { if (M.escenas.length < 2) return; M.escenas.splice(i, 1); guardar(); pintarEscenas(); pintarEditor(); } }))),
+      el('div', {}, el('button', { class: 'btn mini', text: '＋ Escena', onclick: () => { M.escenas.push({ id: 'e' + Date.now().toString(36), nombre: 'Escena ' + (M.escenas.length + 1), tipo: 'camara', cam: 0, cam2: 1 }); guardar(); pintarEscenas(); pintarEditor(); } })));
+  }
+
+  // ------------------------------------------------------------ destinos
+  const vistas = {};
+  function pintarDestinos() {
+    const cont = $('destinos');
+    for (const [id, d] of Object.entries(M.destinos)) {
+      let c = cont.querySelector(`[data-id="${id}"]`);
+      if (!c) {
+        c = el('div', { class: 'destino', 'data-id': id });
+        c.innerHTML = `<div class="cab"><span class="n"></span><small class="f"></small></div>
+          <div class="vista"><span>Apagado</span><img alt="" hidden><b class="etiqueta" hidden></b></div>
+          <div class="estado"></div>
+          <div class="botones"><button class="btn probar">👁 Probar</button><button class="btn rojo iniciar">● Iniciar</button><button class="btn terminar" hidden>■ Terminar</button></div>
+          <details class="ajustes-destino"><summary>Servidor, clave y calidad</summary>
+            <label>URL del servidor<input type="url" class="servidor" placeholder="rtmp://…" spellcheck="false"></label>
+            <label>Clave de transmisión<input type="password" class="clave" placeholder="Pega la clave" autocomplete="off" spellcheck="false"></label>
+            <div class="fila2"><label>Formato<select class="formato"><option value="vertical">Vertical 9:16</option><option value="horizontal">Horizontal 16:9</option></select></label>
+            <label>Calidad<select class="calidad"><option value="normal">720p</option><option value="alta">1080p</option></select></label></div>
+            <p class="pista ayuda"></p></details>`;
+        cont.append(c);
+        const q = s => c.querySelector(s);
+        q('.servidor').onchange = e => cambiar({ destinos: { [id]: { servidor: e.target.value.trim() } } }, true);
+        q('.clave').onchange = e => { const v = e.target.value.trim(); if (!v) return; cambiar({ destinos: { [id]: { clave: v } } }, true); e.target.value = ''; avisar('Clave guardada en la compu de Windows'); };
+        q('.formato').onchange = e => cambiar({ destinos: { [id]: { formato: e.target.value } } }, true);
+        q('.calidad').onchange = e => cambiar({ destinos: { [id]: { calidad: e.target.value } } }, true);
+        q('.probar').onclick = () => accion(id, true);
+        q('.iniciar').onclick = () => accion(id, false);
+        q('.terminar').onclick = async () => { if (!confirm('¿Terminar ' + d.nombre + '?')) return; try { E = await llamar('/api/transmision/detener', { id }); pintarEstado(); } catch (e) { avisar(e.message, true); } };
+        q('.ayuda').innerHTML = { tiktok: 'En la compu entra a <b>livecenter.tiktok.com/producer</b>, prepara el LIVE y copia la URL del servidor y la clave. TikTok cambia la clave cada LIVE.', facebook: 'En <b>facebook.com/live/producer</b> elige «Clave de transmisión».', youtube: 'En <b>studio.youtube.com</b> → Emitir en vivo → clave de transmisión.' }[id] || '';
+      }
+      const q = s => c.querySelector(s);
+      q('.n').textContent = d.nombre; q('.f').textContent = d.formato === 'vertical' ? 'Vertical' : 'Horizontal';
+      q('.vista').className = 'vista ' + d.formato;
+      if (document.activeElement !== q('.servidor')) q('.servidor').value = d.servidor || '';
+      q('.clave').placeholder = d.tieneClave ? 'Guardada (' + d.finClave + ') · pega otra para cambiarla' : 'Pega la clave';
+      q('.formato').value = d.formato; q('.calidad').value = d.calidad;
+    }
+    pintarEstado();
+  }
+  async function accion(id, ensayo) {
+    const d = M.destinos[id];
+    if (!ensayo && !d.tieneClave) { const det = document.querySelector(`[data-id="${id}"] details`); det.open = true; return avisar('Primero pega la clave de ' + d.nombre, true); }
+    try { E = await llamar('/api/transmision/iniciar', { id, ensayo }); avisar(ensayo ? 'Armando la vista de ' + d.nombre + ' (sin transmitir)' : 'Conectando con ' + d.nombre + '…'); }
+    catch (e) { avisar(e.message, true); }
+    pintarEstado();
+  }
+  function pintarEstado() {
+    if (!M) return;
+    for (const [id, d] of Object.entries(M.destinos)) {
+      const c = document.querySelector(`[data-id="${id}"]`); if (!c) continue;
+      const t = (E.transmisiones || []).find(x => x.id === id);
+      const q = s => c.querySelector(s);
+      const corriendo = !!t;
+      c.classList.toggle('vivo', !!(t && t.activo));
+      q('.probar').hidden = corriendo; q('.iniciar').hidden = corriendo; q('.terminar').hidden = !corriendo;
+      q('.terminar').textContent = t && t.ensayo ? '■ Cerrar prueba' : '■ Terminar';
+      q('.probar').disabled = q('.iniciar').disabled = !electron;
+      const et = q('.etiqueta');
+      et.hidden = !corriendo; et.className = 'etiqueta' + (t && t.ensayo ? ' ensayo' : ''); et.textContent = t ? (t.ensayo ? 'PRUEBA' : t.activo ? 'EN VIVO ' + fmt(t.duracion) : 'CONECTANDO') : '';
+      const e = q('.estado');
+      if (!t) { e.className = 'estado'; e.textContent = 'Apagado'; q('.vista img').hidden = true; q('.vista span').hidden = false; }
+      else if (t.ensayo) { e.className = 'estado'; e.textContent = 'Prueba: así se vería (no se manda nada)'; }
+      else if (t.activo) { e.className = 'estado vivo'; e.textContent = `● En vivo ${fmt(t.duracion)} · ${t.fps} cuadros/s · ${t.kbps} kbps` + (t.codificador ? ` · con ${t.codificador}` : '') + (t.fps && t.fps < 25 ? ' · ⚠ la compu va lenta' : ''); }
+      else if (t.error && !t.conectando) { e.className = 'estado error'; e.textContent = t.error; }
+      else { e.className = 'estado'; e.textContent = t.reintentos ? `Volviendo a conectar (intento ${t.reintentos})…` : 'Conectando…'; }
+      vistas[id] = corriendo;
+    }
+  }
+  // Vista de lo que se manda: una imagen nueva cada medio segundo por destino encendido
+  setInterval(() => {
+    for (const [id, on] of Object.entries(vistas)) {
+      if (!on) continue;
+      const c = document.querySelector(`[data-id="${id}"] .vista`); if (!c || c._cargando) continue;
+      const img = new Image(); c._cargando = true;
+      img.onload = () => { c._cargando = false; const v = c.querySelector('img'); v.src = img.src; v.hidden = false; c.querySelector('span').hidden = true; if (c._ant) URL.revokeObjectURL(c._ant); };
+      img.onerror = () => { c._cargando = false; };
+      img.src = `/api/transmision/vista.jpg?d=${id}&pin=${encodeURIComponent(PIN)}&t=${Date.now()}`;
+    }
+  }, 500);
+
+  // ------------------------------------------------------------ sonido
+  function opcionesAudio(sel, valor) {
+    const lista = [...new Set([...(disp.audio || []), valor].filter(Boolean))];
+    sel.replaceChildren(el('option', { value: '', text: 'Sin entrada' }), ...lista.map(n => el('option', { value: n, text: n, selected: n === valor })));
+  }
+  function pintarAudio() {
+    const a = M.audio;
+    if (!$('canales').children.length) {
+      $('canales').append(...a.entradas.map((x, i) => {
+        const c = el('div', { class: 'canal', 'data-i': i });
+        c.innerHTML = `<div class="cab"><input type="text" class="nombre"><button class="btn mini mudo">🔇 Silenciar</button></div>
+          <select class="disp"></select><div class="medidor"><i></i></div>
+          <div class="vol"><input type="range" class="v" min="0" max="300" step="1"><b></b></div>`;
+        const q = s => c.querySelector(s);
+        const enviar = cambio => { Object.assign(M.audio.entradas[i], cambio); cambiar({ audio: { entradas: M.audio.entradas } }); };
+        q('.nombre').onchange = e => enviar({ nombre: e.target.value });
+        q('.disp').onchange = e => enviar({ disp: e.target.value });
+        q('.mudo').onclick = () => { enviar({ mudo: !M.audio.entradas[i].mudo }); pintarAudio(); };
+        q('.v').oninput = e => { q('.vol b').textContent = e.target.value + '%'; enviar({ vol: e.target.value / 100 }); };
+        return c;
+      }));
+    }
+    a.entradas.forEach((x, i) => {
+      const c = $('canales').children[i], q = s => c.querySelector(s);
+      if (document.activeElement !== q('.nombre')) q('.nombre').value = x.nombre;
+      if (document.activeElement !== q('.disp')) opcionesAudio(q('.disp'), x.disp);
+      q('.mudo').classList.toggle('on', x.mudo); q('.mudo').textContent = x.mudo ? '🔇 Silenciado' : '🔊 Encendido';
+      if (document.activeElement !== q('.v')) { q('.v').value = Math.round(x.vol * 100); q('.vol b').textContent = Math.round(x.vol * 100) + '%'; }
+    });
+    if (document.activeElement !== $('volMaestro')) { $('volMaestro').value = Math.round(a.maestro * 100); $('volMaestroN').textContent = Math.round(a.maestro * 100) + '%'; }
+    $('limitador').checked = a.limitador !== false;
+    if (document.activeElement !== $('retraso')) { $('retraso').value = a.retraso || 0; $('retrasoN').textContent = (a.retraso || 0) + ' ms'; }
+  }
+  $('volMaestro').oninput = e => { $('volMaestroN').textContent = e.target.value + '%'; M.audio.maestro = e.target.value / 100; cambiar({ audio: { maestro: M.audio.maestro } }); };
+  $('limitador').onchange = e => cambiar({ audio: { limitador: e.target.checked } }, true);
+  $('retraso').oninput = e => { $('retrasoN').textContent = e.target.value + ' ms'; cambiar({ audio: { retraso: +e.target.value } }); };
+  const medir = (i, v) => { const n = i === 'm' ? $('medMaestro') : $('canales').children[i] && $('canales').children[i].querySelector('.medidor i'); if (n) n.style.width = Math.min(100, Math.sqrt(v) * 100) + '%'; };
+
+  // ------------------------------------------------------------ cámaras
+  function pintarCamaras() {
+    $('camaras').replaceChildren(...M.camaras.map((c, i) => {
+      const lista = [...new Set([...(disp.video || []), c.nombre].filter(Boolean))];
+      return el('div', { class: 'fila' }, el('b', { text: 'Cámara ' + (i + 1) }),
+        el('select', { onchange: e => { M.camaras[i].nombre = e.target.value; cambiar({ camaras: M.camaras }, true); } }, el('option', { value: '', text: '—' }), ...lista.map(n => el('option', { value: n, text: n, selected: n === c.nombre }))),
+        el('label', { class: 'pista' }, el('input', { type: 'checkbox', checked: !!c.espejo, onchange: e => { M.camaras[i].espejo = e.target.checked; cambiar({ camaras: M.camaras }, true); } }), ' Espejo'));
+    }));
+  }
+  async function buscar() {
+    try { disp = await llamar('/api/transmision/dispositivos'); pintarCamaras(); pintarAudio(); if (!disp.ffmpeg) $('motorAviso').textContent = '⚠ Falta ffmpeg en la compu de Windows (Terminal → winget install ffmpeg)'; }
+    catch (e) { avisar(e.message, true); }
+  }
+  $('buscar').onclick = buscar;
+
+  // ------------------------------------------------------------ conexión con la compu de Windows
+  let es = null, sondeo = 0;
+  async function iniciar() {
+    try {
+      const r = await llamar('/api/transmision');
+      M = r.mesa; E = r; electron = r.electron;
+      $('motorAviso').textContent = !electron ? '⚠ Abre la app J.C. Lyrics en la compu de Windows para transmitir' : !r.ffmpeg ? '⚠ Falta ffmpeg en la compu de Windows (Terminal → winget install ffmpeg)' : '';
+      pintarEscenas(); pintarDestinos(); pintarAudio(); pintarCamaras();
+      if (electron) buscar();
+    } catch (e) { if (!/PIN/.test(e.message)) avisar(e.message, true); return; }
+    if (es) es.close();
+    es = new EventSource('/api/eventos?rol=mesa');
+    es.onopen = () => { $('con').className = 'con ok'; $('conTxt').textContent = 'Conectado a Windows'; };
+    es.onerror = () => { $('con').className = 'con'; $('conTxt').textContent = 'Sin conexión… reintentando'; };
+    es.addEventListener('txMesa', ev => { const n = JSON.parse(ev.data); const cambioEscena = n.escena !== M.escena; M = n; if (cambioEscena) pintarEscenas(); pintarDestinos(); pintarAudio(); pintarEditor(); });
+    es.addEventListener('transmision', ev => { const n = JSON.parse(ev.data); E = { ...E, ...n }; pintarEstado(); });
+    es.addEventListener('txNiveles', ev => { const n = JSON.parse(ev.data); (n.e || []).forEach((v, i) => medir(i, v)); medir('m', n.m || 0); });
+    es.addEventListener('txAplicada', ev => { const n = JSON.parse(ev.data); if (n.escena === escenaPedida && t0Escena) { $('respuesta').textContent = `Escena cambió en ${Math.round(performance.now() - t0Escena)} ms`; t0Escena = 0; } });
+    clearInterval(sondeo);
+    sondeo = setInterval(async () => { if (!(E.transmisiones || []).length) return; try { E = await llamar('/api/transmision'); pintarEstado(); } catch {} }, 1000);
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>

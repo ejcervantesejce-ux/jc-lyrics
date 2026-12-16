@@ -951,3 +951,6 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .tx-estado { margin-top: 8px; font-size: 13px; line-height: 1.45; }
 .tx-estado.error { color: #ff8a8a; }
 .tx-estado.vivo { color: #6fd08c; font-weight: 700; }
+.tx-direcciones { display: grid; gap: 6px; margin: 6px 0 10px; }
+.tx-dir { display: flex; align-items: center; gap: 8px; }
+.tx-dir code { font-size: 15px; background: #0f141a; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borde); }
