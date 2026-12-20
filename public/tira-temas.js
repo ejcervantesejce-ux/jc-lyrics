@@ -25,6 +25,8 @@
 
   async function elegir(t) {
     const c = cancionDe(pres);
+    // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (así sale como en el Previo)
+    if (vivo.fondo || (c && vivo.fondoCanciones)) await enviar({ fondo: null, ...(c ? { fondoCanciones: null } : {}), usarFondoTema: true });
     if (c) {
       // Solo esta canción (como Holyrics)
       temasTemporales[c.id] = t.id; pres.temaId = t.id;
@@ -143,6 +145,14 @@
     fondos.set(clave, v);
     return v;
   }
+  // Un fondo suelto ({tipo, src}) como si fuera un tema, para sacar su miniatura
+  function comoTema(f, t) {
+    const x = { id: 'fondo:' + (f.tipo || '') + ':' + f.src, colorFondo: t.colorFondo, colorRef: t.colorRef, colorLuz2: t.colorLuz2 };
+    if (f.tipo === 'anim') x.fondo = 'anim:' + f.src;
+    else if (f.tipo === 'estudio') { x.fondo = 'estudio:' + f.src; x.estudio = f.diseno; }
+    else x.fondo = decodeURIComponent(String(f.src || '').replace(/^\/medios\//, ''));
+    return x;
+  }
   let ultimoTema = '';
   window.pintarTemaDiapos = () => {
     const cont = $('diapos');
@@ -150,9 +160,9 @@
     cont.classList.toggle('tematica', !!textos);
     if (!textos) return;
     const t = temaDe(pres), est = JC.estiloDe(t, pres.estilo, pres.tipo);
-    // el fondo de canciones puesto aparte (Medios → solo en canciones) también se ve
-    const fc = pres.tipo === 'cancion' && vivo.fondoCanciones && vivo.fondoCanciones.src;
-    const fondo = fc ? (/\.(jpe?g|png|webp|gif)$/i.test(vivo.fondoCanciones.src) ? `url("${vivo.fondoCanciones.src.startsWith('/') ? vivo.fondoCanciones.src : '/medios/' + encodeURIComponent(vivo.fondoCanciones.src)}")` : fondoDe(t)) : fondoDe(t);
+    // Si hay un video o imagen puesto de fondo (o uno solo para canciones), se ve ese, igual que en el proyector
+    const suelto = vivo.sinFondo ? null : (pres.tipo === 'cancion' && vivo.fondoCanciones) || vivo.fondo;
+    const fondo = suelto ? fondoDe(comoTema(suelto, t)) : fondoDe(t);
     const st = cont.style;
     st.setProperty('--fd', fondo);
     st.setProperty('--ff', JC.familia(est.fuente));
@@ -169,7 +179,7 @@
   setInterval(() => {
     if (document.hidden || typeof vivo === 'undefined' || !vivo) return;
     const c = cancionDe(pres);
-    const k = JSON.stringify([(D.temas || []).length, vivo.tema && vivo.tema.id, vivo.temaCanciones && vivo.temaCanciones.id, vivo.temaBiblia && vivo.temaBiblia.id, vivo.fondoCanciones && vivo.fondoCanciones.src, pres && pres.tipo, pres && pres.id, c && c.tema, pres && temasTemporales[pres.id]]);
+    const k = JSON.stringify([(D.temas || []).length, vivo.tema && vivo.tema.id, vivo.temaCanciones && vivo.temaCanciones.id, vivo.temaBiblia && vivo.temaBiblia.id, vivo.fondoCanciones && vivo.fondoCanciones.src, vivo.fondo && vivo.fondo.src, vivo.sinFondo, pres && pres.tipo, pres && pres.id, c && c.tema, pres && temasTemporales[pres.id]]);
     if (k === ultima) return; ultima = k;
     pintarTemaDiapos();
     if (!visible) return;

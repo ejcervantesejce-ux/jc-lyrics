@@ -44,23 +44,8 @@
   $('previoCerrar').onclick = cerrar;
   window.previo = { mostrar, cerrar };
 
-  // Fondos animados (Imágenes y videos → Fondos animados): clic = previo
-  const rejAnim = $('rejillaAnim');
-  rejAnim.addEventListener('click', e => {
-    const it = e.target.closest('.anim-item'); if (!it) return;
-    e.stopPropagation();
-    const i = [...rejAnim.children].indexOf(it), a = JC.FONDOS_ANIM[i]; if (!a) return;
-    const f = { tipo: 'anim', src: a.id, nombre: a.nombre };
-    mostrar({ nombre: a.nombre, fondo: f, botones: [['▣ Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['♪ Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
-  }, true);
-  // Fondos del Estudio: clic = previo
-  $('rejillaEstudio').addEventListener('click', e => {
-    const it = e.target.closest('.medio-item'); if (!it) return;
-    const i = [...$('rejillaEstudio').children].indexOf(it), fz = (D.estudio || [])[i]; if (!fz) return;
-    e.stopPropagation();
-    const f = { tipo: 'estudio', src: fz.id, nombre: fz.nombre, diseno: fz.diseno };
-    mostrar({ nombre: fz.nombre, fondo: f, botones: [['▣ Usar de fondo', 'primario', () => { usarFondo(f, 'todo'); avisar('Fondo: ' + fz.nombre); }], ['♪ Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
-  }, true);
+  // Fondos animados y del Estudio: botón 👁 de cada uno
+  window.verFondoEnPrevio = (f, nombre) => mostrar({ nombre, fondo: f, botones: [['▣ Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['♪ Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
   // Imágenes y videos: botón «👁 Previo» de cada medio
   window.verMedioEnPrevio = m => {
     const f = { tipo: m.tipo, src: m.src };

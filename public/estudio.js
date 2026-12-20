@@ -176,9 +176,10 @@
     const r = $('rejillaEstudio'); if (!r) return;
     const lista = D.estudio || [];
     r.replaceChildren(...(lista.length ? lista.map(f => {
-      const item = el('div', { class: 'medio-item', title: 'Clic: usar de fondo · clic derecho: más', onclick: () => { usar(f); avisar('Fondo: ' + f.nombre); },
+      const item = el('div', { class: 'medio-item', title: 'Clic: ponerlo de fondo (la letra sigue igual) · 👁: verlo en el Previo · clic derecho: más', onclick: () => { usar(f); avisar('Fondo: ' + f.nombre); },
         oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => { usar(f); avisar('Fondo: ' + f.nombre); }], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, 'canciones')], ['✎', 'Abrir en el Estudio', () => abrirEstudio(f)], null, ['×', 'Borrar', async () => { if (!confirm(`¿Borrar «${f.nombre}»?`)) return; D.estudio = (await pedir('/api/estudio/' + encodeURIComponent(f.id), { method: 'DELETE' })).estudio; pintarRejillaEstudio(); }, 'peligro']]); } },
-        el('img', { src: JC.miniaturaEstudio(f.diseno, 240, 135), loading: 'lazy' }), el('span', { class: 'n', text: f.nombre }));
+        el('img', { src: JC.miniaturaEstudio(f.diseno, 240, 135), loading: 'lazy' }), el('span', { class: 'n', text: f.nombre }),
+        el('button', { type: 'button', class: 'btn mini ver-previo', text: '👁', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, f.nombre); } }));
       return item;
     }) : [el('p', { class: 'pista', text: 'Diseña tus propios fondos en movimiento con el Estudio.' })]));
   }

@@ -1,5 +1,12 @@
 # Novedades de J.C. Lyrics
 
+## 0.13.0
+- **Fondos como en Holyrics**: en Imágenes y videos, un clic en un video o imagen lo pone **solo de fondo**; el tema y la letra siguen igual. El que está puesto se marca en verde con «FONDO».
+- Al pasar el mouse: «Pantalla completa» (tapa todo, para anuncios) y 👁 (verlo en el Previo). «Borrar» pasó al clic derecho para no borrar sin querer.
+- Fondos animados y del Estudio: clic = ponerlo de fondo · 👁 = verlo en el Previo.
+- Las diapositivas del centro muestran el fondo que está puesto.
+- Elegir un tema en la tira quita el video o imagen de fondo suelto, para que salga el fondo del tema (igual que en el Previo).
+
 ## 0.12.0
 - **Previo**: arriba de la Salida aparece una pantalla verde «Previo» para ver un tema o un fondo **con su movimiento** y con la letra de la diapositiva, antes de ponerlo. No sale al proyector hasta que tocas «Usar».
 - Temas (tira de la derecha): clic = verlo en el Previo · doble clic = usarlo de una vez.

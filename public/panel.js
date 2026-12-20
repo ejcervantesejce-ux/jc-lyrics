@@ -663,9 +663,10 @@ function pintarAnim() {
     let mov = null;
     c.addEventListener('mouseenter', () => { mov = JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135 }); });
     c.addEventListener('mouseleave', () => { if (mov) mov(); mov = null; });
-    return el('div', { class: 'medio-item anim-item', title: 'Clic: fondo para todo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
+    return el('div', { class: 'medio-item anim-item', title: 'Clic: ponerlo de fondo (la letra sigue igual) · 👁: verlo en el Previo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
       oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')]]); } },
-      c, el('span', { class: 'nombre', text: a.nombre }));
+      c, el('span', { class: 'nombre', text: a.nombre }),
+      el('button', { type: 'button', class: 'btn mini ver-previo', text: '👁', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'anim', src: a.id, nombre: a.nombre }, a.nombre); } }));
   }));
 }
 document.querySelectorAll('#ctlVideo [data-ctl]').forEach(b => b.onclick = () => {
@@ -1028,30 +1029,46 @@ function pintarMedios() {
   for (const m of lista) {
     const vid = m.tipo === 'video' ? el('video', { muted: true, preload: 'metadata' }) : null;
     if (vid) { if (obsVideos) { vid.dataset.src = m.src + '#t=1'; obsVideos.observe(vid); } else vid.src = m.src + '#t=1'; }
-    const item = el('div', { class: 'medio-item' + (medioSel.has(m.nombre) ? ' sel' : ''), title: m.nombre },
+    // Clic en el cuadrito = ese video o imagen queda de FONDO (la letra y el tema siguen igual), como en Holyrics
+    const item = el('div', { class: 'medio-item' + (medioSel.has(m.nombre) ? ' sel' : ''), title: m.tipo === 'youtube' ? m.titulo || m.nombre : (m.titulo || m.nombre) + ' · clic: ponerlo de fondo (la letra sigue igual) · clic derecho: más',
+      onclick: e => { if (m.tipo === 'youtube' || e.target.closest('button, .marca-sel')) return; usarFondo({ src: m.src, tipo: m.tipo }, 'todo'); marcarFondoMedios(); } },
       vid || el('img', { src: m.tipo === 'youtube' ? m.miniatura : m.src, loading: 'lazy' }),
       el('span', { class: 'marca-sel', text: medioSel.has(m.nombre) ? '✓' : '', title: 'Seleccionar para anuncios', onclick: e => {
         e.stopPropagation(); medioSel.has(m.nombre) ? medioSel.delete(m.nombre) : medioSel.add(m.nombre); marcarSeleccion(); } }),
       el('span', { class: 'tipo', text: { video: 'VIDEO', youtube: 'YOUTUBE', imagen: 'IMG' }[m.tipo] }),
       el('span', { class: 'nombre', text: m.titulo || m.nombre }),
+      el('span', { class: 'marca-fondo', text: 'FONDO' }),
       el('div', { class: 'menu-medio' },
-        el('button', { class: 'btn vivo', text: 'Al aire', onclick: () => { const p = { tipo: 'anuncios', titulo: m.nombre, medios: [m.nombre], diapos: [diapoMedio(m.nombre)] }; abrirPres(p); alAire(p, 0); } }),
-        m.tipo === 'youtube' ? null : el('button', { class: 'btn', text: '👁 Previo', title: 'Ver cómo queda de fondo, con su movimiento, antes de ponerlo', onclick: e => { e.stopPropagation(); window.verMedioEnPrevio && verMedioEnPrevio(m); } }),
-        m.tipo === 'youtube' ? el('button', { class: 'btn', text: 'Escuchar', title: 'Música de fondo (solo suena en la computadora)', onclick: () => escucharYouTube(m) }) : el('button', { class: 'btn', text: 'Fondo', title: 'Usar de fondo', onclick: () => usarFondo({ src: m.src, tipo: m.tipo }, 'todo') }),
-        el('button', { class: 'btn peligro', text: 'Borrar', onclick: async () => {
-          if (!confirm(`¿Borrar ${m.titulo || m.nombre}?`)) return;
-          D.medios = (await pedir((m.tipo === 'youtube' ? '/api/youtube/' : '/api/medios/') + encodeURIComponent(m.nombre), { method: 'DELETE' })).medios;
-          medioSel.delete(m.nombre); pintarMedios();
-        } })));
+        el('button', { class: 'btn vivo', text: m.tipo === 'youtube' ? 'Al aire' : 'Pantalla completa', title: 'Taparlo todo con este video o imagen (para anuncios)', onclick: () => { const p = { tipo: 'anuncios', titulo: m.nombre, medios: [m.nombre], diapos: [diapoMedio(m.nombre)] }; abrirPres(p); alAire(p, 0); } }),
+        m.tipo === 'youtube' ? el('button', { class: 'btn', text: 'Escuchar', title: 'Música de fondo (solo suena en la computadora)', onclick: () => escucharYouTube(m) })
+          : el('button', { class: 'btn', text: '👁', title: 'Previo: ver cómo queda de fondo, con su movimiento, antes de ponerlo', onclick: e => { e.stopPropagation(); window.verMedioEnPrevio && verMedioEnPrevio(m); } })));
     item.dataset.nombre = m.nombre;
     arrastrable(item, () => {
       const nombres = medioSel.has(m.nombre) && medioSel.size > 1 ? D.medios.map(x => x.nombre).filter(n => medioSel.has(n)) : [m.nombre];
       return { tipo: 'anuncios', medios: nombres, titulo: nombres.length > 1 ? `Anuncios (${nombres.length})` : (m.titulo || m.nombre) };
-    }, { opciones: () => m.tipo === 'youtube' ? [['♫', 'Escuchar de fondo (sin proyectar)', () => escucharYouTube(m)]] : [['▣', 'Usar de fondo para todo', () => usarFondo({ src: m.src, tipo: m.tipo }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ src: m.src, tipo: m.tipo }, 'canciones')], ['✦', m.tipo === 'video' ? 'Hacer tema con este video' : 'Hacer tema con esta imagen', () => temaDesdeMedio(m)]] });
+    }, { opciones: () => [...(m.tipo === 'youtube' ? [['♫', 'Escuchar de fondo (sin proyectar)', () => escucharYouTube(m)]] : [['▣', 'Usar de fondo para todo', () => usarFondo({ src: m.src, tipo: m.tipo }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ src: m.src, tipo: m.tipo }, 'canciones')], ['👁', 'Ver en el Previo', () => window.verMedioEnPrevio && verMedioEnPrevio(m)], ['✦', m.tipo === 'video' ? 'Hacer tema con este video' : 'Hacer tema con esta imagen', () => temaDesdeMedio(m)]]),
+      null, ['×', 'Borrar', async () => {
+        if (!confirm(`¿Borrar ${m.titulo || m.nombre}?`)) return;
+        D.medios = (await pedir((m.tipo === 'youtube' ? '/api/youtube/' : '/api/medios/') + encodeURIComponent(m.nombre), { method: 'DELETE' })).medios;
+        medioSel.delete(m.nombre); pintarMedios();
+      }, 'peligro']] });
     g.append(item);
   }
   marcarSeleccion();
+  marcarFondoMedios();
 }
+// Marca cuál video o imagen está puesto de fondo (FONDO, o FONDO ♪ si es solo en canciones)
+function marcarFondoMedios() {
+  const fondo = vivo && !vivo.sinFondo && vivo.fondo && vivo.fondo.src, fc = vivo && vivo.fondoCanciones && vivo.fondoCanciones.src;
+  document.querySelectorAll('#rejillaMedios .medio-item').forEach(it => {
+    const m = (D.medios || []).find(x => x.nombre === it.dataset.nombre); if (!m) return;
+    const es = m.src === fondo, esC = m.src === fc;
+    it.classList.toggle('es-fondo', es || esC);
+    const b = it.querySelector('.marca-fondo'); if (b) b.textContent = es ? 'FONDO' : esC ? 'FONDO ♪' : '';
+  });
+}
+window.marcarFondoMedios = marcarFondoMedios;
+setInterval(() => { if (!document.hidden && $('p-medios') && $('p-medios').classList.contains('activa')) marcarFondoMedios(); }, 800);
 $('btnVerAnuncios').onclick = () => {
   const nombres = D.medios.map(m => m.nombre).filter(n => medioSel.has(n));
   abrirPres({ tipo: 'anuncios', titulo: `Anuncios (${nombres.length})`, medios: nombres, diapos: nombres.map(diapoMedio).filter(Boolean) });
