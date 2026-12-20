@@ -382,11 +382,11 @@
     const f = (opts.vertical && tema.fondoVertical) || tema.fondo || '';
     if (f.startsWith('anim:')) {
       const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c);
-      const k = opts.estatico ? .25 : .5;
+      const k = opts.estatico ? .25 : opts.escalaFondo || .5;
       parar = fondoAnimado(c, f.slice(5), coloresTema(tema), { ancho: Math.round(W * k), alto: Math.round(H * k), unCuadro: !!opts.estatico, velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) });
     } else if (f.startsWith('estudio') && tema.estudio && window.JC.fondoEstudio) {
       if (opts.estatico) { const im = document.createElement('img'); im.src = window.JC.miniaturaEstudio(tema.estudio, 384, 216); Object.assign(im.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(im); }
-      else { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c); parar = window.JC.fondoEstudio(c, tema.estudio, { ancho: Math.round(W * .5), alto: Math.round(H * .5), velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) }); }
+      else { const c = document.createElement('canvas'); Object.assign(c.style, { position: 'absolute', inset: 0, width: '100%', height: '100%' }); cont.appendChild(c); parar = window.JC.fondoEstudio(c, tema.estudio, { ancho: Math.round(W * (opts.escalaFondo || .5)), alto: Math.round(H * (opts.escalaFondo || .5)), velocidad: () => VEL.gFondo * numVel(tema.velFondo, 0) }); }
     } else if (f) {
       const esVideo = /\.(mp4|webm|mov|m4v)$/i.test(f), esVid = esVideo && !opts.estatico;
       const m = document.createElement(esVideo ? 'video' : 'img');

@@ -40,6 +40,14 @@
     }
     marcar(); pintarTemaDiapos();
   }
+  function verPrevio(t) {
+    if (!window.previo) return elegir(t);
+    const c = cancionDe(pres);
+    const para = c ? `«${c.titulo}»` : pres && pres.tipo === 'biblia' ? 'la Biblia' : 'todo';
+    previo.mostrar({ nombre: t.nombre, tema: t, botones: [['✓ Usar en ' + para, 'primario', () => elegir(t)], ...(c ? [['Todas las canciones', '', () => enviar({ temaCanciones: t.id }).then(() => { avisar('Todas las canciones: tema ' + t.nombre); marcar(); })]] : [])] });
+    document.querySelectorAll('.tt-item.en-previo').forEach(n => n.classList.remove('en-previo'));
+    const it = TT.items.get(t.id); if (it) it.nodo.classList.add('en-previo');
+  }
   // «Guardar tema para el texto»
   $('ttGuardar').onchange = async e => {
     const c = cancionDe(pres); if (!c) return;
@@ -72,7 +80,8 @@
     if (info && info.parar) info.parar();
     const lienzo = el('div'), mini = el('div', { class: 'mini-tema' }, lienzo);
     mini.style.background = t.colorFondo || '#111';
-    const nodo = el('button', { type: 'button', class: 'tt-item', title: t.nombre, onclick: () => elegir(t) }, mini, el('div', { class: 'tt-n', text: t.nombre }));
+    // Clic: se ve en el Previo (con movimiento) · doble clic: se pone de una vez
+    const nodo = el('button', { type: 'button', class: 'tt-item', title: t.nombre + ' · clic: ver en el Previo · doble clic: usar', onclick: () => verPrevio(t), ondblclick: () => { if (window.previo) previo.cerrar(); elegir(t); } }, mini, el('div', { class: 'tt-n', text: t.nombre }));
     info = { clave, nodo, mini, lienzo, tema: t, hecho: false, parar: null };
     nodo._info = info;
     TT.items.set(t.id, info);

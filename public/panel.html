@@ -94,6 +94,7 @@
       <div class="tt-para" id="ttPara"></div>
       <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para el texto</label>
       <input id="ttBuscar" class="tt-buscar" placeholder="Buscar tema…" autocomplete="off">
+      <span class="pista tt-pista">Clic: ver en el Previo · doble clic: usar</span>
       <select id="ttFiltro" class="tt-campo"></select>
       <div class="tt-lista" id="ttLista"></div>
       <button class="btn mini tt-todas" id="ttTodas" hidden>Usar en todas las canciones</button>
@@ -106,6 +107,11 @@
   <div class="divisor" data-d="der" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
   <section class="col der">
     <div class="vista">
+      <div class="previo" id="previo" hidden>
+        <div class="vista-encab"><span class="punto-previo"></span> Previo <small id="previoNombre"></small><span class="flex"></span><button class="btn mini sutil" id="previoCerrar" title="Cerrar el previo">✕</button></div>
+        <div class="previo-pantalla" id="previoPantalla"><div id="previoLienzo"></div><span class="previo-eti">PREVIO · no está al aire</span></div>
+        <div class="previo-botones" id="previoBotones"></div>
+      </div>
       <div class="vista-encab"><span class="punto-vivo"></span> Salida
         <button class="btn mini" id="btnAcomodar" title="Mueve y cambia el tamaño de la letra y del logo arrastrándolos en la pantalla">✥ Acomodar</button>
         <div class="segmento" id="segVista" hidden><button data-v="horizontal" class="activa">Horizontal</button></div>
@@ -875,6 +881,7 @@
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
 <script src="/tira-temas.js"></script>
+<script src="/previo.js"></script>
 <script src="/acomodar.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>

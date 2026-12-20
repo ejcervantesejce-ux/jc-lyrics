@@ -943,3 +943,15 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .tira-temas .tt-guardar:not([hidden]) { display: flex; flex-direction: row; align-items: flex-start; gap: 6px; }
 .tira-temas .tt-guardar input { flex: none; width: 16px; height: 16px; }
 .tt-todas { white-space: normal; line-height: 1.2; text-align: center; }
+
+/* Previo: ver el tema o el fondo (con su movimiento) antes de ponerlo */
+.previo { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--borde); }
+.previo .vista-encab small { color: var(--suave); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.punto-previo { width: 9px; height: 9px; border-radius: 50%; background: #3ccf7a; flex: none; }
+.previo-pantalla { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px #3ccf7a; }
+.previo-pantalla > div { position: absolute; left: 0; top: 0; }
+.previo-eti { position: absolute; left: 6px; bottom: 6px; background: rgba(0,0,0,.65); color: #bdf5d2; font-size: 10px; font-weight: 800; letter-spacing: .04em; padding: 2px 7px; border-radius: 5px; }
+.previo-botones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.previo-botones .btn { flex: 1 1 auto; }
+.tt-item.en-previo .mini-tema { box-shadow: 0 0 0 2px #3ccf7a; }
+.tt-pista { font-size: 11px; line-height: 1.25; }

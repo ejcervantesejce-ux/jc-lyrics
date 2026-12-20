@@ -1,5 +1,11 @@
 # Novedades de J.C. Lyrics
 
+## 0.12.0
+- **Previo**: arriba de la Salida aparece una pantalla verde «Previo» para ver un tema o un fondo **con su movimiento** y con la letra de la diapositiva, antes de ponerlo. No sale al proyector hasta que tocas «Usar».
+- Temas (tira de la derecha): clic = verlo en el Previo · doble clic = usarlo de una vez.
+- Fondos animados y del Estudio: clic = verlo en el Previo, con «Usar de fondo» o «Solo en canciones».
+- Imágenes y videos: botón «👁 Previo» en cada uno.
+
 ## 0.11.0
 - **Temas como en Holyrics**: en la tira de la derecha, el tema que eliges se aplica **solo a la canción abierta** (las demás siguen con el suyo). «Guardar tema para el texto» deja ese tema guardado en la canción. «Usar en todas las canciones» lo pone para todas. Con la Biblia abierta, cambia el tema de la Biblia.
 - Las diapositivas del centro se ven **con el fondo y la letra del tema**, así ves al instante cómo queda.

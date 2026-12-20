@@ -1036,6 +1036,7 @@ function pintarMedios() {
       el('span', { class: 'nombre', text: m.titulo || m.nombre }),
       el('div', { class: 'menu-medio' },
         el('button', { class: 'btn vivo', text: 'Al aire', onclick: () => { const p = { tipo: 'anuncios', titulo: m.nombre, medios: [m.nombre], diapos: [diapoMedio(m.nombre)] }; abrirPres(p); alAire(p, 0); } }),
+        m.tipo === 'youtube' ? null : el('button', { class: 'btn', text: '👁 Previo', title: 'Ver cómo queda de fondo, con su movimiento, antes de ponerlo', onclick: e => { e.stopPropagation(); window.verMedioEnPrevio && verMedioEnPrevio(m); } }),
         m.tipo === 'youtube' ? el('button', { class: 'btn', text: 'Escuchar', title: 'Música de fondo (solo suena en la computadora)', onclick: () => escucharYouTube(m) }) : el('button', { class: 'btn', text: 'Fondo', title: 'Usar de fondo', onclick: () => usarFondo({ src: m.src, tipo: m.tipo }, 'todo') }),
         el('button', { class: 'btn peligro', text: 'Borrar', onclick: async () => {
           if (!confirm(`¿Borrar ${m.titulo || m.nombre}?`)) return;
