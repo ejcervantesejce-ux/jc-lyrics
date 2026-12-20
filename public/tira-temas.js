@@ -1,6 +1,7 @@
-// Tira de temas a la derecha de las diapositivas (como Holyrics): clic en un tema y queda puesto.
-// «Usar en»: lo que está abierto (canción → canciones, Biblia → Biblia, lo demás → todo), o eligiendo dónde.
-// «Guardar tema para esta canción»: esa canción sale siempre con ese tema; las demás siguen con el de canciones.
+// Tira de temas a la derecha de las diapositivas, como en Holyrics:
+// · Clic en un tema = se aplica a lo que tienes abierto: a ESA canción (no a todas), a la Biblia, o a lo demás.
+// · «Guardar tema para el texto» = esa canción sale siempre con ese tema. Sin marcarlo, solo dura esta sesión.
+// · Las diapositivas del centro se ven con el fondo y la letra del tema, para ver al instante cómo queda.
 (() => {
   const TT = { items: new Map(), obs: null, clave: '' };
   let visible = true; try { visible = localStorage.getItem('jc:tira-temas') !== '0'; } catch {}
@@ -12,49 +13,57 @@
   $('ttCerrar').onclick = () => mostrar(false);
   $('ttAbrir').onclick = () => mostrar(true);
 
-  const cancionAbierta = () => pres && pres.tipo === 'cancion' ? (D.canciones || []).find(c => c.id === pres.id) : null;
-  function destino() {
-    const d = $('ttDonde').value;
-    if (d !== 'auto') return d;
-    return pres && pres.tipo === 'cancion' ? 'canciones' : pres && pres.tipo === 'biblia' ? 'biblia' : 'todo';
+  const temaPorId = id => id && (D.temas || []).find(t => t.id === id);
+  const cancionDe = p => p && p.tipo === 'cancion' ? (D.canciones || []).find(c => c.id === p.id) : null;
+  // El tema con el que sale lo que está abierto (igual que en el proyector)
+  function temaDe(p) {
+    if (p && p.tipo === 'cancion') { const c = cancionDe(p); return temaPorId(temasTemporales[p.id]) || temaPorId(c && c.tema) || vivo.temaCanciones || vivo.tema || {}; }
+    if (p && p.tipo === 'biblia') return vivo.temaBiblia || vivo.tema || {};
+    return vivo.tema || {};
   }
-  function enUso() {
-    const c = cancionAbierta();
-    if (c && c.tema && $('ttGuardar').checked) return { id: c.tema, cancion: true };
-    const d = destino(), t = d === 'canciones' ? (vivo.temaCanciones || vivo.tema) : d === 'biblia' ? (vivo.temaBiblia || vivo.tema) : vivo.tema;
-    return { id: t && t.id };
-  }
-  const NOMBRE_DESTINO = { todo: 'todo', canciones: 'las canciones', biblia: 'la Biblia' };
+  window.temaDe = temaDe;
 
   async function elegir(t) {
-    const c = cancionAbierta();
-    if (c && $('ttGuardar').checked) {
-      try {
-        const g = await postJSON('/api/canciones', { ...c, tema: t.id });
-        Object.assign(c, g); pres.temaId = t.id;
-        if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = t.id; alAire(presVivo, idxVivo); }
-        avisar(`«${c.titulo}» sale siempre con el tema ${t.nombre}`);
-      } catch (e) { avisar(e.message, true); }
+    const c = cancionDe(pres);
+    if (c) {
+      // Solo esta canción (como Holyrics)
+      temasTemporales[c.id] = t.id; pres.temaId = t.id;
+      if ($('ttGuardar').checked) {
+        try { const g = await postJSON('/api/canciones', { ...c, tema: t.id }); Object.assign(c, g); } catch (e) { avisar(e.message, true); }
+      }
+      if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = t.id; alAire(presVivo, idxVivo); }
+      avisar(`«${c.titulo}»: tema ${t.nombre}` + ($('ttGuardar').checked ? ' (guardado)' : ''));
+    } else if (pres && pres.tipo === 'biblia') {
+      await enviar({ temaBiblia: t.id }); avisar(`Biblia: tema ${t.nombre}`);
     } else {
-      const d = destino();
-      await enviar(d === 'canciones' ? { temaCanciones: t.id } : d === 'biblia' ? { temaBiblia: t.id } : { tema: t.id });
-      avisar(`Tema ${t.nombre} en ${NOMBRE_DESTINO[d]}`);
+      await enviar({ tema: t.id }); avisar(`Tema ${t.nombre}`);
     }
-    marcar();
+    marcar(); pintarTemaDiapos();
   }
-  // Marcar o desmarcar «Guardar tema para esta canción»
+  // «Guardar tema para el texto»
   $('ttGuardar').onchange = async e => {
-    const c = cancionAbierta(); if (!c) return;
-    if (e.target.checked) {
-      const id = (vivo.temaCanciones || vivo.tema || {}).id;
-      try { const g = await postJSON('/api/canciones', { ...c, tema: id }); Object.assign(c, g); pres.temaId = id; avisar('Elige el tema para esta canción en la tira'); } catch (err) { avisar(err.message, true); }
-    } else {
-      try { const g = await postJSON('/api/canciones', { ...c, tema: '' }); Object.assign(c, g); delete c.tema; pres.temaId = ''; avisar(`«${c.titulo}» vuelve al tema de las canciones`); } catch (err) { avisar(err.message, true); }
-      if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = ''; alAire(presVivo, idxVivo); }
-    }
+    const c = cancionDe(pres); if (!c) return;
+    try {
+      if (e.target.checked) {
+        const id = temaDe(pres).id;
+        const g = await postJSON('/api/canciones', { ...c, tema: id }); Object.assign(c, g);
+        avisar(`«${c.titulo}» sale siempre con el tema ${(temaPorId(id) || {}).nombre || ''}`);
+      } else {
+        const g = await postJSON('/api/canciones', { ...c, tema: '' }); Object.assign(c, g); delete c.tema;
+        delete temasTemporales[c.id]; pres.temaId = '';
+        if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = ''; alAire(presVivo, idxVivo); }
+        avisar(`«${c.titulo}» vuelve al tema de las canciones`);
+      }
+    } catch (err) { avisar(err.message, true); }
+    marcar(); pintarTemaDiapos();
+  };
+  // El tema de esta canción para todas las canciones
+  $('ttTodas').onclick = async () => {
+    const t = temaDe(pres); if (!t.id) return;
+    await enviar({ temaCanciones: t.id });
+    avisar(`Todas las canciones: tema ${t.nombre}`);
     marcar();
   };
-  $('ttDonde').onchange = () => marcar();
 
   function item(t) {
     const clave = JSON.stringify(t);
@@ -75,36 +84,88 @@
     $('ttFiltro').replaceChildren(...['Todos', 'Míos', ...cats].map(c => el('option', { value: c, text: c === 'Todos' ? 'Todos los temas' : c })));
     $('ttFiltro').value = [...$('ttFiltro').options].some(o => o.value === antes) ? antes : 'Todos';
   }
+  const sinAcentos = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function pintarLista() {
     if (!visible || !D.temas) return;
-    const clave = JSON.stringify([D.temas.map(t => t.id + (t.nombre || '')), $('ttFiltro').value]);
+    const busca = sinAcentos($('ttBuscar').value.trim());
+    const clave = JSON.stringify([D.temas.map(t => t.id + (t.nombre || '')), $('ttFiltro').value, busca]);
     if (clave !== TT.clave) {
       TT.clave = clave;
       const f = $('ttFiltro').value || 'Todos';
-      const lista = D.temas.filter(t => f === 'Todos' || (f === 'Míos' ? !t.incluido : t.categoria === f));
+      const lista = D.temas.filter(t => (f === 'Todos' || (f === 'Míos' ? !t.incluido : t.categoria === f)) && (!busca || sinAcentos(t.nombre + ' ' + (t.categoria || '')).includes(busca)));
       if (TT.obs) TT.obs.disconnect();
       TT.obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target._info) encolarTarjeta(e.target._info); }), { root: $('ttLista'), rootMargin: '300px' });
-      $('ttLista').replaceChildren(...lista.map(t => { const i = item(t); TT.obs.observe(i.nodo); return i.nodo; }));
+      $('ttLista').replaceChildren(...(lista.length ? lista.map(t => { const i = item(t); TT.obs.observe(i.nodo); return i.nodo; }) : [el('p', { class: 'pista', text: 'Ningún tema con ese nombre.' })]));
     }
     marcar();
   }
   function marcar() {
-    const c = cancionAbierta();
-    $('ttGuardarFila').hidden = !c;
+    const c = cancionDe(pres);
+    $('ttGuardarFila').hidden = !c; $('ttTodas').hidden = !c;
     if (c) $('ttGuardar').checked = !!c.tema;
-    const u = enUso();
-    $('ttLista').querySelectorAll('.tt-item').forEach(n => { const id = n._info.tema.id; n.classList.toggle('uso', !u.cancion && id === u.id); n.classList.toggle('cancion', !!u.cancion && id === u.id); });
+    const t = temaDe(pres);
+    $('ttPara').replaceChildren(document.createTextNode(c ? 'Tema de esta canción:' : pres && pres.tipo === 'biblia' ? 'Tema de la Biblia:' : 'Tema:'), el('b', { text: t.nombre || '—' }));
+    $('ttLista').querySelectorAll('.tt-item').forEach(n => { const uso = n._info.tema.id === t.id; n.classList.toggle('uso', uso && !(c && c.tema)); n.classList.toggle('cancion', uso && !!(c && c.tema)); });
   }
   $('ttFiltro').onchange = pintarLista;
+  let buscarT = 0;
+  $('ttBuscar').oninput = () => { clearTimeout(buscarT); buscarT = setTimeout(pintarLista, 150); };
+
+  // ---------------------------------------------------------------- diapositivas con el tema
+  // Una imagen chica del fondo de cada tema (se hace una vez y se guarda)
+  const fondos = new Map();
+  function fondoDe(t) {
+    const f = t.fondo || '', clave = t.id + '|' + f + '|' + (t.colorFondo || '') + '|' + (t.colorRef || '');
+    if (fondos.has(clave)) return fondos.get(clave);
+    let v = t.colorFondo || '#000';
+    try {
+      if (f.startsWith('anim:')) {
+        const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+        JC.fondoAnimado(c, f.slice(5), JC.coloresTema(t), { ancho: 320, alto: 180, unCuadro: true });
+        v = `url(${c.toDataURL('image/jpeg', .75)})`;
+      } else if (f.startsWith('estudio') && t.estudio && JC.miniaturaEstudio) {
+        v = `url(${JC.miniaturaEstudio(t.estudio, 320, 180)})`;
+      } else if (f && /\.(mp4|webm|mov|m4v)$/i.test(f)) {
+        // video: se saca un cuadro y luego se vuelve a pintar
+        const vid = document.createElement('video'); vid.muted = true; vid.preload = 'auto'; vid.src = '/medios/' + encodeURIComponent(f) + '#t=1';
+        vid.addEventListener('loadeddata', () => { try { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); const r = Math.max(320 / vid.videoWidth, 180 / vid.videoHeight); x.drawImage(vid, (320 - vid.videoWidth * r) / 2, (180 - vid.videoHeight * r) / 2, vid.videoWidth * r, vid.videoHeight * r); fondos.set(clave, `url(${c.toDataURL('image/jpeg', .75)})`); vid.removeAttribute('src'); pintarTemaDiapos(); } catch {} }, { once: true });
+      } else if (f) v = `url("/medios/${encodeURIComponent(f)}")`;
+    } catch {}
+    fondos.set(clave, v);
+    return v;
+  }
+  let ultimoTema = '';
+  window.pintarTemaDiapos = () => {
+    const cont = $('diapos');
+    const textos = pres && ['cancion', 'biblia', 'texto'].includes(pres.tipo);
+    cont.classList.toggle('tematica', !!textos);
+    if (!textos) return;
+    const t = temaDe(pres), est = JC.estiloDe(t, pres.estilo, pres.tipo);
+    // el fondo de canciones puesto aparte (Medios → solo en canciones) también se ve
+    const fc = pres.tipo === 'cancion' && vivo.fondoCanciones && vivo.fondoCanciones.src;
+    const fondo = fc ? (/\.(jpe?g|png|webp|gif)$/i.test(vivo.fondoCanciones.src) ? `url("${vivo.fondoCanciones.src.startsWith('/') ? vivo.fondoCanciones.src : '/medios/' + encodeURIComponent(vivo.fondoCanciones.src)}")` : fondoDe(t)) : fondoDe(t);
+    const st = cont.style;
+    st.setProperty('--fd', fondo);
+    st.setProperty('--ff', JC.familia(est.fuente));
+    st.setProperty('--fcol', est.color || '#fff');
+    st.setProperty('--fref', est.colorRef || '#ddd');
+    st.setProperty('--ftt', est.mayusculas ? 'uppercase' : 'none');
+    st.setProperty('--fw', est.peso || 700);
+    st.setProperty('--fo', JC.esClaro(t.colorFondo || '#000') ? '0' : '.15');
+    ultimoTema = t.id;
+  };
+
   // Se revisa cada segundo, pero solo se repinta si algo cambió (tema puesto, canción abierta o lista de temas)
   let ultima = '';
   setInterval(() => {
-    if (!visible || document.hidden || typeof vivo === 'undefined' || !vivo) return;
-    const c = cancionAbierta();
-    const k = JSON.stringify([(D.temas || []).length, vivo.tema && vivo.tema.id, vivo.temaCanciones && vivo.temaCanciones.id, vivo.temaBiblia && vivo.temaBiblia.id, pres && pres.tipo, pres && pres.id, c && c.tema]);
+    if (document.hidden || typeof vivo === 'undefined' || !vivo) return;
+    const c = cancionDe(pres);
+    const k = JSON.stringify([(D.temas || []).length, vivo.tema && vivo.tema.id, vivo.temaCanciones && vivo.temaCanciones.id, vivo.temaBiblia && vivo.temaBiblia.id, vivo.fondoCanciones && vivo.fondoCanciones.src, pres && pres.tipo, pres && pres.id, c && c.tema, pres && temasTemporales[pres.id]]);
     if (k === ultima) return; ultima = k;
+    pintarTemaDiapos();
+    if (!visible) return;
     if ($('ttFiltro').options.length < 2) pintarFiltro();
     pintarLista();
-  }, 1000);
+  }, 700);
   mostrar(visible);
 })();

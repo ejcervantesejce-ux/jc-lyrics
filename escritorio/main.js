@@ -31,16 +31,7 @@ function cargarActualizador() {
 
 // Pantalla del teléfono: la ventana (o pantalla) que se eligió en el panel para mostrar en el proyector
 let capturaElegida = '';
-const transmision = require('./transmision');
 global.jcElectron = {
-  // Transmitir en vivo (TikTok, Facebook, YouTube) sin OBS
-  transmision: {
-    estado: () => transmision.estado(),
-    dispositivos: () => transmision.dispositivos(),
-    iniciar: c => transmision.iniciar(c, puerto),
-    detener: id => transmision.detener(id),
-    vista: id => transmision.vistaJPEG(id),
-  },
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
   // Ventanas abiertas en la computadora (con miniatura) para elegir la del teléfono
   async ventanas() {
@@ -87,7 +78,7 @@ function crearVentana() {
   });
   ventana.maximize();
   ventana.loadURL(`http://localhost:${puerto}/`);
-  ventana.on('closed', () => { try { transmision.detener(); } catch {} ventana = null; for (const w of salidas.values()) if (!w.isDestroyed()) w.close(); app.quit(); });
+  ventana.on('closed', () => { ventana = null; for (const w of salidas.values()) if (!w.isDestroyed()) w.close(); app.quit(); });
   prepararVentanasHijas(ventana.webContents);
 }
 
@@ -147,13 +138,10 @@ app.whenReady().then(() => {
   // La cámara NUNCA: de «media» solo se permite el audio (probar el micrófono y elegir altavoces)
   //    (excepto la captura de la pantalla del teléfono, solo en las ventanas del proyector y solo si la elegiste en el panel)
   const esSalida = (wc, detalles) => { try { return /\/salida\//.test((detalles && (detalles.requestingUrl || detalles.securityOrigin)) || (wc && wc.getURL()) || ''); } catch { return false; } };
-  // La cámara solo se usa en la ventana invisible de «Transmitir en vivo», cuando eliges transmitir la cámara
-  const esTransmision = (wc, detalles) => { try { return /\/transmitir\.html/.test((detalles && (detalles.requestingUrl || detalles.securityOrigin)) || '') || /\/transmitir\.html/.test((wc && wc.getURL()) || ''); } catch { return false; } };
   const sinCamara = (permiso, detalles, wc) => {
     if (permiso === 'display-capture') return !!capturaElegida && esSalida(wc, detalles);
     if (permiso !== 'media') return true;
     const tipos = (detalles && (detalles.mediaTypes || (detalles.mediaType ? [detalles.mediaType] : []))) || [];
-    if (esTransmision(wc, detalles)) return true;
     return !tipos.includes('video') || (!!capturaElegida && esSalida(wc, detalles) && (!detalles || !detalles.mediaTypes || detalles.mediaTypes.length === 1));
   };
   session.defaultSession.setPermissionRequestHandler((wc, permiso, cb, detalles) => cb((permitidos.has(permiso) || permiso === 'display-capture') && sinCamara(permiso, detalles, wc)));

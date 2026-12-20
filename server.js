@@ -115,6 +115,7 @@ function cargarTodo() {
   if (!ajustes.pin) { ajustes.pin = String(crypto.randomInt(1000, 10000)); guardarJSON('ajustes.json', ajustes); }
   ajustes.salidas ||= SALIDAS_INICIALES;
   // Se quitaron las salidas de OBS y redes (Facebook, vertical, cámara): queda el proyector y las pantallas que agregues
+  if (ajustes.transmision) { delete ajustes.transmision; try { guardarJSON('ajustes.json', ajustes); } catch {} } // se quitó la transmisión en vivo
   if (!ajustes.sinOBS) {
     ajustes.salidas = ajustes.salidas.filter(s => !s.obs && !s.camara && s.formato !== 'vertical');
     if (!ajustes.salidas.length) ajustes.salidas = SALIDAS_INICIALES;
@@ -151,79 +152,6 @@ function difundirPanel() {
 }
 // Estado del video al aire (tiempo, duración, sonido) que reporta el proyector; se reparte al panel y al celular
 let estadoMedio = null, ultimoMedio = 0;
-// ---------------------------------------------------------------- Mesa de transmisión (escenas, cámaras, audio, destinos)
-let ultimoNivel = 0;
-function difundirSSE(evento, datos) {
-  const msg = `event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`;
-  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
-}
-const ESCENAS_TIPOS = ['programa', 'camaraLetra', 'camara', 'pip', 'camPip', 'dividida'];
-function mesaTx() {
-  const t = ajustes.transmision ||= {};
-  const m = t.mesa ||= {};
-  m.camaras ||= [0, 1, 2].map(() => ({ nombre: '', espejo: false }));
-  m.escenas ||= [
-    { id: 'e1', nombre: 'Pantalla', tipo: 'programa' },
-    { id: 'e2', nombre: 'Cámara + letra', tipo: 'camaraLetra', cam: 0 },
-    { id: 'e3', nombre: 'Cámara', tipo: 'camara', cam: 0 },
-    { id: 'e4', nombre: 'Pantalla + cámara', tipo: 'pip', cam: 0 },
-    { id: 'e5', nombre: 'Cámara + pantalla', tipo: 'camPip', cam: 0 },
-    { id: 'e6', nombre: 'Dos cámaras', tipo: 'dividida', cam: 0, cam2: 1 },
-  ];
-  m.escena ||= 'e1';
-  m.transicion ||= 'suave';
-  m.audio ||= { entradas: [{ nombre: 'Consola', disp: '', vol: 1, mudo: false }, { nombre: 'Micrófono 2', disp: '', vol: 1, mudo: true }], maestro: 1, limitador: true, retraso: 0 };
-  m.destinos ||= {
-    tiktok: { nombre: 'TikTok', servidor: '', clave: '', formato: 'vertical', calidad: 'normal' },
-    facebook: { nombre: 'Facebook', servidor: 'rtmps://live-api-s.facebook.com:443/rtmp/', clave: '', formato: 'horizontal', calidad: 'normal' },
-    youtube: { nombre: 'YouTube', servidor: 'rtmp://a.rtmp.youtube.com/live2', clave: '', formato: 'horizontal', calidad: 'normal' },
-  };
-  return m;
-}
-// Lo que ven la Mac y la ventana invisible: las claves nunca salen completas
-function mesaPublica(m) {
-  const destinos = {};
-  for (const [k, d] of Object.entries(m.destinos)) destinos[k] = { ...d, clave: '', tieneClave: !!d.clave, finClave: d.clave ? '…' + String(d.clave).slice(-4) : '' };
-  return { ...m, destinos };
-}
-function cambiarMesa(m, d) {
-  const num = (v, a, b, def) => Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : def;
-  const txt = (v, n = 120) => String(v == null ? '' : v).slice(0, n);
-  if (typeof d.escena === 'string' && m.escenas.some(e => e.id === d.escena)) m.escena = d.escena;
-  if (d.transicion === 'suave' || d.transicion === 'corte') m.transicion = d.transicion;
-  if (Array.isArray(d.camaras)) m.camaras = [0, 1, 2].map(i => ({ nombre: txt(d.camaras[i] && d.camaras[i].nombre, 200), espejo: !!(d.camaras[i] && d.camaras[i].espejo) }));
-  if (Array.isArray(d.escenas)) {
-    const es = d.escenas.slice(0, 12).map((e, i) => ({ id: txt(e.id, 20) || 'e' + Date.now().toString(36) + i, nombre: txt(e.nombre, 40) || 'Escena', tipo: ESCENAS_TIPOS.includes(e.tipo) ? e.tipo : 'programa', cam: num(e.cam, 0, 2, 0), cam2: num(e.cam2, 0, 2, 1) }));
-    if (es.length) { m.escenas = es; if (!es.some(e => e.id === m.escena)) m.escena = es[0].id; }
-  }
-  if (d.audio && typeof d.audio === 'object') {
-    const a = m.audio;
-    if (Array.isArray(d.audio.entradas)) a.entradas = [0, 1].map(i => { const e = d.audio.entradas[i] || {}, v = a.entradas[i] || {}; return { nombre: txt(e.nombre ?? v.nombre, 30), disp: txt(e.disp ?? v.disp, 200), vol: num(e.vol ?? v.vol, 0, 3, 1), mudo: !!(e.mudo ?? v.mudo) }; });
-    if ('maestro' in d.audio) a.maestro = num(d.audio.maestro, 0, 3, 1);
-    if ('limitador' in d.audio) a.limitador = !!d.audio.limitador;
-    if ('retraso' in d.audio) a.retraso = num(d.audio.retraso, 0, 2000, 0);
-  }
-  if (d.destinos && typeof d.destinos === 'object') {
-    for (const [k, v] of Object.entries(d.destinos)) {
-      if (!/^[a-z0-9-]{1,20}$/.test(k) || !v || typeof v !== 'object') continue;
-      const x = m.destinos[k] ||= { nombre: k, servidor: '', clave: '', formato: 'horizontal', calidad: 'normal' };
-      if ('nombre' in v) x.nombre = txt(v.nombre, 30);
-      if ('servidor' in v) x.servidor = txt(v.servidor, 300).trim();
-      if (typeof v.clave === 'string' && v.clave.trim()) x.clave = v.clave.trim().slice(0, 400); // vacía = no se cambia
-      if (v.borrarClave) x.clave = '';
-      if (v.formato === 'vertical' || v.formato === 'horizontal') x.formato = v.formato;
-      if (v.calidad === 'normal' || v.calidad === 'alta') x.calidad = v.calidad;
-    }
-  }
-}
-function difundirTxMesa() { difundirSSE('txMesa', mesaPublica(mesaTx())); }
-
-// Aviso al panel cuando empieza o termina una transmisión en vivo
-function difundirTx() {
-  const T = global.jcElectron && global.jcElectron.transmision;
-  const msg = `event: transmision\ndata: ${JSON.stringify(T ? T.estado() : { activo: false })}\n\n`;
-  for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
-}
 function difundirMedio() {
   const msg = `event: medio\ndata: ${JSON.stringify(estadoMedio)}\n\n`;
   for (const res of clientesSSE) { try { res.write(msg); } catch { clientesSSE.delete(res); } }
@@ -1210,7 +1138,7 @@ async function api(req, res, url) {
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined }, transmision: undefined } }; // sin claves
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
     return res.end(JSON.stringify(datos));
   }
@@ -1569,47 +1497,6 @@ async function api(req, res, url) {
     disenos = disenos.filter(d => d.id !== id); guardarJSON('disenos.json', disenos);
     return json(res, { ok: true });
   }
-  // Transmitir en vivo (TikTok, Facebook, YouTube) sin OBS. El motor está en la app de Windows;
-  // la «Mesa de transmisión» se maneja desde esta computadora o desde otra (la Mac) por el Wi-Fi, con el PIN.
-  if (p.startsWith('/api/transmision')) {
-    const local = esLocal(req);
-    if (!local && String(req.headers['x-pin'] || url.searchParams.get('pin') || '') !== ajustes.pin) return json(res, { error: 'PIN incorrecto', pin: true }, 401);
-    const T = global.jcElectron && global.jcElectron.transmision;
-    const mesa = mesaTx();
-    if (p === '/api/transmision' && m === 'GET') return json(res, { electron: !!T, ...(T ? T.estado() : { ffmpeg: false, transmisiones: [] }), mesa: mesaPublica(mesa) });
-    if (p === '/api/transmision/mesa' && m === 'POST') {
-      const d = await cuerpoJSON(req);
-      cambiarMesa(mesa, d || {});
-      guardarJSON('ajustes.json', ajustes);
-      difundirTxMesa();
-      return json(res, { ok: true, mesa: mesaPublica(mesa) });
-    }
-    // El sonido que mide la ventana invisible (para los medidores de la mesa)
-    if (p === '/api/transmision/niveles' && m === 'POST') {
-      if (!local) return json(res, { error: 'No' }, 403);
-      const d = await cuerpoJSON(req);
-      if (Date.now() - ultimoNivel > 120) { ultimoNivel = Date.now(); difundirSSE('txNiveles', d); }
-      return json(res, { ok: true });
-    }
-    // Aviso de la ventana invisible: ya cambió de escena (para medir qué tan rápido responde)
-    if (p === '/api/transmision/aplicada' && m === 'POST') { const d = await cuerpoJSON(req); difundirSSE('txAplicada', d); return json(res, { ok: true }); }
-    if (!T) return json(res, { error: 'El motor de transmisión está en la app J.C. Lyrics de Windows. Ábrela allá para transmitir.' }, 400);
-    if (p === '/api/transmision/dispositivos' && m === 'GET') { try { return json(res, await T.dispositivos()); } catch (e) { return json(res, { error: e.message }, 500); } }
-    if (p === '/api/transmision/vista.jpg' && m === 'GET') {
-      const img = T.vista(url.searchParams.get('d'));
-      if (!img) { res.writeHead(204); return res.end(); }
-      res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' }); return res.end(img);
-    }
-    if (p === '/api/transmision/iniciar' && m === 'POST') {
-      const d = await cuerpoJSON(req);
-      const id = String(d.id || 'tiktok'), dest = mesa.destinos[id];
-      if (!dest) return json(res, { error: 'Ese destino no existe.' }, 400);
-      try { await T.iniciar({ id, servidor: dest.servidor, clave: dest.clave, formato: dest.formato, calidad: dest.calidad, ensayo: !!d.ensayo }); difundirTx(); return json(res, T.estado()); }
-      catch (e) { return json(res, { error: e.message }, 400); }
-    }
-    if (p === '/api/transmision/detener' && m === 'POST') { const d = await cuerpoJSON(req); const r = T.detener(d && d.id ? String(d.id) : undefined); difundirTx(); return json(res, r); }
-    return json(res, { error: 'No encontrado' }, 404);
-  }
   // Pantalla del teléfono (app de escritorio): lista de ventanas para capturar y elegir cuál
   if (p === '/api/capturas' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
@@ -1736,7 +1623,6 @@ const servidor = http.createServer(async (req, res) => {
     if (p === '/predicador') return enviarArchivo(req, res, path.join(PUB, 'predicador.html'));
     if (p === '/monitor' || p === '/prueba') return enviarArchivo(req, res, path.join(PUB, 'monitor.html'));
     if (p === '/control' || p === '/c') return enviarArchivo(req, res, path.join(PUB, 'control.html'));
-    if (p === '/mesa' || p === '/m') return enviarArchivo(req, res, path.join(PUB, 'mesa.html')); // Mesa de transmisión (desde la Mac)
     if (p === '/fuentes-propias.css') { res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' }); return res.end(cssFuentes()); }
     if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
     if (p === '/qr.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache' }); return res.end(require('./public/qr.js').svg(url.searchParams.get('t') || '', 6)); }

@@ -501,7 +501,8 @@
     function lienzoChico(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
     function medir() {
       // Los fondos suaves se dibujan a menor resolución (se ven igual y la computadora trabaja mucho menos)
-      const f = opciones.unCuadro ? 1 : (ESCALA_FONDO[tipo] || .8) * (opciones.ligero ? .6 : 1);
+      // calidad: si la computadora va lenta, la salida la baja sola (JC.calidad < 1)
+      const f = opciones.unCuadro ? 1 : (ESCALA_FONDO[tipo] || .8) * (opciones.ligero ? .6 : 1) * (window.JC && JC.calidad || 1);
       const w = Math.round((opciones.ancho || canvas.clientWidth || 1920) * f), h = Math.round((opciones.alto || canvas.clientHeight || 1080) * f);
       if (w === W && h === H) return;
       W = canvas.width = w; H = canvas.height = h;
@@ -612,7 +613,8 @@
       if (!vivo) return;
       // Tapado por un video, una imagen o la pantalla negra: no se dibuja (ahorra CPU)
       if (!opciones.unCuadro && canvas.closest && canvas.closest('[data-pausa]')) { prev = 0; setTimeout(() => requestAnimationFrame(cuadro), 300); return; }
-      if (opciones.ligero && !opciones.unCuadro && (cuenta++ & 1)) { requestAnimationFrame(cuadro); return; } // vistas previas a 30 cuadros por segundo
+      // 30 cuadros por segundo (un fondo que se mueve lento se ve igual y la computadora trabaja la mitad); vistas previas a 20
+      if (!opciones.unCuadro && prev && ahora - prev < (opciones.ligero ? 47 : 31)) { requestAnimationFrame(cuadro); return; }
       medir();
       const dt = opciones.unCuadro || !prev ? 1 / 60 : Math.min(.1, (ahora - prev) / 1000), vf = opciones.unCuadro ? 1 : velFondo();
       prev = ahora; tt += opciones.unCuadro ? 0 : dt * vf * MOV_BASE; m = opciones.unCuadro ? 1 : dt * 60 * vf * MOV_BASE; // m: cuánto se mueven las partículas en este cuadro

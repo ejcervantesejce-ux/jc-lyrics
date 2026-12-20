@@ -203,7 +203,7 @@ void main(){
     // Se dibuja más chico y se agranda (los degradados se ven igual y la computadora trabaja mucho menos);
     // LED, pixeles, trama y palabras un poco más nítidos
     const nitido = ['led', 'trama', 'pixeles', 'tv'].some(a => a === d.acabado || a === d.acabado2) || (d.texto && d.texto.estilo);
-    const k = opciones.exacto ? 1 : opciones.ligero ? .4 : Math.min(1, (nitido ? 1440 : 1080) / Math.max(W0, H0));
+    const k = opciones.exacto ? 1 : (opciones.ligero ? .4 : Math.min(1, (nitido ? 1440 : 1080) / Math.max(W0, H0))) * (window.JC && JC.calidad || 1);
     const W = Math.max(2, Math.round(W0 * k)), H = Math.max(2, Math.round(H0 * k));
     canvas.width = W; canvas.height = H;
     const gl = canvas.getContext('webgl', { preserveDrawingBuffer: !!opciones.unCuadro || !!opciones.grabar, antialias: false, alpha: false, powerPreference: 'high-performance' });

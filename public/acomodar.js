@@ -1,4 +1,4 @@
-// Acomodar en la pantalla: mover y cambiar el tamaño de la letra y del logo arrastrándolos (como en OBS o FreeShow).
+// Acomodar en la pantalla: mover y cambiar el tamaño de la letra y del logo arrastrándolos (como en FreeShow).
 // Se guarda en % de la pantalla, así sirve igual en cualquier proyector.
 (() => {
   const W = 1920, H = 1080;

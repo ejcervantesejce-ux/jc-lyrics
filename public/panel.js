@@ -55,7 +55,9 @@ function diaposDeCancion(c) {
   return out;
 }
 
-const presCancion = c => ({ tipo: 'cancion', titulo: c.titulo, id: c.id, estilo: c.estilo || null, temaId: c.tema || '', diapos: diaposDeCancion(c) });
+// Tema elegido para una canción en esta sesión (tira de temas, como Holyrics); si se marca «Guardar», queda en la canción
+const temasTemporales = {};
+const presCancion = c => ({ tipo: 'cancion', titulo: c.titulo, id: c.id, estilo: c.estilo || null, temaId: temasTemporales[c.id] || c.tema || '', diapos: diaposDeCancion(c) });
 const sinAst = t => String(t || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
 // Texto con las *palabras resaltadas* en color (para las tarjetas del panel)
 function textoConAcentos(t) {
@@ -241,7 +243,7 @@ function pintarPres() {
   pres.diapos.forEach((d, i) => {
     const claseEti = normal(d.etiqueta).replace(/[^a-z]/g, '').replace(/\d/g, '');
     const tipoEti = ['coro', 'verso', 'puente', 'precoro'].find(k => claseEti.startsWith(k)) || '';
-    const tarjeta = el('div', { class: 'diapo' + (pres.objetivo === i ? ' objetivo' : ''), 'data-i': i, title: 'Clic para ponerla al aire', onclick: () => alAire(pres, i) },
+    const tarjeta = el('div', { class: 'diapo' + (pres.objetivo === i ? ' objetivo' : '') + (d.pagina || d.medio ? ' con-medio' : ''), 'data-i': i, title: 'Clic para ponerla al aire', onclick: () => alAire(pres, i) },
       d.etiqueta ? el('span', { class: 'eti ' + tipoEti, text: d.etiqueta }) : null,
       d.pagina ? miniatura(d.pagina) :
       d.medio ? (d.medio.tipo === 'video' ? el('video', { src: d.medio.src, muted: true, preload: 'metadata' }) : el('img', { src: d.medio.tipo === 'youtube' ? d.medio.miniatura : d.medio.src, loading: 'lazy' }))
@@ -255,6 +257,7 @@ function pintarPres() {
     cont.append(tarjeta);
   });
   marcarVivo();
+  if (window.pintarTemaDiapos) pintarTemaDiapos();
 }
 
 // ------------------------------------------------------------------ servicio
@@ -721,7 +724,7 @@ setInterval(() => { if (!$('barraVideo').hidden) pintarEstadoMedio(); }, 500);
 
 // ------------------------------------------------------------------ cerrar la app
 $('btnCerrarApp').onclick = async () => {
-  if (!confirm('¿Cerrar J.C. Lyrics por completo? El proyector y OBS dejarán de recibir.')) return;
+  if (!confirm('¿Cerrar J.C. Lyrics por completo? El proyector dejará de recibir.')) return;
   try { await postJSON('/api/apagar', {}); } catch {}
   document.body.innerHTML = '<div style="display:grid;place-items:center;height:100vh;font:18px Montserrat,sans-serif;color:#ccc;background:#0e1114;text-align:center">J.C. Lyrics se cerró.<br>Puedes cerrar esta ventana.</div>';
   setTimeout(() => window.close(), 800);
@@ -1298,7 +1301,7 @@ const esProyector = n => /epson|proyector|projector|beamer|benq|optoma|vivitek|v
 async function proyectar(s, pantallaElegida) {
   const todas = salidas.length ? salidas : ((typeof vivo !== 'undefined' && vivo.salidas) || []);
   s = s || todas.find(x => x.activa !== false && x.formato !== 'vertical' && !x.camara) || todas[0];
-  if (!s) return avisar('No hay salidas. Crea una en «Salidas y OBS».', true);
+  if (!s) return avisar('No hay salidas. Crea una en Ajustes → Pantallas.', true);
   let pos = null, hayOtra = null;
   if (pantallaElegida && pantallaElegida.availWidth) { pos = { left: pantallaElegida.availLeft, top: pantallaElegida.availTop, width: pantallaElegida.availWidth, height: pantallaElegida.availHeight }; hayOtra = true; }
   else try {
@@ -1356,13 +1359,12 @@ function pintarSalidas() {
 $('btnNuevaSalida').onclick = () => {
   let n = salidas.length + 1, id;
   do id = 'salida-' + n++; while (salidas.some(s => s.id === id));
-  salidas.push({ id, nombre: 'Salida nueva', formato: 'horizontal', camara: false, activa: true, obs: true, capas: { fondo: true, medio: true, texto: true, reloj: true, logo: true } });
+  salidas.push({ id, nombre: 'Salida nueva', formato: 'horizontal', camara: false, activa: true, capas: { fondo: true, medio: true, texto: true, reloj: true, logo: true } });
   guardarSalidas(); pintarSalidas();
 };
 $('btnSalidas').onclick = () => {
   salidas = JSON.parse(JSON.stringify(vivo.salidas || []));
   pintarSalidas();
-  try { $('obsPuerto').value = localStorage.getItem('obs:puerto') || '4455'; $('obsClave').value = localStorage.getItem('obs:clave') || ''; } catch {}
   $('pinCelular').textContent = D.ajustes.pin || '';
   const urlCel = D.ips.length ? `http://${D.ips[0]}:${D.puerto}/c` : '';
   $('qrCelular').replaceChildren(...(urlCel ? [el('img', { src: '/qr.svg?t=' + encodeURIComponent(urlCel), alt: 'Código QR para abrir el control en el celular', title: 'Escanéalo con la cámara del teléfono' })] : []));
@@ -1371,82 +1373,6 @@ $('btnSalidas').onclick = () => {
   $('dlgSalidas').showModal();
 };
 
-// ------------------------------------------------------------------ OBS (obs-websocket 5, viene incluido en OBS 28 o más nuevo)
-async function sha256b64(texto) {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
-  return btoa(String.fromCharCode(...new Uint8Array(h)));
-}
-function conectarOBS(puerto, clave) {
-  return new Promise((ok, mal) => {
-    let ws;
-    try { ws = new WebSocket(`ws://localhost:${puerto}`); } catch (e) { return mal(new Error('Puerto de OBS no válido.')); }
-    const pendientes = new Map();
-    let n = 0, listo = false;
-    const pedirOBS = (requestType, requestData = {}) => new Promise((ok2, mal2) => {
-      const requestId = 'r' + (++n);
-      pendientes.set(requestId, { ok: ok2, mal: mal2 });
-      ws.send(JSON.stringify({ op: 6, d: { requestType, requestId, requestData } }));
-    });
-    const tiempo = setTimeout(() => { if (!listo) { try { ws.close(); } catch {} mal(new Error('OBS no respondió. ¿Está abierto y con el servidor WebSocket activado?')); } }, 6000);
-    ws.onerror = () => { if (!listo) { clearTimeout(tiempo); mal(new Error('No pude conectar con OBS. Ábrelo y activa Herramientas → Ajustes del servidor WebSocket.')); } };
-    ws.onclose = ev => { if (!listo) { clearTimeout(tiempo); mal(new Error(ev.code === 4009 ? 'La contraseña de OBS no es correcta.' : 'OBS cerró la conexión.')); } };
-    ws.onmessage = async ev => {
-      const { op, d } = JSON.parse(ev.data);
-      if (op === 0) {
-        const ident = { rpcVersion: 1 };
-        if (d.authentication) {
-          if (!clave) { listo = true; clearTimeout(tiempo); ws.close(); return mal(new Error('OBS pide contraseña. Cópiala de Herramientas → Ajustes del servidor WebSocket.')); }
-          const secreto = await sha256b64(clave + d.authentication.salt);
-          ident.authentication = await sha256b64(secreto + d.authentication.challenge);
-        }
-        ws.send(JSON.stringify({ op: 1, d: ident }));
-      } else if (op === 2) {
-        listo = true; clearTimeout(tiempo);
-        ok({ pedir: pedirOBS, cerrar: () => ws.close() });
-      } else if (op === 7) {
-        const p = pendientes.get(d.requestId); if (!p) return;
-        pendientes.delete(d.requestId);
-        if (d.requestStatus.result) p.ok(d.responseData || {});
-        else { const e = new Error(d.requestStatus.comment || 'Error de OBS'); e.code = d.requestStatus.code; p.mal(e); }
-      }
-    };
-  });
-}
-$('btnEnviarOBS').onclick = async () => {
-  const puerto = $('obsPuerto').value.trim() || '4455', clave = $('obsClave').value;
-  try { localStorage.setItem('obs:puerto', puerto); localStorage.setItem('obs:clave', clave); } catch {}
-  const elegidas = salidas.filter(s => s.obs && s.activa !== false);
-  if (!elegidas.length) return avisar('Marca «OBS» en al menos una salida.', true);
-  const btn = $('btnEnviarOBS'); btn.disabled = true; btn.textContent = 'Conectando…';
-  let obs;
-  try {
-    obs = await conectarOBS(puerto, clave);
-    const video = await obs.pedir('GetVideoSettings');
-    const { scenes } = await obs.pedir('GetSceneList');
-    const existentes = new Set(scenes.map(s => s.sceneName));
-    const { inputs } = await obs.pedir('GetInputList');
-    const entradas = new Set(inputs.map(i => i.inputName));
-    for (const s of elegidas) {
-      const escena = `J.C. · ${s.nombre}`, fuente = `J.C. Lyrics · ${s.nombre}`;
-      const [w, h] = tamSalida(s);
-      const ajustes = { url: urlSalida(s), width: w, height: h, reroute_audio: true, shutdown: false, restart_when_active: false };
-      if (!existentes.has(escena)) await obs.pedir('CreateScene', { sceneName: escena });
-      let itemId;
-      if (entradas.has(fuente)) {
-        await obs.pedir('SetInputSettings', { inputName: fuente, inputSettings: ajustes });
-        try { itemId = (await obs.pedir('GetSceneItemId', { sceneName: escena, sourceName: fuente })).sceneItemId; }
-        catch { itemId = (await obs.pedir('CreateSceneItem', { sceneName: escena, sourceName: fuente })).sceneItemId; }
-      } else {
-        itemId = (await obs.pedir('CreateInput', { sceneName: escena, inputName: fuente, inputKind: 'browser_source', inputSettings: ajustes, sceneItemEnabled: true })).sceneItemId;
-      }
-      // Que llene el lienzo de OBS sin deformarse
-      await obs.pedir('SetSceneItemTransform', { sceneName: escena, sceneItemId: itemId, sceneItemTransform: {
-        boundsType: 'OBS_BOUNDS_SCALE_INNER', boundsWidth: video.baseWidth, boundsHeight: video.baseHeight, boundsAlignment: 0, positionX: 0, positionY: 0, alignment: 5 } });
-    }
-    avisar(`Listo: ${elegidas.length} fuente${elegidas.length > 1 ? 's' : ''} en OBS. Búscalas como escenas «J.C. · …» o con «Agregar fuente existente».`);
-  } catch (e) { avisar(e.message, true); }
-  finally { if (obs) obs.cerrar(); btn.disabled = false; btn.textContent = 'Enviar todo a OBS'; }
-};
 
 // vista previa
 document.querySelectorAll('#segVista button').forEach(b => b.onclick = () => {
@@ -1701,7 +1627,6 @@ async function iniciar() {
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
-  es.addEventListener('transmision', ev => { try { window.alEstadoTransmision && alEstadoTransmision(JSON.parse(ev.data)); } catch {} });
   es.addEventListener('medio', ev => { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); if (!$('barraVideo').hidden) pintarEstadoMedio(); });
   let caidaDesde = 0, timerCaida = null;
   es.onopen = () => {

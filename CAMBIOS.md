@@ -1,5 +1,12 @@
 # Novedades de J.C. Lyrics
 
+## 0.11.0
+- **Temas como en Holyrics**: en la tira de la derecha, el tema que eliges se aplica **solo a la canción abierta** (las demás siguen con el suyo). «Guardar tema para el texto» deja ese tema guardado en la canción. «Usar en todas las canciones» lo pone para todas. Con la Biblia abierta, cambia el tema de la Biblia.
+- Las diapositivas del centro se ven **con el fondo y la letra del tema**, así ves al instante cómo queda.
+- Buscador de temas en la tira.
+- **Más fluido**: los fondos animados se dibujan a 30 cuadros por segundo (se ven igual y la computadora trabaja la mitad), y si la computadora va lenta, el proyector los hace más livianos solo. La letra no se toca.
+- Se quitó la transmisión en vivo a redes (Mesa de transmisión) y todo lo de OBS.
+
 ## 0.10.0
 - **Mesa de transmisión**: se maneja desde la Mac (o cualquier compu) por el Wi-Fi, sin instalar nada: Safari o Chrome en `http://IP-de-Windows:puerto/mesa` con el PIN. La compu de Windows hace todo el trabajo. También se abre con el botón «Transmitir».
 - **Varios destinos a la vez**: TikTok vertical y Facebook u YouTube horizontal al mismo tiempo, cada uno con su vista en vivo, «Probar» (ver sin transmitir), Iniciar y Terminar.

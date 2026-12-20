@@ -42,12 +42,11 @@
       <button data-crear="drive"><b>Traer de Google Drive</b><span>Por link o desde tu carpeta de Drive</span></button>
     </div>
   </div>
-  <button class="btn sutil tx-boton" id="btnTransmitir" title="Transmitir en vivo a TikTok, Facebook o YouTube (sin OBS)"><span class="tx-pto"></span><span id="btnTransmitirTxt">Transmitir</span></button>
   <span class="estado-vivo" id="estadoVivo" title="Lo que está saliendo en pantalla"><span class="pto"></span><span id="estadoVivoTxt">En vivo</span></span>
   <div class="reloj" id="reloj"></div>
   <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
   <button class="btn sutil" id="btnCerrarApp" title="Cerrar J.C. Lyrics por completo">Cerrar</button>
-  <button class="btn sutil" id="btnSalidas" hidden>Salidas y OBS</button>
+  <button class="btn sutil" id="btnSalidas" hidden>Salidas</button>
   <button class="btn sutil" id="btnAyuda" hidden>Atajos</button>
 </header>
 
@@ -92,17 +91,12 @@
         <b>Temas</b>
         <button class="btn mini sutil" id="ttCerrar" title="Esconder la tira de temas">›</button>
       </div>
-      <label class="tt-campo">Usar en
-        <select id="ttDonde">
-          <option value="auto">Lo que está abierto</option>
-          <option value="todo">Todo</option>
-          <option value="canciones">Solo canciones</option>
-          <option value="biblia">Solo la Biblia</option>
-        </select>
-      </label>
-      <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para esta canción</label>
+      <div class="tt-para" id="ttPara"></div>
+      <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para el texto</label>
+      <input id="ttBuscar" class="tt-buscar" placeholder="Buscar tema…" autocomplete="off">
       <select id="ttFiltro" class="tt-campo"></select>
       <div class="tt-lista" id="ttLista"></div>
+      <button class="btn mini tt-todas" id="ttTodas" hidden>Usar en todas las canciones</button>
     </aside>
     <button class="tt-abrir" id="ttAbrir" title="Mostrar la tira de temas" hidden>‹ Temas</button>
     </div>
@@ -617,7 +611,6 @@
       <nav class="config-nav" id="cfgNav">
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
         <button type="button" data-s="celular">📱 Celular y PIN</button>
-        <button type="button" data-s="vivo">🔴 Transmitir en vivo</button>
         <button type="button" data-s="audio">🔊 Audio</button>
         <button type="button" data-s="musica">♫ Música</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
@@ -633,7 +626,6 @@
         <p class="pista">Formato (16:9 o proyector antiguo 4:3), margen si el proyector corta los bordes y capas.</p>
         <div id="cfgSalidas" class="cfg-lista"></div>
         <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato y margen…</button></div>
-        <div id="cfgOBS" class="cfg-lista" hidden></div>
         <h3>Imágenes y videos que no son 16:9</h3>
         <select id="cfgAjuste"><option value="difuminado">Completas, con los lados difuminados (recomendado)</option><option value="llenar">Llenar la pantalla (recorta un poco)</option><option value="barras">Completas con barras negras</option><option value="estirar">Estirar (deforma)</option></select>
       </div>
@@ -644,15 +636,6 @@
           <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
           <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
           <div id="cfgURL" class="cel-url"></div></div></div>
-      </div>
-      <div class="config-sec" data-s="vivo" hidden>
-        <h3>Transmitir en vivo (sin OBS)</h3>
-        <p class="pista">Esta computadora hace el trabajo: arma el video vertical para TikTok y horizontal para Facebook o YouTube, con la letra, las cámaras (iPhone con Camo) y el sonido de la consola. Todo se maneja desde la <b>Mesa de transmisión</b>: aquí mismo o desde tu Mac por el mismo Wi-Fi, sin instalar nada.</p>
-        <div class="fila"><button type="button" class="btn primario" id="txAbrirMesa">🎛 Abrir la Mesa de transmisión</button></div>
-        <h3>Desde la Mac (o cualquier compu)</h3>
-        <p class="pista">Abre Safari o Chrome y escribe esta dirección. Te pedirá el PIN.</p>
-        <div id="txDirecciones" class="tx-direcciones"></div>
-        <p class="pista" id="txFfmpeg"></p>
       </div>
       <div class="config-sec" data-s="audio" hidden>
         <h3>Salida de audio</h3>
@@ -716,14 +699,7 @@
     <p class="pista">Cada salida es una pantalla: el proyector u otra TV. Elige qué capas muestra cada una. Apaga una salida para que no muestre nada.</p>
     <div class="tabla-salidas"><table class="salidas" id="tablaSalidas"></table></div>
     <div class="fila"><button type="button" class="btn" id="btnNuevaSalida">+ Agregar salida</button><span class="flex"></span></div>
-    <div class="caja-obs" hidden>
-      <div>
-        <h3>Enviar todo a OBS con un botón</h3>
-        <p class="pista">En OBS: <b>Herramientas → Ajustes del servidor WebSocket</b>, activa «Habilitar servidor» y copia la contraseña aquí. Se crea una escena <b>«J.C. · …»</b> con su fuente para cada salida marcada «OBS». Después las usas dentro de tus escenas (o con «Agregar fuente existente») como quieras.</p>
-        <div class="fila"><label>Puerto <input id="obsPuerto" value="4455" size="5"></label><label class="crece">Contraseña de OBS <input id="obsClave" type="password" autocomplete="off"></label></div>
-      </div>
-      <button type="button" class="btn primario grande" id="btnEnviarOBS">Enviar todo a OBS</button>
-    </div>
+
     <h3>Desde el celular (Android o iPhone)</h3>
     <p>Conecta el teléfono al mismo wifi y abre esta dirección. Te pedirá el PIN <b class="pin" id="pinCelular"></b> la primera vez. En el teléfono, usa «Agregar a pantalla de inicio» para tenerla como app.</p>
     <div class="qr-fila"><div id="qrCelular"></div><div id="ipsCelular"></div></div>
@@ -887,7 +863,7 @@
     <button class="btn" id="esTema" title="Crea un tema con este fondo, con letra que se lee bien">Crear tema con este fondo</button>
     <span class="flex"></span>
     <select id="esDur" title="Duración del video"><option value="10">10 s</option><option value="20" selected>20 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
-    <button class="btn" id="esGrabar" title="Graba un video que se repite sin cortes, para OBS u otros programas">Grabar video</button>
+    <button class="btn" id="esGrabar" title="Graba un video que se repite sin cortes, para usarlo como fondo">Grabar video</button>
     <div class="es-progreso" id="esProgreso" hidden><i></i></div>
   </div>
 </dialog>
@@ -900,7 +876,6 @@
 <script src="/herramientas.js"></script>
 <script src="/tira-temas.js"></script>
 <script src="/acomodar.js"></script>
-<script src="/transmitir-panel.js"></script>
 <script src="/extras.js"></script>
 <script src="/config.js"></script>
 <script src="/diseno-a.js"></script>

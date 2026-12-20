@@ -82,9 +82,7 @@
   const tipo = decodeURIComponent(partes[1] || 'horizontal');   // id de la salida (ver «Salidas» en el panel)
   const q = new URLSearchParams(location.search);
   const vista = q.get('vista') === '1';              // vista previa dentro del panel (sin sonido)
-  // tx=1: la ve la transmisión en vivo (sin pedir clic ni pantalla completa, como OBS)
-  const enTx = q.get('tx') === '1';
-  const enOBS = !!window.obsstudio || enTx, enMonitor = q.get('monitor') === '1';
+  const enOBS = !!window.obsstudio, enMonitor = q.get('monitor') === '1';
   // Chrome no deja que suene un video si nadie ha hecho clic en esta ventana: se pide un clic (y de paso se pone en pantalla completa)
   let activada = false, pausaVista = false;
   function pedirActivacion() {
@@ -277,7 +275,7 @@
   // Cada segundo, el proyector le cuenta al panel cómo va el video (para la barra con el tiempo)
   let ultimoReporte = '';
   function reportarMedio(ya) {
-    if (vista || enTx || q.get('monitor') === '1' || !estado) return;
+    if (vista || q.get('monitor') === '1' || !estado) return;
     let v = $('capa-anuncio').lastElementChild, capa = 'anuncio';
     if (v && v._principal) v = v._principal;
     if (!v || !/^(VIDEO|IFRAME)$/.test(v.tagName) || v.style.opacity === '0') {
@@ -299,6 +297,22 @@
     fetch('/api/medio-estado', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d || {}) }).catch(() => {});
   }
   setInterval(() => reportarMedio(false), 1000);
+  // Si la computadora no alcanza (muchos cuadros que tardan el doble de lo normal un buen rato), los fondos
+  // animados se dibujan más chicos sola; los nuevos fondos ya salen así. Nunca toca la letra.
+  // (Se compara con el ritmo de la pantalla, así una TV a 30 Hz no cuenta como lenta.)
+  if (!vista && !enMonitor) {
+    let huecos = [], lentos = 0, ult = 0;
+    const contar = t => { if (ult) huecos.push(t - ult); ult = t; requestAnimationFrame(contar); };
+    requestAnimationFrame(contar);
+    setInterval(() => {
+      const h = huecos; huecos = [];
+      if (document.hidden || h.length < 20) return;
+      const orden = [...h].sort((a, b) => a - b), normal = orden[orden.length >> 1];
+      const malos = h.filter(x => x > Math.max(normal * 1.8, 25)).length / h.length;
+      lentos = malos > .15 ? lentos + 1 : 0;
+      if (lentos >= 2 && (JC.calidad || 1) > .5) { JC.calidad = (JC.calidad || 1) > .75 ? .7 : .5; lentos = 0; console.info('J.C. Lyrics: la computadora va lenta, fondos más livianos (' + JC.calidad + ')'); }
+    }, 4000);
+  }
 
   // Si hay un tema aparte para la Biblia, se usa mientras un versículo está al aire
   // Tema: el de la Biblia para versículos, el de canciones para letras, y si no el general
@@ -577,7 +591,7 @@
   }
   // Dentro de la pantalla de prueba, el estado llega desde la ventana de prueba (una sola conexión para todas las salidas)
   // Vista previa dentro del panel: mientras escribes allá, el fondo se queda quieto un momento (así no se traba el teclado)
-  if ((vista || enTx) && window.parent !== window) addEventListener('message', ev => {
+  if (vista && window.parent !== window) addEventListener('message', ev => {
     if (ev.source !== window.parent || !ev.data || !('jcPausaVista' in ev.data)) return;
     pausaVista = !!ev.data.jcPausaVista;
     if (estado) pintar(estado);

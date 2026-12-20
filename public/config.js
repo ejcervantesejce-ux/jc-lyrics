@@ -9,7 +9,7 @@
     dlg.querySelectorAll('.config-sec').forEach(x => x.hidden = x.dataset.s !== s);
     guardarLS('jc-config-sec', s);
     if (s !== 'audio') pararEntrada();
-    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio, vivo: () => window.pintarTransmision && pintarTransmision() })[s]?.();
+    ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio })[s]?.();
   }
   document.querySelectorAll('#cfgNav button').forEach(b => b.onclick = () => seccion(b.dataset.s));
   window.abrirConfig = (s) => {
@@ -82,7 +82,7 @@
   }
   async function pintarPantallas(pedir) {
     await detectar(pedir);
-    const lista = (vivo.salidas || []).filter(s => !s.obs || s.id === 'proyector');
+    const lista = vivo.salidas || [];
     const cont = $('cfgPantallas');
     if (!pantallas) {
       cont.replaceChildren(el('p', { class: 'pista', text: 'Pulsa «Detectar pantallas» para ver el proyector o la TV conectados (el navegador te pedirá permiso una vez).' }));
@@ -104,17 +104,10 @@
     $('cfgSalidas').replaceChildren(...(vivo.salidas || []).map(s => el('div', { class: 'cfg-fila' },
       el('span', { class: 'punto' + (s.activa !== false ? ' on' : '') }),
       el('b', { text: s.nombre }),
-      el('span', { class: 'pista', text: `${({ vertical: 'Vertical 9:16', clasico: '4:3' })[s.formato] || '16:9'}${s.margen ? ' · margen ' + s.margen + '%' : ''}${s.camara ? ' · sobre cámara' : ''}${s.obs ? ' · OBS' : ''}` }),
+      el('span', { class: 'pista', text: `${({ vertical: 'Vertical 9:16', clasico: '4:3' })[s.formato] || '16:9'}${s.margen ? ' · margen ' + s.margen + '%' : ''}` }),
       el('span', { class: 'flex' }),
       el('button', { type: 'button', class: 'btn mini', text: 'Proyectar', onclick: () => proyectar(s) }),
       el('button', { type: 'button', class: 'btn mini', text: 'Probar', onclick: ir(() => abrirPrueba(s.id)) }))));
-    const ip = D.ips && D.ips[0];
-    $('cfgOBS').replaceChildren(...(ip ? (vivo.salidas || []).map(s => { const u = `http://${ip}:${D.puerto || 4000}/salida/${encodeURIComponent(s.id)}`; return el('div', { class: 'cfg-fila' },
-      el('b', { text: s.nombre, style: 'min-width:120px' }), el('code', { text: u, style: 'font-size:12px' }), el('span', { class: 'flex' }),
-      el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(u); avisar('Copiado'); } })); }).concat([el('div', { class: 'cfg-fila' },
-      el('b', { text: 'Escenario', style: 'min-width:120px' }), el('code', { text: `http://${ip}:${D.puerto || 4000}/predicador`, style: 'font-size:12px' }), el('span', { class: 'flex' }),
-      el('button', { type: 'button', class: 'btn mini', text: 'Copiar', onclick: () => { navigator.clipboard?.writeText(`http://${ip}:${D.puerto || 4000}/predicador`); avisar('Copiado'); } }))])
-      : [el('p', { class: 'pista', text: 'Esta computadora no está conectada a una red.' })]));
     $('cfgAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   }
   $('cfgDetectar').onclick = () => pintarPantallas(true);
