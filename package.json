@@ -1,16 +1,16 @@
 {
   "name": "jc-lyrics",
-  "version": "0.14.1",
-  "description": "J.C. Lyrics: app de proyección para la iglesia LR Petén: letras, Biblia, anuncios y salida a OBS.",
+  "version": "0.15.2",
+  "description": "J.C. Lyrics: app de proyección para iglesias: letras, Biblia, anuncios, fondos y control desde el celular.",
   "main": "escritorio/main.js",
   "scripts": {
     "start": "node server.js",
     "programa": "electron .",
     "instalador": "electron-builder --publish never"
   },
-  "license": "UNLICENSED",
+  "license": "GPL-2.0-or-later",
   "private": true,
-  "author": "J.C. (LR Petén)",
+  "author": "J.C.",
   "dependencies": {
     "electron-updater": "^6.3.9"
   },
@@ -21,7 +21,7 @@
   "build": {
     "appId": "gt.lrpeten.jclyrics",
     "productName": "J.C. Lyrics",
-    "copyright": "LR Petén",
+    "copyright": "J.C. Lyrics",
     "directories": {
       "output": "instaladores",
       "buildResources": "recursos-instalador"

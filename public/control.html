@@ -146,6 +146,10 @@
     .mando { grid-column: 2; grid-row: 5; }
     nav { grid-column: 2; grid-row: 6; }
   }
+.btn.volver { background: #1f6f4a; border-color: #2f9465; color: #fff; font-weight: 700; min-height: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; } .favs .btn { flex: none; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favs[hidden], .btn.volver[hidden] { display: none; }
+.pin-iglesia { font-size: 20px; font-weight: 700; } .pin-iglesia:empty { display: none; }
 </style>
 </head>
 <body>
@@ -178,6 +182,8 @@
     <div class="vt"><span id="vtT">0:00</span><input type="range" id="vtPos" min="0" max="1000" value="0"><span id="vtDur">--:--</span></div>
   </div>
   <div class="sigue" id="sigue"></div>
+  <button class="btn volver" id="bVolver" hidden></button>
+  <div class="favs" id="favs" hidden></div>
 </section>
 
 <main>
@@ -234,9 +240,6 @@
       <div class="r2" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button><button class="btn" data-pos="centro" style="grid-column:1/-1">● En el centro, en grande</button><button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
       <div class="pista">2. ¿Con nombre debajo?</div>
       <div class="lista" id="logoCentro">
-        <button class="btn" data-pie="">Sin nombre</button>
-        <button class="btn" data-pie="PRS. HOMER GONZÁLEZ">Prs. Homer González</button>
-        <button class="btn" data-pie="PRSA. MARLENY GONZÁLEZ">Prsa. Marleny González</button>
       </div>
     </div>
     <div class="tarjeta">
@@ -289,7 +292,8 @@
 
 <div class="pin" id="pin">
   <div class="jc" style="font-size:30px">J<i>.</i>C<i>.</i> Lyrics</div>
-  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(Ajustes → Celular y PIN)</span></div>
+  <div class="pin-iglesia" id="pinIglesia"></div>
+  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(botón 📱 Celular, a la derecha del panel)</span></div>
   <input id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
   <button class="btn primario" id="pinOk" style="min-width:200px">Entrar</button>
 </div>
@@ -326,7 +330,8 @@ async function llamar(url, cuerpo, extra = {}) {
 const control = (accion, datos = {}) => llamar('/api/control', { accion, ...datos }).catch(e => toast(e.message, true));
 const vivoSet = cambio => llamar('/api/vivo', cambio).catch(e => toast(e.message, true));
 
-function pedirPin() { $('pin').style.display = 'flex'; $('pinInput').focus(); }
+// Antes de pedir el PIN se ve de qué iglesia es la computadora, para no entrar a la que no es
+function pedirPin() { fetch('/api/ping').then(r => r.json()).then(r => { $('pinIglesia').textContent = r.iglesia || ''; }).catch(() => {}); $('pin').style.display = 'flex'; $('pinInput').focus(); }
 $('pinOk').onclick = async () => { PIN = $('pinInput').value.trim(); try { await llamar('/api/pin', {}); guardarLS('jc:pin', PIN); $('pin').style.display = 'none'; toast('Conectado'); } catch { toast('PIN incorrecto', true); } };
 $('pinInput').onkeydown = e => { if (e.key === 'Enter') $('pinOk').click(); };
 $('bSalir').onclick = () => { PIN = ''; guardarLS('jc:pin', ''); pedirPin(); };
@@ -349,13 +354,13 @@ $('bTexto').onclick = () => control('capa', { capa: 'texto' });
 $('bLogo').onclick = () => vivoSet({ logo: !vivo.logo });
 $('bNegro').onclick = () => vivoSet({ negro: !vivo.negro });
 $('bSoloFondo').onclick = () => { control('limpiarTodo'); toast('Solo el fondo'); };
-document.querySelectorAll('#ctlVideo [data-v]').forEach(b => b.onclick = () => control('video', { accion: b.dataset.v }));
+document.querySelectorAll('#ctlVideo [data-v]').forEach(b => b.onclick = () => control('video', { orden: b.dataset.v }));
 // Adelantar/atrasar y arrastrar el video al aire
 const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 let medioEst = null, arrastrando = false;
-document.querySelectorAll('#ctlVideo [data-mover]').forEach(b => b.onclick = () => control('video', { accion: 'mover', valor: +b.dataset.mover }));
+document.querySelectorAll('#ctlVideo [data-mover]').forEach(b => b.onclick = () => control('video', { orden: 'mover', valor: +b.dataset.mover }));
 $('vtPos').addEventListener('input', () => { arrastrando = true; if (medioEst && medioEst.dur) $('vtT').textContent = fmtT($('vtPos').value / 1000 * medioEst.dur); });
-$('vtPos').addEventListener('change', () => { arrastrando = false; if (medioEst && medioEst.dur) control('video', { accion: 'ir', valor: $('vtPos').value / 1000 * medioEst.dur }); });
+$('vtPos').addEventListener('change', () => { arrastrando = false; if (medioEst && medioEst.dur) control('video', { orden: 'ir', valor: $('vtPos').value / 1000 * medioEst.dur }); });
 setInterval(() => {
   if ($('ctlVideo').hidden || arrastrando) return;
   const d = medioEst; if (!d) return;
@@ -368,6 +373,7 @@ setInterval(() => {
 let vistaReal = leer('jc:cel-vistareal', '0') === '1', claveVista = '', pararVista = null;
 $('bVistaReal').onclick = () => { vistaReal = !vistaReal; guardarLS('jc:cel-vistareal', vistaReal ? '1' : '0'); claveVista = ''; pintarVista(); };
 $('bVistaOcultar').onclick = () => { $('salida').classList.add('chica'); guardarLS('jc:cel-vistachica', '1'); bMostrar.hidden = false; };
+$('bVolver').onclick = () => control('volver');
 const temaPara = e => (e.texto && e.texto.tipo === 'biblia' && e.temaBiblia) || (e.texto && e.texto.tipo === 'cancion' && e.temaCanciones) || e.tema || {};
 function fondoComoTema(tema, e) {
   if (e.sinFondo) return { ...tema, fondo: '', estudio: null };
@@ -404,7 +410,12 @@ addEventListener('resize', () => { claveVista = ''; pintarVista(); });
 
 // ---------- diapositivas y servicio (lo que tienes abierto en la computadora)
 let clavePres = '';
+const ICO_FAV = { cancion: '♪', biblia: '✝', anuncios: '▶', texto: 'T', diseno: '◧', fondo: '▣', tema: '✦' };
+let claveFavs = '';
 function pintarPanel() {
+  $('bVolver').hidden = !panel.volver; if (panel.volver) $('bVolver').textContent = '↩ Volver a ' + panel.volver;
+  const fv = JSON.stringify(panel.favoritos || []);
+  if (fv !== claveFavs) { claveFavs = fv; $('favs').hidden = !(panel.favoritos || []).length; $('favs').replaceChildren(...(panel.favoritos || []).map((f, i) => el('button', { class: 'btn', text: (ICO_FAV[f.tipo] || '★') + ' ' + f.nombre, onclick: () => { control('favorito', { i }); toast(f.nombre); } }))); }
   $('avisoPanel').classList.toggle('on', panel.panelAbierto === false);
   $('presTitulo').textContent = panel.titulo || 'Nada abierto';
   const clave = JSON.stringify([panel.titulo, (panel.diapos || []).map(d => d.texto + d.medio)]);
@@ -490,12 +501,19 @@ async function cargar() {
     $('temaBib').replaceChildren(new Option('Igual que el tema', ''), ...temas.map(([i, n]) => new Option(n, i)));
     $('logoSel').replaceChildren(...D.logos.map(l => new Option(l.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' '), l.nombre)));
     if (vivo.logoCfg) $('logoSel').value = vivo.logoCfg.nombre;
+    pintarIglesia();
     $('fondosAnim').replaceChildren(...((window.JC && JC.FONDOS_ANIM) || []).map(a => { const b = el('button', { text: a.nombre, onclick: () => { vivoSet({ fondo: { tipo: 'anim', src: a.id, nombre: a.nombre }, fondoCanciones: null, usarFondoTema: true, sinFondo: false }); toast('Fondo: ' + a.nombre); } }); b.dataset.id = a.id; return b; }));
     $('fondosEstudio').replaceChildren(...((D.estudio || []).length ? D.estudio.map(f => { const b = el('button', { text: f.nombre, onclick: () => { vivoSet({ fondo: { tipo: 'estudio', src: f.id, nombre: f.nombre, diseno: f.diseno }, fondoCanciones: null, usarFondoTema: true, sinFondo: false }); toast('Fondo: ' + f.nombre); } }); b.dataset.id = f.id; return b; }) : [el('span', { class: 'pista', text: 'Diseña fondos en la computadora: ✦ Crear → Estudio de fondos' })]));
     pintarGaleria();
     pintarVivo();
   })();
   try { await cargando; } finally { cargando = null; }
+}
+// Nombre de la iglesia y nombres para debajo del logo
+function pintarIglesia() {
+  const ig = (D.ajustes && D.ajustes.iglesia) || {};
+  document.title = 'J.C. Lyrics' + (ig.nombre ? ' · ' + ig.nombre : '');
+  $('logoCentro').replaceChildren(...['', ...(ig.pies || [])].map(t => el('button', { class: 'btn', 'data-pie': t.toUpperCase(), text: t || 'Sin nombre', onclick: () => { vivoSet({ logoCfg: { pie: t.toUpperCase() }, logo: true }); toast(t ? 'Con ' + t : 'Logo sin nombre'); } })));
 }
 function pintarGaleria() {
   $('galeria').replaceChildren(...[...D.medios].reverse().slice(0, 60).map(m => el('div', { class: 'gal' },
@@ -608,7 +626,6 @@ $('bYt').onclick = () => { const u = $('yt').value.trim(); if (!u) return; contr
 // ---------- logo, cuenta, escenario, música, texto
 $('logoSel').onchange = e => vivoSet({ logoCfg: { nombre: e.target.value }, logo: true });
 document.querySelectorAll('#logoEsq button').forEach(b => b.onclick = () => vivoSet({ logoCfg: { posicion: b.dataset.pos }, logo: true }));
-document.querySelectorAll('#logoCentro button').forEach(b => b.onclick = () => { vivoSet({ logoCfg: { pie: b.dataset.pie }, logo: true }); toast(b.dataset.pie ? 'Con ' + b.textContent : 'Logo sin nombre'); });
 $('bMusica').onclick = () => control('musica');
 let segCuenta = Number(leer('jc:cel-cuenta', '300')) || 300;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

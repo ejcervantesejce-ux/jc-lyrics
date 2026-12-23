@@ -212,11 +212,12 @@ void main(){
     try { prog = compilar(gl); } catch (e) { console.warn('Estudio:', e.message); return respaldo(canvas, d, opciones); }
     gl.viewport(0, 0, W, H);
     preparar(gl, prog, d, W, H);
+    let dibujado = false; // (en «Quieto» basta con dibujarlo una vez)
     // Si la palabra usa una letra que aún no carga, se vuelve a dibujar cuando llegue
     if (d.texto.palabra && d.texto.estilo && document.fonts) {
       if (JC.asegurarCSS) JC.asegurarCSS();
       const dd = d;
-      document.fonts.load(`800 100px "${d.texto.fuente || 'Montserrat'}"`).then(() => { if (vivo && d === dd) { preparar(gl, prog, d, W, H); if (opciones.unCuadro) dibujar(tt); } }).catch(() => {});
+      document.fonts.load(`800 100px "${d.texto.fuente || 'Montserrat'}"`).then(() => { if (vivo && d === dd) { preparar(gl, prog, d, W, H); dibujado = false; if (opciones.unCuadro) dibujar(tt); } }).catch(() => {});
     }
     let velD = Math.max(0, Math.min(3, Number(d.vel ?? 1)));
     const velGeneral = () => { const v = typeof opciones.velocidad === 'function' ? opciones.velocidad() : typeof opciones.velocidad === 'number' ? opciones.velocidad : (JC.vel ? JC.vel.fondo : 1); return v >= 0 ? v : 1; };
@@ -230,19 +231,21 @@ void main(){
     }
     const cuadro = ahora => {
       if (!vivo) return;
+      // Fondo en «Quieto»: ya está dibujado, no se vuelve a dibujar hasta que cambie
+      if (dibujado && velD * velGeneral() === 0) { prev = 0; setTimeout(() => { if (vivo) raf = requestAnimationFrame(cuadro); }, 250); return; }
       raf = requestAnimationFrame(cuadro);
       // 30 cuadros por segundo es suficiente para un fondo que se mueve lento (la mitad de trabajo); las vistas chicas, 20
       if (prev && ahora - prev < (opciones.ligero ? 48 : 31)) return;
       if (canvas.closest && canvas.closest('[data-pausa]')) { prev = 0; return; }
       const dt = prev ? Math.min(.1, (ahora - prev) / 1000) : 1 / 60; prev = ahora;
       tt += dt * velD * velGeneral();
-      dibujar(tt);
+      dibujar(tt); dibujado = true;
     };
     raf = requestAnimationFrame(cuadro);
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); vivo = false; cancelAnimationFrame(raf); });
     const parar = () => { vivo = false; cancelAnimationFrame(raf); };
     // Cambiar el diseño sin volver a crear todo (para el Estudio: se ve al instante)
-    parar.actualizar = nuevo => { d = normalizar(nuevo); velD = Math.max(0, Math.min(3, Number(d.vel ?? 1))); preparar(gl, prog, d, W, H); if (!vivo) dibujar(tt); };
+    parar.actualizar = nuevo => { d = normalizar(nuevo); velD = Math.max(0, Math.min(3, Number(d.vel ?? 1))); preparar(gl, prog, d, W, H); dibujado = false; if (!vivo) dibujar(tt); };
     return parar;
   }
 

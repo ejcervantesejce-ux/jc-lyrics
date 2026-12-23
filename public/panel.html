@@ -13,6 +13,7 @@
 <body>
 <header class="barra">
   <div class="marca"><span class="jc">J<i>.</i>C<i>.</i></span><span>Lyrics</span></div>
+  <span class="marca-ig" id="marcaIglesia" title="Mi iglesia (se cambia en Ajustes)" hidden></span>
   <nav class="tabs-app" id="tabsApp">
     <button data-t="editar" title="Editar la canción o el diseño que tienes abierto">Editar</button>
     <button data-t="pantallas" title="Proyector, TV, formato y margen">Pantallas</button>
@@ -67,10 +68,11 @@
         <h2>¿Cómo se usa?</h2>
         <ol>
           <li>Elige algo en la biblioteca de abajo: una canción, una cita de la Biblia, una imagen o un video.</li>
-          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>.</li>
+          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>, o <b>doble clic en la canción</b> para lanzarla de una vez.</li>
           <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
           <li>Arma el orden del servicio en la lista de la izquierda antes de empezar.</li>
         </ol>
+        <div class="primeros"><button type="button" class="btn" data-primero="biblia">Importar una Biblia…</button><button type="button" class="btn" data-primero="canciones">Traer canciones de otro programa…</button><button type="button" class="btn" data-primero="celular">Conectar el celular</button></div>
       </div>
     </div>
     <aside class="tira-temas" id="tiraTemas">
@@ -130,6 +132,7 @@
         <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo<kbd data-acc="logo">L</kbd></button>
         <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro<kbd data-acc="negro">B</kbd></button>
       </div>
+      <button class="btn volver" id="btnVolver" title="Volver a la diapositiva donde estabas (V)" hidden>↩ <span id="btnVolverTxt">Volver</span> <kbd data-acc="volver">V</kbd></button>
       <button class="btn limpiar-todo" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo <kbd data-acc="limpiarTodo">Esc</kbd></button>
       <div class="dos-botones"><button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa">📽 Proyectar</button><button class="btn btn-prueba" id="btnPrueba" title="Muestra aquí mismo una pantalla que simula el proyector, para practicar sin otra pantalla">🖥 Prueba</button></div>
       <div class="sigue-pie"><span>Sigue:</span> <span id="txtSiguiente">—</span></div>
@@ -189,6 +192,7 @@
   <!-- Biblioteca (cajón de abajo) -->
   <section class="cajon" id="cajon">
     <div class="cajon-asa" id="cajonAsa" title="Arrastra para hacerlo más alto o más bajo (doble clic: como estaba)"></div>
+    <div class="favoritos" id="favoritos"><span class="fav-t" title="Lo que más usas, a un clic">★</span><div class="fav-lista" id="favLista"></div><span class="fav-vacio" id="favVacio">Favoritos: arrastra aquí tus canciones, versículos y fondos de siempre, o clic derecho → «Agregar a favoritos»</span></div>
     <div class="cajon-barra">
       <nav class="pestanas cajon-tabs" id="pestanas">
       <button data-p="canciones" class="activa" title="Canciones (Ctrl+1)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Canciones</span></button>
@@ -215,7 +219,7 @@
         <input id="citaBiblia" type="text" placeholder="Escribe: ef 2 8" autocomplete="off" spellcheck="false">
         <button type="button" class="borrar-cita" id="borrarCita" title="Borrar para escribir otra cita (Esc)" aria-label="Borrar la cita">×</button>
       </div>
-      <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo · después de proyectar, <b>escribe la siguiente cita encima</b> o pulsa <b>Esc</b> / <b>×</b> para borrar</div>
+      <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo · después de proyectar, <b>escribe la siguiente cita encima</b>, o <b>Esc</b> para volver a la canción</div>
       <div class="selector-biblia" id="selectorBiblia"></div>
       <details class="por-palabra"><summary>Buscar por palabra</summary>
         <input id="buscarPalabra" type="search" placeholder="amor paciente">
@@ -294,7 +298,7 @@
 
     <div class="pestana" id="p-texto">
       <p class="pista">Escribe un mensaje rápido: bienvenida, avisos, el nombre de quien predica…</p>
-      <textarea id="textoRapido" rows="6" placeholder="¡Bienvenidos!&#10;Iglesia LR Petén"></textarea>
+      <textarea id="textoRapido" rows="6" placeholder="¡Bienvenidos!"></textarea>
       <input id="refRapida" placeholder="Línea pequeña opcional (ej. Pastor Juan Pérez)">
       <div class="fila tam-letra"><span>Tamaño de la letra</span><button class="btn mini" id="tamTextoMenos" title="Más pequeña">A−</button><input type="range" id="tamTexto" min="40" max="220" step="2"><button class="btn mini" id="tamTextoMas" title="Más grande">A+</button><b id="tamTextoN"></b><button class="btn mini sutil" id="tamTextoTema" title="Usar el tamaño del tema">Del tema</button></div>
       <div class="fila"><button class="btn vivo" id="btnTextoVivo">Al aire</button><button class="btn" id="btnTextoServicio">Agregar al servicio</button></div>
@@ -507,7 +511,7 @@
           <div class="fila"><input id="anPedido" placeholder="Vigilia de jóvenes el viernes 7 pm en el templo"><button type="button" class="btn" id="anIA">✦ Escribir</button></div></label>
         <label>Título <input id="anTitulo" value="Vigilia de jóvenes"></label>
         <label>Subtítulo <input id="anSub" value="Una noche para buscar a Dios"></label>
-        <div class="tres"><label>Fecha <input id="anFecha" value="Viernes 12"></label><label>Hora <input id="anHora" value="7:00 p. m."></label><label>Lugar <input id="anLugar" value="Templo LR Petén"></label></div>
+        <div class="tres"><label>Fecha <input id="anFecha" value="Viernes 12"></label><label>Hora <input id="anHora" value="7:00 p. m."></label><label>Lugar <input id="anLugar" value="Templo"></label></div>
         <label>Detalle <input id="anDetalle" placeholder="¡Trae a un amigo!"></label>
         <label>Diseño <div class="chips-filtro" id="anDisenos"></div></label>
         <div class="dos"><label>Fondo <select id="anFondo"></select></label><label>Colores y letras <select id="anTema"></select></label></div>
@@ -580,17 +584,36 @@
   </form>
 </dialog>
 
+<dialog id="dlgIglesia" class="ventana ancha">
+  <form method="dialog" onsubmit="return false">
+    <h2 id="igTitulo">Mi iglesia</h2>
+    <p class="pista" id="igIntro"></p>
+    <div class="fd-cuerpo">
+      <div class="fd-opciones"><div>
+        <label>Nombre de la iglesia <input id="igNombre" maxlength="60" autocomplete="off" placeholder="Iglesia…"></label>
+        <label>Nombres para debajo del logo: pastores o lema, uno por línea <textarea id="igPies" rows="3" placeholder="Pr. Juan Pérez"></textarea></label>
+        <div class="fila"><button type="button" class="btn" id="igLogoBtn">Subir logo…</button><input type="file" id="igLogo" accept="image/*" hidden><span class="pista">Se ve mejor en PNG con fondo transparente.</span></div>
+        <div class="ig-color"><span>Color de fondo</span><div id="igColores"></div><input type="color" id="igColor" title="Otro color"></div>
+      </div></div>
+      <div class="fd-previa"><div class="ig-pantalla" id="igPantalla"></div><p class="pista">Así se ve el logo grande en el proyector.</p></div>
+    </div>
+    <div class="botones"><button type="button" class="btn sutil" id="igRespaldo">Ya la uso en otra computadora: cargar respaldo…</button><span class="flex"></span><button type="button" class="btn" id="igCerrar">Cancelar</button><button type="button" class="btn primario" id="igGuardar">Guardar</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlgConfig" class="ventana ancha config">
   <form method="dialog">
     <div class="config-cab"><h2>Configuración</h2><span class="pista" id="cfgVersion"></span><span class="flex"></span><button class="btn" value="ok">Cerrar</button></div>
     <div class="config-cuerpo">
       <nav class="config-nav" id="cfgNav">
+        <button type="button" data-s="iglesia">⛪ Mi iglesia…</button>
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
         <button type="button" data-s="celular">📱 PIN del celular</button>
         <button type="button" data-s="audio">🔊 Audio</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
         <button type="button" data-s="general">⚙ General</button>
         <button type="button" data-s="respaldo">💾 Respaldo</button>
+        <p class="pista cfg-licencia">Código abierto, licencia GNU GPL 2 o posterior, sin garantía. <a href="https://github.com/ejcervantesejce-ux/jc-lyrics" target="_blank" rel="noopener">Ver el código</a></p>
       </nav>
       <div class="config-sec" data-s="pantallas">
         <h3>Pantallas conectadas</h3>
@@ -628,6 +651,7 @@
       <div class="config-sec" data-s="general" hidden>
         <h3>Actualizaciones</h3>
         <div class="fila"><span id="cfgVer2"></span><button type="button" class="btn" id="cfgBuscarAct">Buscar actualizaciones</button></div>
+        <label class="chk"><input type="checkbox" id="cfgPruebas"> Recibir en esta computadora las versiones de prueba, antes que las demás iglesias</label>
         <h3>Apariencia y atajos</h3>
         <div class="fila"><button type="button" class="btn" id="cfgTemas">Temas…</button><button type="button" class="btn" id="cfgLogos">Logos…</button><button type="button" class="btn" id="cfgPerfiles">Perfiles…</button><button type="button" class="btn" id="cfgAtajos">Atajos de teclado…</button></div>
         <h3>Si algo falla</h3>
@@ -649,7 +673,7 @@
         <p class="pista">Puedes elegir muchos archivos a la vez o un ZIP con todos. Las que ya tienes no se repiten.</p>
         <div class="fila"><button type="button" class="btn primario" id="cfgImportarCanciones">Elegir archivos…</button></div>
         <h3>Respaldo</h3>
-        <p>Guarda en un archivo tus <b>canciones, servicio, diseños, temas, perfiles y ajustes</b>. Sirve para pasarlos a otra computadora o por si algo falla.</p>
+        <p>Guarda en un archivo tus <b>canciones, servicio, diseños, temas, logos, favoritos, perfiles y ajustes</b>. Sirve para pasarlos a otra computadora o por si algo falla.</p>
         <p class="pista">Las Biblias, imágenes, videos y música no van en el respaldo (son muy pesados): guarda esos archivos aparte.</p>
         <div class="fila"><a class="btn primario" id="cfgDescargar" href="/api/respaldo" download>Descargar respaldo</a><button type="button" class="btn" id="cfgCargar">Cargar un respaldo…</button><input type="file" id="cfgRespaldoIn" accept=".json,application/json" hidden></div>
       </div>
@@ -700,15 +724,12 @@
       <div>
         <h3>2. ¿Con nombre debajo?</h3>
         <div class="chips-filtro columna" id="logoCentro">
-          <button type="button" data-pie="">Sin nombre</button>
-          <button type="button" data-pie="PRS. HOMER GONZÁLEZ">Prs. Homer González</button>
-          <button type="button" data-pie="PRSA. MARLENY GONZÁLEZ">Prsa. Marleny González</button>
         </div>
         <label class="pista">Otro texto <input id="logoPieTxt" placeholder="Escribe y presiona Enter"></label>
       </div>
     </div>
     <div class="dos">
-      <label class="chk"><input type="checkbox" id="logoFondoAzul"> Fondo azul oscuro detrás del logo (cuando está en el centro)</label>
+      <label class="chk"><input type="checkbox" id="logoFondoAzul"> Fondo de color detrás del logo (cuando está en el centro)</label>
       <label>Tamaño en las esquinas <input type="range" id="tamLogo" min="5" max="30"></label>
     </div>
     <div class="botones">
@@ -832,6 +853,8 @@
 <script src="/temas-incluidos.js"></script>
 <script src="/qr.js"></script>
 <script src="/panel.js"></script>
+<script src="/favoritos.js"></script>
+<script src="/iglesia.js"></script>
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
 <script src="/tira-temas.js"></script>

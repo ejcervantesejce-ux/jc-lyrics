@@ -84,7 +84,8 @@
     const lienzo = el('div'), mini = el('div', { class: 'mini-tema' }, lienzo);
     mini.style.background = t.colorFondo || '#111';
     // Clic: se ve en el Previo (con movimiento) · doble clic: se pone de una vez
-    const nodo = el('button', { type: 'button', class: 'tt-item', title: t.nombre + ' · clic: ver en el Previo · doble clic: usar', onclick: () => verPrevio(t), ondblclick: () => { if (window.previo) previo.cerrar(); elegir(t); } }, mini, el('div', { class: 'tt-n', text: t.nombre }));
+    const nodo = el('button', { type: 'button', class: 'tt-item', title: t.nombre + ' · clic: ver en el Previo · doble clic: usar', onclick: () => verPrevio(t), ondblclick: () => { if (window.previo) previo.cerrar(); elegir(t); },
+      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['✓', 'Usar en lo que está abierto', () => elegir(t)], ['♪', 'Usar en todas las canciones', () => todasLasCanciones(t)], null, ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: t.nombre, tipo: 'tema', valor: t.id })]]); } }, mini, el('div', { class: 'tt-n', text: t.nombre }));
     info = { clave, nodo, mini, lienzo, tema: t, hecho: false, parar: null };
     nodo._info = info;
     TT.items.set(t.id, info);

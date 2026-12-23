@@ -309,7 +309,7 @@ function pintarPerfiles() {
   $('listaPerfiles').replaceChildren(...(ps.length ? ps.map(p => el('li', { class: 'perfil-fila' + (p.id === D.ajustes.perfil ? ' sel' : '') },
     el('div', { class: 'flex' }, el('div', { class: 't', text: p.nombre }), el('div', { class: 'sub', text: `Tema: ${(D.temas.find(t => t.id === (p.datos || {}).tema) || {}).nombre || '—'}${p.id === D.ajustes.perfil ? ' · en uso' : ''}` })),
     p.id === D.ajustes.perfil ? el('span', { class: 'insignia', text: 'En uso' }) : el('button', { type: 'button', class: 'btn primario mini', text: 'Usar', onclick: () => accionPerfil('usar', p.id) }),
-    el('button', { type: 'button', class: 'btn mini', text: 'Renombrar', onclick: () => { const n = prompt('Nuevo nombre del perfil', p.nombre); if (n) accionPerfil('renombrar', p.id, n); } }),
+    el('button', { type: 'button', class: 'btn mini', text: 'Renombrar', onclick: async () => { const n = await preguntar('Nuevo nombre del perfil', p.nombre); if (n) accionPerfil('renombrar', p.id, n); } }),
     el('button', { type: 'button', class: 'btn mini peligro', text: '×', title: 'Borrar perfil', onclick: () => { if (confirm(`¿Borrar el perfil «${p.nombre}»?`)) accionPerfil('borrar', p.id); } })))
     : [el('li', { class: 'vacia', text: 'Todavía no hay perfiles. Deja todo como te gusta y crea uno abajo.' })]));
 }
@@ -415,7 +415,7 @@ function armarAnuncio(d, diseno, tema, fondoSel, conLogo) {
   const refE = { fuente: fRef, color: cRef, mayusculas: true, espaciado: Math.max(.12, R.espaciado || .2), peso: R.peso || 600, animacion: 'subir' };
   const cuando = [d.fecha, d.hora].filter(Boolean).join('  ·  ');
   if (medio && diseno !== 'foto') forma('Oscurecer foto', 0, 0, 100, 100, { relleno: 'rgba(0,0,0,.42)' });
-  const logo = conLogo && vivo.logoCfg ? '/logos/' + encodeURIComponent(vivo.logoCfg.nombre) : null;
+  const logo = conLogo && vivo.logoCfg && vivo.logoCfg.nombre ? '/logos/' + encodeURIComponent(vivo.logoCfg.nombre) : null;
   if (diseno === 'centrado') {
     txt('Subtítulo', d.sub, 15, 17, 70, 8, { ...refE, tamano: 40 });
     txt('Título', d.titulo, 8, 27, 84, 30, { ...tit, tamano: 150 });

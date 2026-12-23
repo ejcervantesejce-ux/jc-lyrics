@@ -26,6 +26,17 @@ function avisar(msg, error = false) {
   setTimeout(() => a.remove(), error ? 5000 : 2600);
 }
 
+// Pide un texto en una ventana propia (el programa instalado no tiene la del navegador). Devuelve null si se cancela.
+function preguntar(titulo, valor = '') {
+  return new Promise(ok => {
+    const campo = el('input', { value: valor, maxlength: 60, 'aria-label': titulo });
+    const d = el('dialog', { class: 'preguntar' }, el('form', { onsubmit: e => { e.preventDefault(); d.valor = campo.value.trim() || null; d.close(); } }, el('h3', { text: titulo }), campo,
+      el('div', { class: 'botones' }, el('span', { class: 'flex' }), el('button', { type: 'button', class: 'btn', text: 'Cancelar', onclick: () => d.close() }), el('button', { type: 'submit', class: 'btn primario', text: 'Guardar' }))));
+    d.addEventListener('close', () => { d.remove(); ok(d.valor || null); });
+    document.body.append(d); d.showModal(); campo.select();
+  });
+}
+
 // ------------------------------------------------------------------ estado
 let D = { canciones: [], temas: [], servicio: { titulo: 'Servicio', items: [] }, ajustes: {}, biblias: [], medios: [] };
 let vivo = {};                 // último estado recibido del servidor
@@ -156,8 +167,36 @@ async function enviar(cambio) {
   try { await postJSON('/api/vivo', cambio); } catch (e) { avisar('No se pudo enviar a la pantalla: ' + e.message, true); }
 }
 
+// «Volver»: si estabas en una canción (o un texto) y pones un versículo o un anuncio, recuerda en qué diapositiva ibas
+let volverA = null, ultimoVivo = null; // ultimoVivo: lo último que salió, aunque ya se haya limpiado la pantalla
+function recordarVuelta(p) {
+  const igual = q => q === p || mismoItem(itemDePres(q), itemDePres(p));
+  if (p.tipo === 'cancion' || (volverA && igual(volverA.p))) { volverA = null; return; }
+  const u = ultimoVivo;
+  if (u && ['cancion', 'texto', 'diseno'].includes(u.p.tipo) && u.p.tipo !== p.tipo) volverA = { ...u };
+}
+function volver() {
+  if (!volverA) return avisar('Todavía no hay a dónde volver');
+  let { p, i } = volverA;
+  // Si la canción se editó mientras tanto, se usa como está ahora
+  if (p.tipo === 'cancion') { const c = D.canciones.find(x => x.id === p.id); if (c) p = presCancion(c); }
+  i = Math.min(i, p.diapos.length - 1);
+  volverA = null;
+  if (p.tipo === 'cancion') { const b = document.querySelector('#pestanas [data-p=canciones]'); if (b && !b.classList.contains('activa')) b.click(); }
+  abrirPres(p, D.servicio.items.findIndex(it => mismoItem(it, itemDePres(p))));
+  alAire(p, i); pintarCanciones();
+  // El cursor sale de las casillas de texto, para que las flechas pasen las diapositivas de una vez
+  const soltar = () => { const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) a.blur(); };
+  soltar(); setTimeout(soltar, 120);
+}
+function pintarVolver() {
+  $('btnVolver').hidden = !volverA;
+  if (volverA) $('btnVolverTxt').textContent = 'Volver a ' + (volverA.p.titulo || 'lo anterior');
+}
+
 function alAire(p, i) {
   if (!p || i < 0 || i >= p.diapos.length) return;
+  recordarVuelta(p); ultimoVivo = { p, i }; pintarVolver();
   presVivo = p; idxVivo = i;
   const d = p.diapos[i];
   const sig = p.diapos[i + 1];
@@ -303,6 +342,8 @@ function arrastrable(nodo, dameItem, extras = {}) {
       null,
       ['▶', 'Abrir', async () => { try { abrirPres(await presDeItem(it)); } catch (er) { avisar(er.message, true); } }],
       ['●', 'Poner al aire', async () => { try { const p = await presDeItem(it); abrirPres(p); alAire(p, p.objetivo || 0); } catch (er) { avisar(er.message, true); } }],
+      ['★', favDeItem(it).tipo === 'fondo' ? 'Agregar a favoritos (de fondo)' : 'Agregar a favoritos', () => agregarFavorito(favDeItem(it))],
+      ...(favDeItem(it).tipo === 'fondo' ? [['★', 'Agregar a favoritos (pantalla completa)', () => agregarFavorito({ nombre: it.titulo, tipo: 'item', item: it })]] : []),
       ...(extras.opciones ? [null, ...extras.opciones()] : []),
     ]);
   });
@@ -398,6 +439,7 @@ function pintarServicio() {
           ['↑', 'Subir', () => mover(i, -1)],
           ['↓', 'Bajar', () => mover(i, 1)],
           ['⧉', 'Duplicar', () => agregarAlServicio(JSON.parse(JSON.stringify(it)), i + 1)],
+          ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: it.titulo, tipo: 'item', item: JSON.parse(JSON.stringify(it)) })],
           null,
           ['×', 'Quitar del servicio', () => quitar(i), 'peligro'],
         ]);
@@ -434,9 +476,9 @@ function pintarCanciones() {
   for (const c of lista) {
     const primera = sinAst((diaposDeCancion(c)[0] || {}).texto || '');
     const li = el('li', { class: pres && pres.tipo === 'cancion' && pres.id === c.id ? 'sel' : '',
-      title: 'Clic para abrir · doble clic para editar · arrastra al servicio',
+      title: 'Clic para abrir · doble clic para lanzarla · clic derecho para editar y más · arrastra al servicio o a favoritos',
       onclick: () => { abrirPres(presCancion(c)); pintarCanciones(); },
-      ondblclick: () => abrirEditorCancion(c) },
+      ondblclick: () => { const p = presCancion(c); abrirPres(p); alAire(p, 0); } },
       el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] }));
     arrastrable(li, () => ({ tipo: 'cancion', id: c.id, titulo: c.titulo }), { opciones: () => [['✎', 'Editar canción', () => abrirEditorCancion(c)]] });
     ul.append(li);
@@ -664,7 +706,7 @@ function pintarAnim() {
     c.addEventListener('mouseenter', () => { mov = JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135 }); });
     c.addEventListener('mouseleave', () => { if (mov) mov(); mov = null; });
     return el('div', { class: 'medio-item anim-item', title: 'Clic: ponerlo de fondo (la letra sigue igual) · 👁: verlo en el Previo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
-      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')]]); } },
+      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')], ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })]]); } },
       c, el('span', { class: 'nombre', text: a.nombre }),
       el('button', { type: 'button', class: 'btn mini ver-previo', text: '👁', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'anim', src: a.id, nombre: a.nombre }, a.nombre); } }));
   }));
@@ -894,6 +936,7 @@ $('borrarCita').onclick = borrarCita;
 $('citaBiblia').addEventListener('input', e => $('campoCita').classList.toggle('vacia', !e.target.value));
 $('citaBiblia').addEventListener('keydown', e => {
   // Ya proyectada: lo que escribas reemplaza la cita anterior (sin borrar tecla por tecla)
+  if (e.key === 'Escape' && citaProyectada && volverA) { e.preventDefault(); e.stopPropagation(); return volver(); } // versículo leído: de regreso a la canción
   if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.stopPropagation(); borrarCita(); return; }
   if (citaProyectada && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.target.value = ''; marcarCitaProyectada(false); }
   else if (citaProyectada && e.key === 'Backspace') { e.preventDefault(); borrarCita(); return; }
@@ -1186,6 +1229,8 @@ const limpiarTodo = () => {
   enviar({ texto: null, anuncio: null, diseno: null, cuenta: null, siguiente: '' });
   idxVivo = -1; presVivo = null; clearInterval(carrusel); marcarVivo();
 };
+document.querySelectorAll('[data-primero]').forEach(b => b.onclick = () => ({ biblia: () => abrirConfig('biblias'), canciones: () => abrirConfig('respaldo'), celular: () => document.querySelector('.btn-der[data-panel=celular]').click() })[b.dataset.primero]());
+$('btnVolver').onclick = () => volver();
 const alternarNegro = () => enviar({ negro: !vivo.negro });
 const alternarLogo = () => enviar({ logo: !vivo.logo });
 // F2: oculta el fondo y al volver pone el MISMO que estaba (no el del tema)
@@ -1241,6 +1286,7 @@ function pintarLogos() {
       D.logos = (await pedir('/api/logos/' + encodeURIComponent(l.nombre), { method: 'DELETE' })).logos; pintarLogos();
     } }))));
   document.querySelectorAll('#esquinasLogo button').forEach(b => b.classList.toggle('activa', b.dataset.pos === (cfg.posicion || 'abajo-izq')));
+  pintarPies();
   const fijos = [...document.querySelectorAll('#logoCentro button')].map(b => b.dataset.pie);
   document.querySelectorAll('#logoCentro button').forEach(b => b.classList.toggle('activo', (cfg.pie || '') === b.dataset.pie));
   if (document.activeElement !== $('logoPieTxt')) $('logoPieTxt').value = fijos.includes(cfg.pie || '') ? '' : (cfg.pie || '');
@@ -1250,7 +1296,6 @@ function pintarLogos() {
 $('btnLogos').onclick = () => { pintarLogos(); $('dlgLogos').showModal(); };
 // 1) dónde va (esquinas o centro) y 2) con o sin nombre debajo: se combinan como quieras
 document.querySelectorAll('#esquinasLogo button').forEach(b => b.onclick = () => enviar({ logoCfg: { posicion: b.dataset.pos }, logo: true }));
-document.querySelectorAll('#logoCentro button').forEach(b => b.onclick = () => { $('logoPieTxt').value = ''; enviar({ logoCfg: { pie: b.dataset.pie }, logo: true }); });
 $('logoPieTxt').onchange = e => enviar({ logoCfg: { pie: e.target.value.trim() }, logo: true });
 $('logoFondoAzul').onchange = e => enviar({ logoCfg: { fondo: e.target.checked } });
 $('tamLogo').oninput = e => enviar({ logoCfg: { tamano: Number(e.target.value) }, logo: true });
@@ -1399,6 +1444,8 @@ $('chkCarrusel').onchange = $('selCarrusel').onchange = reiniciarCarrusel;
 const ACCIONES = [
   { id: 'siguiente', nombre: 'Siguiente diapositiva', tecla: 'Espacio', fn: () => avanzar(1) },
   { id: 'anterior', nombre: 'Diapositiva anterior', tecla: '', fn: () => avanzar(-1) },
+  { id: 'volver', nombre: 'Volver a la canción (después de un versículo o anuncio)', tecla: 'V', fn: () => volver() },
+  { id: 'lanzar', nombre: 'Lanzar desde el inicio lo que está abierto', tecla: 'F5', fn: () => (pres ? alAire(pres, pres.objetivo || 0) : avisar('Primero abre una canción o un versículo')) },
   { id: 'texto', nombre: 'Quitar / poner texto', tecla: 'F3', fn: () => alternarCapa('texto') },
   { id: 'medio', nombre: 'Quitar / poner imagen o video', tecla: 'F4', fn: () => alternarCapa('medio') },
   { id: 'fondo', nombre: 'Quitar / poner fondo', tecla: 'F2', fn: () => alternarFondo() },
@@ -1558,6 +1605,7 @@ function publicarPanel() {
       servicio: D.servicio.items.map(it => ({ titulo: it.titulo, tipo: it.tipo })), idxServicio: idxServicioSel,
       musica: window.JCMusica && JCMusica.actual ? { nombre: JCMusica.actual.nombre, fuente: JCMusica.actual.fuente, sonando: !!JCMusica.actual.sonando } : null,
       estudio: (D.estudio || []).map(f => ({ id: f.id, nombre: f.nombre })),
+      volver: volverA ? volverA.p.titulo || 'lo anterior' : '', favoritos: (D.ajustes.favoritos || []).map(f => ({ nombre: f.nombre, tipo: f.tipo === 'item' ? f.item.tipo : f.tipo })),
     }).catch(() => {});
   }, 120);
 }
@@ -1599,11 +1647,13 @@ async function manejarControl(o) {
         abrirPres(p); alAire(p, 0); avisar(m.tipo === 'video' ? 'Video enviado desde el celular' : 'Imagen enviada desde el celular'); return;
       }
       case 'video': {
-        const accion = o.accion;
+        const accion = o.orden;
         if (['play', 'pausa', 'reiniciar', 'silencio', 'alternar', 'bucle'].includes(accion)) controlVideo(accion, $('barraVideo').dataset.capa);
         if ((accion === 'mover' || accion === 'ir' || accion === 'volumen') && Number.isFinite(+o.valor)) ctlMedio(accion, +o.valor);
         return;
       }
+      case 'volver': return volver();
+      case 'favorito': return usarFavorito((D.ajustes.favoritos || [])[Number(o.i)]);
       case 'agregarServicio': return $('btnAgregarServicio').click();
       // Desde el celular: cualquier acción de los atajos (fondo, servicio siguiente, etc.)
       case 'atajo': { const a = ACCIONES.find(x => x.id === o.id); return a && a.fn(); }
@@ -1631,9 +1681,10 @@ async function iniciar() {
   pintarSelectsEstilo(); pintarSelectsFondo();
   if (typeof pintarDisenos === 'function') pintarDisenos();
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
-  pintarAtajos();
+  pintarAtajos(); pintarIglesia(); pintarFavoritos();
+  if (!(D.ajustes.iglesia && D.ajustes.iglesia.lista)) abrirIglesia(true); // iglesia nueva: bienvenida
   const es = new EventSource('/api/eventos?rol=panel');
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); };
+  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('medio', ev => { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); if (!$('barraVideo').hidden) pintarEstadoMedio(); });
   let caidaDesde = 0, timerCaida = null;

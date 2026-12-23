@@ -11,7 +11,7 @@
     if (s !== 'audio') pararEntrada();
     ({ pantallas: pintarPantallas, celular: pintarCelular, biblias: pintarBiblias, general: pintarGeneral, audio: pintarAudio })[s]?.();
   }
-  document.querySelectorAll('#cfgNav button').forEach(b => b.onclick = () => seccion(b.dataset.s));
+  document.querySelectorAll('#cfgNav button').forEach(b => b.onclick = () => { if (b.dataset.s === 'iglesia') { dlg.close(); return abrirIglesia(); } seccion(b.dataset.s); });
   window.abrirConfig = (s) => {
     $('cfgVersion').textContent = D.version ? 'Versión ' + D.version : '';
     dlg.showModal();
@@ -145,10 +145,15 @@
   // ---------------- General
   function pintarGeneral() {
     $('cfgVer2').textContent = `Tienes la versión ${D.version || '?'}.`;
+    $('cfgPruebas').checked = ((D.ajustes.actualizaciones || {}).rama) === 'prueba';
   }
   $('cfgRegistro').onclick = async () => {
     try { const r = await pedir('/api/registro'); $('cfgRegistroTxt').hidden = false; $('cfgRegistroTxt').textContent = r.registro.trim() ? r.registro.trim().split('\n').slice(-40).join('\n') : 'No hay errores anotados. 👍'; }
     catch (e) { avisar(e.message, true); }
+  };
+  $('cfgPruebas').onchange = async e => {
+    try { const r = await postJSON('/api/actualizar/pruebas', { pruebas: e.target.checked }); D.ajustes.actualizaciones = { ...(D.ajustes.actualizaciones || {}), rama: r.pruebas ? 'prueba' : 'main' }; avisar(r.pruebas ? 'Esta computadora recibirá las versiones de prueba' : 'Esta computadora solo recibirá versiones definitivas'); }
+    catch (er) { e.target.checked = !e.target.checked; avisar(er.message, true); }
   };
   $('cfgBuscarAct').onclick = ir(() => $('btnActualizar').click());
   $('cfgTemas').onclick = ir(() => $('btnTemas').click());
@@ -162,9 +167,13 @@
   $('cfgCargar').onclick = () => $('cfgRespaldoIn').click();
   $('cfgRespaldoIn').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    if (!confirm('¿Cargar este respaldo? Las canciones, diseños y temas que tengan el mismo nombre interno se reemplazan; lo demás se conserva.')) return;
+    // Si el respaldo es de otra iglesia, no se mezclan los datos: solo se traen canciones, diseños y temas
+    let de = ''; try { de = ((JSON.parse(await f.text()).ajustes || {}).iglesia || {}).nombre || ''; } catch {}
+    const mia = (D.ajustes.iglesia || {}).nombre || '', otra = !!(de && mia && normal(de) !== normal(mia));
+    if (!confirm(otra ? `Este respaldo es de «${de}», y aquí estás en «${mia}».\n\nSe traerán solo sus canciones, diseños y temas. Tu nombre, logo, servicio y ajustes no cambian. ¿Continuar?`
+      : '¿Cargar este respaldo? Las canciones, diseños y temas que tengan el mismo nombre interno se reemplazan; lo demás se conserva.')) return;
     try {
-      const r = await pedir('/api/respaldo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: f });
+      const r = await pedir('/api/respaldo' + (otra ? '?solo=canciones' : ''), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: f });
       avisar(`Respaldo cargado: ${r.canciones} canciones (${r.nuevas} nuevas). Recargando…`);
       setTimeout(() => location.reload(), 1500);
     } catch (er) { avisar(er.message, true); }

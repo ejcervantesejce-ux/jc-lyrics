@@ -16,7 +16,7 @@ const PLANTILLAS = {
     { id: nuevoId(), tipo: 'texto', nombre: 'Título', texto: 'Retiro de jóvenes', x: 55, y: 18, w: 40, h: 26, fuente: 'Archivo Black', tamano: 110, peso: 400, color: '#ffffff', alineacion: 'izquierda', efecto: 'ninguno', animacion: 'palabras' },
     { id: nuevoId(), tipo: 'texto', nombre: 'Detalles', texto: 'Sábado 14 · 8:00 a. m.\nInscríbete con tu líder', x: 55, y: 50, w: 40, h: 22, fuente: 'Montserrat', tamano: 52, peso: 500, color: '#d6b26a', alineacion: 'izquierda', efecto: 'ninguno', animacion: 'subir', retraso: .8 }] }),
   bienvenida: () => ({ fondo: { tipo: 'anim', valor: 'nubes', color: '#2b2d30', acento: '#8c8f94' }, elementos: [
-    { id: nuevoId(), tipo: 'imagen', nombre: 'Logo', src: '/logos/logo_LR_Peten_blanco.png', x: 41, y: 12, w: 18, h: 34, ajuste: 'contain', animacion: 'zoom' },
+    ...(vivo.logoCfg && vivo.logoCfg.nombre ? [{ id: nuevoId(), tipo: 'imagen', nombre: 'Logo', src: '/logos/' + encodeURIComponent(vivo.logoCfg.nombre), x: 41, y: 12, w: 18, h: 34, ajuste: 'contain', animacion: 'zoom' }] : []),
     { id: nuevoId(), tipo: 'texto', nombre: 'Bienvenida', texto: 'Bienvenidos a *casa*', x: 10, y: 52, w: 80, h: 22, fuente: 'Josefin Sans', tamano: 130, peso: 700, color: '#ffffff', mayusculas: true, alineacion: 'centro', efecto: 'sombra', animacion: 'video', retraso: .5 }] }),
 };
 
