@@ -34,7 +34,7 @@
 
   // ------------------------------------------------ música de fondo
   // Cada fuente suena en esta computadora con su propio volumen.
-  let lista = leerLS('jc-musica', []);          // [{ id, fuente: 'yt'|'sp', ref, tipo, titulo, vol }]
+  let lista = leerLS('jc-musica', []).filter(x => x.fuente === 'yt'); // [{ id, fuente: 'yt', ref, lista, titulo, vol }] (lo que quedó de Spotify se ignora)
   let volMp3 = leerLS('jc-musica-vol', {});     // nombre de archivo → volumen
   let archivos = [];
   const vivos = {};                             // id → { reproductor, sonando }
@@ -45,12 +45,6 @@
     return m && m[1];
   }
   function listaYT(t) { const m = String(t).match(/[?&]list=([\w-]+)/); return m && m[1]; }
-  function refSpotify(t) {
-    let m = String(t).match(/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
-    if (m) return { tipo: m[1], id: m[2] };
-    m = String(t).match(/^spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]+)/);
-    return m ? { tipo: m[1], id: m[2] } : null;
-  }
 
   let ytListo = null;
   function cargarYT() {
@@ -66,18 +60,6 @@
     return ytListo;
   }
 
-  $('musPoner').onclick = async () => {
-    const t = $('musLink').value.trim(); if (!t) return;
-    const yt = idYT(t), lyt = listaYT(t), sp = null;
-    let it;
-    if (yt || lyt) it = { id: 'yt-' + (yt || lyt) + '-' + Date.now().toString(36), fuente: 'yt', ref: yt || '', lista: lyt || '', titulo: 'YouTube', vol: 60 };
-    else if (sp) it = { id: 'sp-' + sp.id, fuente: 'sp', ref: sp.id, tipo: sp.tipo, titulo: 'Spotify · ' + ({ track: 'canción', album: 'álbum', playlist: 'lista', episode: 'episodio', show: 'podcast', artist: 'artista' }[sp.tipo] || sp.tipo), vol: 100 };
-    else return avisar('Pega un link de YouTube (Compartir → Copiar enlace).', true);
-    if (lista.some(x => x.id === it.id)) return avisar('Ese ya está en la lista.');
-    lista.unshift(it); guardar(); $('musLink').value = '';
-    pintar();
-  };
-  $('musLink').onkeydown = e => { if (e.key === 'Enter') $('musPoner').click(); };
   $('musArchivo').onclick = () => $('musArchivoIn').click();
   $('musArchivoIn').onchange = async e => {
     for (const f of e.target.files) {
@@ -147,14 +129,6 @@
     return { nombre, btnPlay, caja, vol: filaVolumen(it.vol, x => { it.vol = x; guardar(); v.ponerVol(x); }) };
   }
 
-  function itemSP(it) {
-    const alto = it.tipo === 'track' || it.tipo === 'episode' ? 80 : 152;
-    const caja = el('div', { class: 'reproductor' }, el('iframe', { src: `https://open.spotify.com/embed/${it.tipo}/${it.ref}?utm_source=generator&theme=0`, height: alto, allow: 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture', loading: 'lazy' }));
-    const nombre = el('span', { class: 'n', text: it.titulo });
-    const nota = el('div', { class: 'vol pista', text: 'Spotify no deja controlar su volumen desde otra app: usa el de la computadora. Sin iniciar sesión en Spotify solo suenan 30 segundos.' });
-    return { nombre, btnPlay: null, caja, vol: nota };
-  }
-
   function itemMP3(nombreArchivo) {
     const id = 'mp3-' + nombreArchivo;
     const v = vivos[id] || (vivos[id] = {});
@@ -178,9 +152,9 @@
     const filas = [];
     for (const it of lista) {
       if (!cacheFilas[it.id]) {
-        const p = it.fuente === 'yt' ? itemYT(it) : itemSP(it);
+        const p = itemYT(it);
         cacheFilas[it.id] = el('div', { class: 'mus-item' },
-          el('span', { class: 'fuente ' + it.fuente, text: it.fuente === 'yt' ? 'YT' : 'SPOTIFY' }), p.nombre,
+          el('span', { class: 'fuente yt', text: 'YT' }), p.nombre,
           el('span', { class: 'mus-ctl' }, p.btnPlay,
             p.btnPlay ? el('button', { class: 'btn mini', text: '↘', title: 'Bajar el volumen poco a poco y pausar', onclick: () => desvanecer(it.id) }) : null,
             el('button', { class: 'btn mini', text: '×', title: 'Quitar', onclick: () => {
@@ -210,7 +184,7 @@
       }
       filas.push(cacheFilas[id]);
     }
-    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Sube tus MP3 (también puedes soltarlos aquí). Los videos de YouTube están en Medios → En línea → «Escuchar».' }));
+    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Sube tus MP3 (también puedes soltarlos aquí). Los videos de YouTube están en Imágenes y videos → En línea → «Escuchar».' }));
     cont.replaceChildren(...filas);
   }
 
@@ -224,7 +198,7 @@
   };
   btnMus.addEventListener('click', primeraVez);
   if (abierto === 'musica') primeraVez();
-  // Desde Medios → En línea → «Escuchar»: agrega el video a la música y lo empieza a sonar
+  // Desde Imágenes y videos → En línea → «Escuchar»: agrega el video a la música y lo empieza a sonar
   window.escucharYouTubeMusica = async (url, titulo) => {
     const yt = idYT(url); if (!yt) return avisar('Ese link no es de YouTube.', true);
     let it = lista.find(x => x.fuente === 'yt' && x.ref === yt && !x.lista);
@@ -384,28 +358,8 @@
 })();
 document.getElementById('btnProyectar').onclick = () => proyectar();
 
-/* ---------- Instalar como aplicación (ícono propio en el Dock / menú Inicio, sin pestañas) ---------- */
-(() => {
-  if ('serviceWorker' in navigator && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  const instalada = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches;
-  let evento = null;
-  addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); evento = e;
-    let omitida = false; try { omitida = localStorage.getItem('jc-instalar-omitir') === '1'; } catch {}
-    if (instalada || omitida || document.getElementById('bannerInstalar')) return;
-    const b = el('div', { class: 'banner-instalar', id: 'bannerInstalar' },
-      el('img', { src: '/img/icono-192.png', alt: '' }),
-      el('div', {}, el('b', { text: 'Instala J.C. Lyrics como aplicación' }), el('div', { class: 'pista', text: 'Con su propio ícono en el Dock y en Aplicaciones, en su ventana, sin pestañas.' })),
-      el('button', { class: 'btn primario', text: 'Instalar', onclick: async () => {
-        if (!evento) return; evento.prompt(); const r = await evento.userChoice; evento = null; b.remove();
-        if (r.outcome === 'accepted') avisar('¡Listo! Desde ahora abre J.C. Lyrics con su ícono.');
-      } }),
-      el('button', { class: 'btn sutil', text: 'Ahora no', onclick: () => { b.remove(); try { localStorage.setItem('jc-instalar-omitir', '1'); } catch {} } }));
-    document.body.append(b);
-  });
-  addEventListener('appinstalled', () => document.getElementById('bannerInstalar')?.remove());
-  window.JCInstalar = () => { if (evento) { evento.prompt(); return true; } return false; };
-})();
+// Guarda en la computadora los archivos del panel, para que abra rápido y aunque falle la red
+if ('serviceWorker' in navigator && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (hostAparte('vista')) $('vistaPrevia').src = hostAparte('vista') + '/salida/horizontal?vista=1';
 
 /* ---------- Monitor de escenario: mensajes y cronómetro ---------- */

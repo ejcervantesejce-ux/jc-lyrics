@@ -108,19 +108,14 @@
       el('span', { class: 'flex' }),
       el('button', { type: 'button', class: 'btn mini', text: 'Proyectar', onclick: () => proyectar(s) }),
       el('button', { type: 'button', class: 'btn mini', text: 'Probar', onclick: ir(() => abrirPrueba(s.id)) }))));
-    $('cfgAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
   }
   $('cfgDetectar').onclick = () => pintarPantallas(true);
   $('cfgPrueba').onclick = ir(() => abrirPrueba());
-  $('cfgEditarSalidas').onclick = ir(() => $('btnSalidas').click());
-  $('cfgAjuste').onchange = e => { D.ajustes.ajusteMedios = e.target.value; if ($('selAjuste')) $('selAjuste').value = e.target.value; enviar({ ajusteMedios: e.target.value }); avisar('Listo'); };
+  $('cfgEditarSalidas').onclick = ir(() => abrirSalidas());
 
   // ---------------- Celular y PIN
   function pintarCelular() {
-    const url = D.ips && D.ips.length ? `http://${D.ips[0]}:${D.puerto}/c` : '';
-    $('cfgQR').replaceChildren(url ? el('img', { src: '/qr.svg?t=' + encodeURIComponent(url), alt: 'Código QR del control para celular' }) : el('p', { class: 'pista', text: 'Esta computadora no está conectada a una red Wi-Fi.' }));
     $('cfgPin').textContent = D.ajustes.pin || '—';
-    $('cfgURL').replaceChildren(...(D.ips || []).map(ip => el('div', {}, el('span', { class: 'pista', text: 'Dirección: ' }), el('code', { text: `http://${ip}:${D.puerto}/c` }))));
   }
   async function cambiarPin(pin) {
     try {
@@ -131,9 +126,6 @@
   }
   $('cfgPinGuardar').onclick = () => cambiarPin($('cfgPinNuevo').value.trim());
   $('cfgPinAzar').onclick = () => cambiarPin('');
-
-  // ---------------- Música
-  $('cfgAbrirMusica').onclick = ir(() => { const b = document.querySelector('.btn-der[data-panel=musica]'); if (b && !b.classList.contains('activa')) b.click(); });
 
   // ---------------- Biblias
   function pintarBiblias() {
@@ -153,20 +145,16 @@
   // ---------------- General
   function pintarGeneral() {
     $('cfgVer2').textContent = `Tienes la versión ${D.version || '?'}.`;
-    const instalada = matchMedia('(display-mode: standalone)').matches;
-    $('cfgInstalarTxt').textContent = instalada ? 'Ya está instalada como aplicación.' : 'En Chrome: menú ⋮ → «Instalar J.C. Lyrics» (o «Transmitir, guardar y compartir → Instalar»).';
-    $('cfgInstalar').hidden = instalada;
   }
   $('cfgRegistro').onclick = async () => {
     try { const r = await pedir('/api/registro'); $('cfgRegistroTxt').hidden = false; $('cfgRegistroTxt').textContent = r.registro.trim() ? r.registro.trim().split('\n').slice(-40).join('\n') : 'No hay errores anotados. 👍'; }
     catch (e) { avisar(e.message, true); }
   };
   $('cfgBuscarAct').onclick = ir(() => $('btnActualizar').click());
-  $('cfgInstalar').onclick = () => { if (!(window.JCInstalar && JCInstalar())) avisar('En Chrome: menú ⋮ (arriba a la derecha) → «Instalar J.C. Lyrics».'); };
   $('cfgTemas').onclick = ir(() => $('btnTemas').click());
   $('cfgLogos').onclick = ir(() => $('btnLogos').click());
   $('cfgPerfiles').onclick = ir(() => $('btnPerfil').click());
-  $('cfgAtajos').onclick = ir(() => $('btnAyuda').click());
+  $('cfgAtajos').onclick = ir(() => abrirAtajos());
   $('cfgIA').onclick = ir(() => document.querySelector('[data-crear="ia"]').click());
 
   // ---------------- Respaldo

@@ -1,6 +1,6 @@
 'use strict';
 // ------------------------------------------------------------------ J.C. Lyrics 0.4: galería de temas, perfiles, Crear (IA, fondos, anuncios, QR) y Google Drive
-// Usa lo que define panel.js: $, el, D, vivo, pedir, postJSON, avisar, enviar, abrirPres, alAire, pintarSelectTema, pintarMedios, pintarSelectsFondo,
+// Usa lo que define panel.js: $, el, D, vivo, pedir, postJSON, avisar, enviar, abrirPres, alAire, pintarMedios, pintarSelectsFondo,
 // diapoMedio, listaFuentes, pintarAtajos, pintarVersiones; y de editor.js: abrirEditor, presDiseno, pintarDisenos, nuevoId.
 
 const escalar = (caja, lienzo, base = 1920) => { const w = caja.clientWidth; if (w) lienzo.style.transform = `scale(${w / base})`; };
@@ -37,7 +37,7 @@ document.addEventListener('click', e => {
   if (!e.target.closest('.menu-crear')) $('menuCrear').hidden = true;
   const b = e.target.closest('[data-crear]'); if (!b) return;
   $('menuCrear').hidden = true;
-  ({ ia: () => abrirFondos('ia'), rapido: () => abrirFondos('rapido'), anuncio: abrirAnuncio, qr: abrirQR, drive: abrirDrive, estudio: () => window.abrirEstudio && abrirEstudio() })[b.dataset.crear]();
+  ({ ia: abrirFondos, anuncio: abrirAnuncio, qr: abrirQR, drive: abrirDrive, estudio: () => window.abrirEstudio && abrirEstudio() })[b.dataset.crear]();
 });
 
 // ------------------------------------------------------------------ galería de temas
@@ -154,16 +154,16 @@ document.querySelectorAll('#galMuestra button').forEach(b => b.onclick = () => {
 document.querySelectorAll('#galFormato button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#galFormato button').forEach(x => x.classList.toggle('activa', x === b)); G.vertical = b.dataset.f === 'v'; pintarPreviaGaleria();
 });
-$('galUsar').onclick = async () => { await enviar({ tema: G.sel, fondo: null, usarFondoTema: true }); D.ajustes.tema = G.sel; setTimeout(pintarGaleria, 150); avisar('Tema en uso: ' + $('galNombre').textContent); };
+$('galUsar').onclick = async () => { const nota = await usarTema(G.sel); D.ajustes.tema = G.sel; setTimeout(pintarGaleria, 150); avisar('Tema en uso en todo: ' + $('galNombre').textContent + nota); };
 $('galUsarCanciones').onclick = async () => {
   const quitar = vivo.temaCanciones && vivo.temaCanciones.id === G.sel;
-  await enviar({ temaCanciones: quitar ? '' : G.sel });
+  const nota = await usarTema(quitar ? '' : G.sel, 'canciones');
   setTimeout(pintarGaleria, 150);
-  avisar(quitar ? 'Las canciones vuelven al tema general' : 'Tema de las canciones: ' + $('galNombre').textContent);
+  avisar(quitar ? 'Las canciones vuelven al tema general' : 'Tema de las canciones: ' + $('galNombre').textContent + nota);
 };
 $('galUsarBiblia').onclick = async () => {
   const quitar = vivo.temaBiblia && vivo.temaBiblia.id === G.sel;
-  await enviar({ temaBiblia: quitar ? '' : G.sel }); setTimeout(pintarGaleria, 150);
+  await usarTema(quitar ? '' : G.sel, 'biblia'); setTimeout(pintarGaleria, 150);
   avisar(quitar ? 'La Biblia usa el mismo tema que las canciones' : 'Los versículos usarán: ' + $('galNombre').textContent);
 };
 $('galEditar').onclick = () => {
@@ -183,14 +183,14 @@ $('galBorrar').onclick = async () => {
   const t = D.temas.find(x => x.id === G.sel); if (!t || t.incluido) return;
   if (!confirm(`¿Borrar el tema «${t.nombre}»?`)) return;
   D.temas = (await pedir('/api/temas/' + encodeURIComponent(t.id), { method: 'DELETE' })).temas;
-  G.sel = null; pintarSelectTema(); pintarGaleria();
+  G.sel = null; pintarGaleria();
 };
 $('galImportar').onclick = () => $('archivoTema').click();
 $('archivoTema').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const r = await pedir('/api/temas/importar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: f });
-    D.temas = r.temas; D.medios = r.medios; pintarMedios(); pintarSelectTema();
+    D.temas = r.temas; D.medios = r.medios; pintarMedios();
     G.sel = r.tema.id; G.filtro = 'Mis temas'; pintarGaleria(); avisar('Tema importado: ' + r.tema.nombre);
   } catch (err) { avisar(err.message, true); }
 };
@@ -288,12 +288,14 @@ $('geCancelar').onclick = () => { G.editando = null; pintarGaleria(); };
 $('geSubirFuente').onclick = () => $('archivoFuente').click();
 $('geGuardar').onclick = async () => {
   try {
+    // Si el tema ya se estaba usando en una parte (Biblia, canciones o lo general), sigue ahí; uno nuevo se pone en todo
+    const id = G.editando.id, usa = k => !!id && !!vivo[k] && vivo[k].id === id;
+    const alcance = usa('tema') ? (vivo.temaCanciones || vivo.temaBiblia ? 'general' : 'todo') : usa('temaCanciones') ? 'canciones' : usa('temaBiblia') ? 'biblia' : 'todo';
     const r = await postJSON('/api/temas', G.editando);
     D.temas = r.temas; G.sel = r.tema.id; G.editando = null; G.filtro = 'Mis temas';
-    pintarSelectTema();
-    await enviar({ tema: r.tema.id, fondo: null, usarFondoTema: true });
+    const nota = await usarTema(r.tema.id, alcance);
     setTimeout(pintarGaleria, 150);
-    avisar(`Tema «${r.tema.nombre}» guardado y en uso`);
+    avisar(`Tema «${r.tema.nombre}» guardado y en uso ` + { todo: 'en todo', canciones: 'en las canciones', biblia: 'en la Biblia', general: 'en textos y avisos' }[alcance] + nota);
   } catch (e) { avisar(e.message, true); }
 };
 
@@ -321,87 +323,29 @@ async function accionPerfil(accion, id, nombre) {
       $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
       avisar('Perfil en uso: ' + (D.ajustes.perfiles.find(x => x.id === id) || {}).nombre);
     }
-    nombrePerfil(); pintarPerfiles(); setTimeout(pintarSelectTema, 200);
+    nombrePerfil(); pintarPerfiles();
   } catch (e) { avisar(e.message, true); }
 }
 $('btnPerfil').onclick = () => { pintarPerfiles(); $('dlgPerfiles').showModal(); $('nuevoPerfil').focus(); };
 $('btnCrearPerfil').onclick = () => { const n = $('nuevoPerfil').value.trim(); if (!n) return avisar('Ponle un nombre al perfil.', true); $('nuevoPerfil').value = ''; accionPerfil('crear', null, n); };
 $('nuevoPerfil').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('btnCrearPerfil').click(); } };
 
-// ------------------------------------------------------------------ crear fondos: con IA o rápidos (sin internet)
+// ------------------------------------------------------------------ crear fondos con IA (los que no necesitan internet se hacen en el Estudio)
 const IDEAS = ['Cruz en una colina al amanecer con luz dorada', 'Luces de Navidad cálidas desenfocadas', 'Cielo con nubes doradas y rayos de luz', 'Montañas con niebla al amanecer, azul suave',
   'Campo de trigo al atardecer', 'Fondo abstracto de humo morado y azul', 'Pesebre con estrella brillante en la noche', 'Agua tranquila con reflejo de luz'];
-const PALETAS = [['Noche', '#0a1628', '#e3bd72', '#8fb3ff'], ['Navidad', '#0c2a1e', '#c8102e', '#e6c36a'], ['Oro', '#0b0b0c', '#d9b66a', '#fff1c9'], ['Cielo', '#7fa6cc', '#ffffff', '#eef3f7'],
-  ['Fuego', '#1a0606', '#ff5a1f', '#ffb020'], ['Bosque', '#0f2b22', '#d2b06a', '#86b89a'], ['Lila', '#24164a', '#a78bfa', '#f0abfc'], ['Mar', '#062a3a', '#2fb6c9', '#a6f0ff'],
-  ['Sepia', '#e6d6b8', '#7a4a2a', '#c79a62'], ['Pastel', '#faf5ee', '#d98a9a', '#9fbf9f'], ['Morado', '#1e0b2c', '#a13a86', '#5a2d91'], ['Gris', '#16181b', '#7d8590', '#c9ced6']];
-const FD = { modo: 'ia', resultado: null, semilla: 7, tiempo: 6, parar: null };
-function abrirFondos(modo) {
-  FD.modo = modo; FD.resultado = null;
-  opciones($('frEstilo'), JC.FONDOS_ANIM.map(a => [a.id, a.nombre]));
-  if (!$('frEstilo').value) $('frEstilo').value = 'destellos';
-  const t = temaActivo();
-  if (!$('frC1').dataset.listo) { $('frC1').value = t.colorFondo || '#0a1628'; $('frC2').value = t.colorRef || '#e3bd72'; $('frC3').value = t.colorLuz2 || '#8fb3ff'; $('frC1').dataset.listo = 1; }
-  $('frPaletas').replaceChildren(...PALETAS.map(([n, a, b, c]) => el('button', { type: 'button', class: 'paleta', title: n, onclick: () => { $('frC1').value = a; $('frC2').value = b; $('frC3').value = c; pintarFondoRapido(); } },
-    el('span', { style: `background:linear-gradient(135deg, ${a} 0 50%, ${b} 50% 75%, ${c} 75%)` }), n)));
+const FD = { nombre: '' };
+function abrirFondos() {
+  FD.nombre = '';
   $('iaIdeas').replaceChildren(...IDEAS.map(i => el('button', { type: 'button', class: 'idea', text: i, onclick: () => { $('iaPrompt').value = i; } })));
   pintarAjustesIA();
+  $('fdLienzo').replaceChildren(el('div', { class: 'fd-vacio', text: 'Aquí aparece el fondo que cree la IA' }));
+  $('fdNota').textContent = ''; $('fdAire').disabled = true;
   $('dlgFondos').showModal();
-  modoFondos(modo);
+  escalar($('fdPrevia'), $('fdLienzo'));
 }
-function modoFondos(modo) {
-  FD.modo = modo; FD.resultado = null;
-  document.querySelectorAll('#fdModo button').forEach(b => b.classList.toggle('activa', b.dataset.m === modo));
-  document.querySelectorAll('#dlgFondos [data-modo]').forEach(d => { d.hidden = d.dataset.modo !== modo; });
-  $('fdAire').textContent = modo === 'rapido' ? 'Usar de fondo (en movimiento)' : 'Usar de fondo ahora';
-  $('fdGuardar').textContent = modo === 'rapido' ? 'Guardar como imagen' : 'Guardar en Multimedia';
-  if (FD.parar) { FD.parar(); FD.parar = null; }
-  $('fdLienzo').innerHTML = '';
-  $('fdNota').textContent = '';
-  if (modo === 'rapido') pintarFondoRapido();
-  else { $('fdLienzo').append(el('div', { class: 'fd-vacio', text: 'Aquí aparece el fondo que cree la IA' })); escalar($('fdPrevia'), $('fdLienzo')); }
-  $('fdAire').disabled = $('fdGuardar').disabled = modo === 'ia';
-}
-document.querySelectorAll('#fdModo button').forEach(b => b.onclick = () => modoFondos(b.dataset.m));
-$('dlgFondos').addEventListener('close', () => { if (FD.parar) FD.parar(); FD.parar = null; });
-function coloresRapido() { return { fondo: $('frC1').value, acento: $('frC2').value, acento2: $('frC3').value }; }
-function pintarFondoRapido() {
-  if (FD.parar) FD.parar();
-  const L = $('fdLienzo'); L.innerHTML = '';
-  const c = el('canvas', { style: 'position:absolute;inset:0;width:100%;height:100%' });
-  L.append(c, JC.decoracion({ vineta: Number($('frVineta').value), grano: Number($('frGrano').value) }, coloresRapido()));
-  FD.parar = JC.fondoAnimado(c, $('frEstilo').value, coloresRapido(), { ancho: 960, alto: 540, semilla: FD.semilla, tiempo: FD.tiempo });
-  requestAnimationFrame(() => escalar($('fdPrevia'), L));
-  FD.resultado = { tipo: 'rapido' };
-  $('fdAire').disabled = $('fdGuardar').disabled = false;
-}
-['frEstilo', 'frC1', 'frC2', 'frC3', 'frVineta', 'frGrano'].forEach(id => $(id).addEventListener('input', pintarFondoRapido));
-$('frOtra').onclick = () => { FD.semilla = Math.floor(Math.random() * 1e6) + 1; FD.tiempo = Math.random() * 60; pintarFondoRapido(); };
-// Imagen fija en Full HD del fondo rápido (con viñeta y grano)
-function imagenRapida() {
-  return new Promise(ok => {
-    const c = document.createElement('canvas');
-    JC.fondoAnimado(c, $('frEstilo').value, coloresRapido(), { ancho: 1920, alto: 1080, semilla: FD.semilla, tiempo: FD.tiempo + 3, unCuadro: true });
-    const g = c.getContext('2d'), vin = Number($('frVineta').value), gr = Number($('frGrano').value);
-    if (vin) { const r = g.createRadialGradient(960, 540, 1920 * (.3 - vin * .08), 960, 540, 1150); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, `rgba(0,0,0,${.35 + vin * .5})`); g.fillStyle = r; g.fillRect(0, 0, 1920, 1080); }
-    if (gr) { const im = g.getImageData(0, 0, 1920, 1080), d = im.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 46 * gr; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(im, 0, 0); }
-    c.toBlob(ok, 'image/jpeg', .92);
-  });
-}
-$('fdAire').onclick = async () => {
-  if (FD.modo === 'rapido') {
-    const k = coloresRapido();
-    enviar({ fondo: { tipo: 'anim', src: $('frEstilo').value, colorFondo: k.fondo, colorRef: k.acento, colorLuz2: k.acento2 }, usarFondoTema: true });
-    fondoPropio = false; return avisar('Fondo en movimiento al aire');
-  }
-  if (FD.resultado && FD.resultado.nombre) { enviar({ fondo: { src: '/medios/' + encodeURIComponent(FD.resultado.nombre), tipo: 'imagen' }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado'); }
-};
-$('fdGuardar').onclick = async () => {
-  try {
-    if (FD.modo === 'rapido') {
-      const nombre = await subirGenerado(await imagenRapida(), `Fondo ${($('frEstilo').selectedOptions[0] || {}).textContent || ''}.jpg`);
-      $('fdNota').textContent = `Guardado en Multimedia como «${nombre}». Desde ahí lo puedes usar de fondo o ponerlo en un tema.`;
-    } else avisar('Ya está guardado en Multimedia.');
-  } catch (e) { avisar(e.message, true); }
+$('fdAire').onclick = () => {
+  if (!FD.nombre) return;
+  enviar({ fondo: { src: '/medios/' + encodeURIComponent(FD.nombre), tipo: 'imagen' }, usarFondoTema: true }); fondoPropio = false; avisar('Fondo cambiado');
 };
 $('iaCrear').onclick = async () => {
   const prompt = $('iaPrompt').value.trim();
@@ -410,11 +354,11 @@ $('iaCrear').onclick = async () => {
   try {
     const r = await postJSON('/api/ia/imagen', { prompt, formato: $('iaFormato').value });
     D.medios = r.medios; pintarMedios(); pintarSelectsFondo();
-    FD.resultado = { tipo: 'ia', nombre: r.nombre };
+    FD.nombre = r.nombre;
     $('fdLienzo').replaceChildren(el('img', { src: '/medios/' + encodeURIComponent(r.nombre), style: 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover' }));
     escalar($('fdPrevia'), $('fdLienzo'));
-    $('fdAire').disabled = false; $('fdGuardar').disabled = true;
-    $('fdNota').textContent = `Listo y guardado en Multimedia: «${r.nombre}».`;
+    $('fdAire').disabled = false;
+    $('fdNota').textContent = `Listo y guardado en Imágenes y videos: «${r.nombre}».`;
   } catch (e) { avisar(e.message, true); $('fdNota').textContent = e.message; }
   finally { $('fdCargando').hidden = true; $('iaCrear').disabled = false; }
 };
@@ -649,7 +593,7 @@ async function disenoQR() {
   return guardarDiseno({ titulo: 'QR · ' + ($('qrTitulo').value.trim() || nombre.replace(/\.png$/, '')), paginas: [paginaQR(nombre)] });
 }
 $('qrAire').onclick = async () => { try { disenoAlAire(await disenoQR()); avisar('Código QR al aire'); } catch (e) { avisar(e.message, true); } };
-$('qrGuardar').onclick = async () => { try { const n = await guardarQR(); avisar(`Guardado en Multimedia: ${n}`); } catch (e) { avisar(e.message, true); } };
+$('qrGuardar').onclick = async () => { try { const n = await guardarQR(); avisar(`Guardado en Imágenes y videos: ${n}`); } catch (e) { avisar(e.message, true); } };
 $('qrDiseno').onclick = async () => { try { const d = await disenoQR(); $('dlgQR').close(); abrirEditor(d); } catch (e) { avisar(e.message, true); } };
 $('qrDescargar').onclick = async () => {
   if (!(await dibujarQR())) return avisar('Escribe primero el enlace o el texto del QR.', true);
@@ -701,7 +645,7 @@ async function explorarDrive(ruta) {
 }
 function marcaDrive() { $('driveSel').textContent = DR.sel.size ? `${DR.sel.size} seleccionado${DR.sel.size > 1 ? 's' : ''}` : 'Clic en una foto o video para marcarlo'; $('driveImportar').disabled = !DR.sel.size; }
 $('driveImportar').onclick = async () => {
-  try { const r = await postJSON('/api/drive/importar', { rutas: [...DR.sel] }); D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); avisar(`Listo: ${r.nombres.length} en Multimedia`); DR.sel.clear(); explorarDrive(DR.ruta); }
+  try { const r = await postJSON('/api/drive/importar', { rutas: [...DR.sel] }); D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); avisar(`Listo: ${r.nombres.length} en Imágenes y videos`); DR.sel.clear(); explorarDrive(DR.ruta); }
   catch (e) { avisar(e.message, true); }
 };
 $('driveTraer').onclick = async () => {
@@ -710,10 +654,10 @@ $('driveTraer').onclick = async () => {
   try {
     const r = await postJSON('/api/drive/link', { url });
     D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); $('driveLink').value = '';
-    avisar(r.nombres.length > 1 ? `Listo: ${r.nombres.length} archivos en Multimedia` : `Listo: ${r.nombres[0]}`);
+    avisar(r.nombres.length > 1 ? `Listo: ${r.nombres.length} archivos en Imágenes y videos` : `Listo: ${r.nombres[0]}`);
     if ($('driveAire').checked && r.nombres[0]) alAireMedio(r.nombres[0]);
   } catch (e) { avisar(e.message, true); }
-  finally { b.disabled = false; b.textContent = 'Traer a Multimedia'; }
+  finally { b.disabled = false; b.textContent = 'Traer a Imágenes y videos'; }
 };
 $('driveLink').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('driveTraer').click(); } };
 
@@ -864,7 +808,7 @@ $('erTema').onclick = () => { abrirGaleria(vivo.tema && vivo.tema.id); };
 $('erFondo').onclick = () => {
   const b = document.querySelector('#pestanas [data-p=medios]'); if (b) b.click();
   const pr = document.querySelector('.principal'); if (pr && pr.classList.contains('cajon-plegado')) $('cajonPlegar').click();
-  setTimeout(() => { const r = $('rejillaAnim'); if (r && r.previousElementSibling) r.previousElementSibling.previousElementSibling.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 150);
+  const c = document.querySelector('#mediosCats [data-c=anim]'); if (c) c.click(); // directo a los fondos animados
 };
 $('erVelNormal').onclick = async () => { for (const k in velLocal) delete velLocal[k]; await enviar({ forzar: { ...(vivo.forzar || {}), velFondo: 1, velLetras: 1, velTrans: 1 } }); VEL_CTL.forEach(([id]) => { $(id).value = 3; etiquetaVel(id); }); avisar('Velocidad normal'); };
 // Solo se vuelve a pintar si algo cambió (antes se repintaba cada 0.8 s aunque no hubiera cambios)
@@ -936,19 +880,12 @@ document.addEventListener('keydown', e => {
   else if ((e.ctrlKey || e.metaKey) && /^[1-6]$/.test(e.key)) { e.preventDefault(); const b = document.querySelectorAll('#pestanas button')[Number(e.key) - 1]; if (b) b.click(); }
 }, true);
 
-// Velocidad también a la mano en la galería de temas (es la misma de ✨ Estilo)
-[['galVelLetras', 'velLetras', false], ['galVelFondo', 'velFondo', true], ['galVelTrans', 'velTrans', false]].forEach(([id, k, quieto]) => {
-  const sel = $(id);
-  sel.replaceChildren(...VEL_PASOS.filter(([v]) => quieto || v > 0).map(([v, n]) => new Option(n, String(v))));
-  sel.onchange = async () => { velLocal[k] = Number(sel.value); await enviar({ forzar: { ...(vivo.forzar || {}), ...velLocal } }); avisar('Velocidad: ' + sel.selectedOptions[0].text); };
-  setInterval(() => { if (document.activeElement !== sel && $('dlgGaleria').open) { const v = (vivo.forzar || {})[k] ?? 1; sel.value = String(VEL_PASOS[pasoDeVel(Number(v))][0]); } }, 800);
-});
-
 // Los botones «En uso / En canciones / En la Biblia» se actualizan solos cuando cambia el estado
 function botonesGaleria() {
   const t = D.temas.find(x => x.id === G.sel); if (!t) return;
   const uso = vivo.tema && vivo.tema.id, usoB = vivo.temaBiblia && vivo.temaBiblia.id, usoC = vivo.temaCanciones && vivo.temaCanciones.id;
-  $('galUsar').textContent = t.id === uso ? '✓ En uso' : 'Usar para todo';
+  // «En uso» solo si de verdad está en todo (sin otro tema aparte para las canciones o la Biblia)
+  $('galUsar').textContent = t.id === uso && (!usoC || usoC === uso) && (!usoB || usoB === uso) ? '✓ En uso en todo' : 'Usar para todo';
   $('galUsarBiblia').textContent = t.id === usoB ? '✓ En la Biblia (quitar)' : 'Usar solo en la Biblia';
   $('galUsarCanciones').textContent = t.id === usoC ? '✓ En canciones (quitar)' : 'Usar solo en canciones';
 }

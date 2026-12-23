@@ -82,11 +82,11 @@
   const tipo = decodeURIComponent(partes[1] || 'horizontal');   // id de la salida (ver «Salidas» en el panel)
   const q = new URLSearchParams(location.search);
   const vista = q.get('vista') === '1';              // vista previa dentro del panel (sin sonido)
-  const enOBS = !!window.obsstudio, enMonitor = q.get('monitor') === '1';
+  const enMonitor = q.get('monitor') === '1';
   // Chrome no deja que suene un video si nadie ha hecho clic en esta ventana: se pide un clic (y de paso se pone en pantalla completa)
   let activada = false, pausaVista = false;
   function pedirActivacion() {
-    if (activada || vista || enOBS) return;
+    if (activada || vista) return;
     const b = document.getElementById('activar');
     b.textContent = enMonitor ? '🔊 Clic para activar el sonido' : '🔊 Haz clic aquí para activar el sonido y la pantalla completa';
     b.hidden = false;
@@ -96,14 +96,14 @@
     document.querySelectorAll('#capa-anuncio video:not(.difuso)').forEach(v => { if (!(estado && estado.medioMudo)) v.muted = false; v.play().catch(() => {}); });
   }
   addEventListener('pointerdown', ev => {
-    if (vista || enOBS) return;
+    if (vista) return;
     const pedia = !document.getElementById('activar').hidden;
     activar();
     if (pedia && !enMonitor && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   });
   // Doble clic o tecla F: pantalla completa
-  addEventListener('dblclick', () => { if (vista || enOBS || enMonitor) return; document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
-  addEventListener('keydown', ev => { if ((ev.key === 'f' || ev.key === 'F') && !vista && !enOBS) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } });
+  addEventListener('dblclick', () => { if (vista || enMonitor) return; document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); });
+  addEventListener('keydown', ev => { if ((ev.key === 'f' || ev.key === 'F') && !vista) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); } });
   // Formato inicial: lo recordamos para no parpadear; si la configuración dice otro, se recarga
   let memo = {}; try { memo = JSON.parse(localStorage.getItem('salida:' + tipo) || '{}'); } catch {}
   const camara = q.has('camara') ? q.get('camara') === '1' : (memo.camara ?? /camara/.test(tipo));
@@ -300,18 +300,31 @@
   // Si la computadora no alcanza (muchos cuadros que tardan el doble de lo normal un buen rato), los fondos
   // animados se dibujan más chicos sola; los nuevos fondos ya salen así. Nunca toca la letra.
   // (Se compara con el ritmo de la pantalla, así una TV a 30 Hz no cuenta como lenta.)
+  // Solo mide cuando hay un fondo en movimiento, y por ratitos de un segundo: con la pantalla quieta no gasta nada.
   if (!vista && !enMonitor) {
-    let huecos = [], lentos = 0, ult = 0;
-    const contar = t => { if (ult) huecos.push(t - ult); ult = t; requestAnimationFrame(contar); };
-    requestAnimationFrame(contar);
-    setInterval(() => {
-      const h = huecos; huecos = [];
-      if (document.hidden || h.length < 20) return;
-      const orden = [...h].sort((a, b) => a - b), normal = orden[orden.length >> 1];
-      const malos = h.filter(x => x > Math.max(normal * 1.8, 25)).length / h.length;
-      lentos = malos > .15 ? lentos + 1 : 0;
-      if (lentos >= 2 && (JC.calidad || 1) > .5) { JC.calidad = (JC.calidad || 1) > .75 ? .7 : .5; lentos = 0; console.info('J.C. Lyrics: la computadora va lenta, fondos más livianos (' + JC.calidad + ')'); }
-    }, 4000);
+    let lentos = 0;
+    const seMueve = () => !!document.querySelector('#capa-fondo canvas, #capa-fondo video');
+    const medir = () => new Promise(ok => {
+      const h = []; let ult = 0;
+      const paso = t => { if (ult) h.push(t - ult); ult = t; if (h.length < 60) requestAnimationFrame(paso); else ok(h); };
+      requestAnimationFrame(paso);
+      setTimeout(() => ok(h), 4000);
+    });
+    (async function revisar() {
+      let espera = 5000;
+      if (!document.hidden && (JC.calidad || 1) > .5 && seMueve()) {
+        const h = (await medir()).slice();
+        if (h.length >= 20) {
+          // «normal» es el ritmo de la pantalla; se cuenta qué parte del tiempo se perdió en cuadros trabados
+          const normal = [...h].sort((a, b) => a - b)[h.length >> 2], total = h.reduce((a, b) => a + b, 0);
+          const perdido = h.reduce((a, x) => a + (x > Math.max(normal * 1.8, 25) ? x - normal : 0), 0) / total;
+          lentos = perdido > .15 ? lentos + 1 : 0;
+          if (lentos >= 2) { JC.calidad = (JC.calidad || 1) > .75 ? .7 : .5; lentos = 0; console.info('J.C. Lyrics: la computadora va lenta, fondos más livianos (' + JC.calidad + ')'); }
+          espera = lentos ? 1500 : 7000;
+        }
+      }
+      setTimeout(revisar, espera);
+    })();
   }
 
   // Si hay un tema aparte para la Biblia, se usa mientras un versículo está al aire

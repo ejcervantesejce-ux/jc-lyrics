@@ -82,11 +82,11 @@ const CANCION_EJEMPLO = {
   letra: '[Verso 1]\nEsta es una canción de ejemplo\npara que veas cómo funciona\n\nCada línea en blanco\ncrea una diapositiva nueva\n\n[Coro]\nEscribe [Coro] o [Verso 2]\npara ponerle nombre a cada parte\n\nAsí el equipo sabe\ndónde va la canción',
 };
 
-// Salidas: cada una es una dirección que se abre en el proyector o se agrega a OBS como «Fuente de navegador»
+// Salidas: cada una es una dirección que se abre en el proyector o en otra pantalla
 const CAPAS = ['fondo', 'medio', 'texto', 'reloj', 'logo'];
 const todas = () => Object.fromEntries(CAPAS.map(c => [c, true]));
 const SALIDAS_INICIALES = [
-  { id: 'proyector', nombre: 'Proyector del templo', formato: 'horizontal', camara: false, activa: true, obs: false, capas: todas() },
+  { id: 'proyector', nombre: 'Proyector del templo', formato: 'horizontal', camara: false, activa: true, capas: todas() },
 ];
 let canciones = [];
 let temasUsuario = [];   // temas creados o importados por el usuario
@@ -847,78 +847,7 @@ function listaLogos() {
     .map(n => ({ nombre: n, src: `/logos/${encodeURIComponent(n)}` }));
 }
 
-// Guarda un archivo nuevo en Multimedia sin pisar otro con el mismo nombre. Devuelve el nombre final.
-// ---------------------------------------------------------------- Spotify (reproductor dentro de la app)
-// Se usa la cuenta del usuario con su propio «Client ID» de developer.spotify.com (gratis). El código PKCE no necesita clave secreta.
-const SPOTIFY_ARCH = path.join(DATOS, 'spotify.json');
-const SPOTIFY_PERMISOS = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read';
-const redirSpotify = () => `http://127.0.0.1:${PUERTO}/spotify`;
-let spotifyPendiente = null; // { verificador, estado }
-const leerSpotify = () => { try { return JSON.parse(fs.readFileSync(SPOTIFY_ARCH, 'utf8')); } catch { return {}; } };
-const guardarSpotify = d => { fs.mkdirSync(DATOS, { recursive: true }); fs.writeFileSync(SPOTIFY_ARCH, JSON.stringify(d)); };
-async function pedirTokenSpotify(campos) {
-  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(campos), signal: AbortSignal.timeout(20000) });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error_description || j.error || `Spotify respondió ${r.status}`);
-  return j;
-}
-async function tokenSpotify() {
-  const d = leerSpotify();
-  if (!d.clientId || !d.refresh) return null;
-  if (d.access && d.vence > Date.now() + 60000) return d;
-  const j = await pedirTokenSpotify({ grant_type: 'refresh_token', refresh_token: d.refresh, client_id: d.clientId });
-  d.access = j.access_token; d.vence = Date.now() + (j.expires_in || 3600) * 1000; if (j.refresh_token) d.refresh = j.refresh_token;
-  guardarSpotify(d);
-  return d;
-}
-async function apiSpotify(req, res, p, m, url) {
-  if (!esLocal(req)) return json(res, { error: 'Spotify solo se maneja desde la computadora.' }, 403);
-  if (p === '/api/spotify/estado') {
-    const d = leerSpotify();
-    return json(res, { clientId: d.clientId || '', conectado: !!d.refresh, redirect: redirSpotify() });
-  }
-  if (p === '/api/spotify/config' && m === 'POST') {
-    const b = await cuerpoJSON(req); const id = String(b.clientId || '').trim();
-    if (!/^[0-9a-f]{32}$/i.test(id)) return json(res, { error: 'El Client ID son 32 letras y números. Cópialo de tu app en developer.spotify.com.' }, 400);
-    const d = leerSpotify(); if (d.clientId !== id) { delete d.refresh; delete d.access; } d.clientId = id; guardarSpotify(d);
-    return json(res, { ok: true });
-  }
-  if (p === '/api/spotify/login') {
-    const d = leerSpotify();
-    if (!d.clientId) { res.writeHead(302, { Location: '/' }); return res.end(); }
-    const verificador = crypto.randomBytes(48).toString('base64url'), estado = crypto.randomBytes(12).toString('hex');
-    spotifyPendiente = { verificador, estado };
-    const reto = crypto.createHash('sha256').update(verificador).digest('base64url');
-    const q = new URLSearchParams({ response_type: 'code', client_id: d.clientId, scope: SPOTIFY_PERMISOS, redirect_uri: redirSpotify(), state: estado, code_challenge_method: 'S256', code_challenge: reto, show_dialog: 'false' });
-    res.writeHead(302, { Location: 'https://accounts.spotify.com/authorize?' + q });
-    return res.end();
-  }
-  if (p === '/api/spotify/token') {
-    try { const d = await tokenSpotify(); return json(res, d ? { access_token: d.access, vence: d.vence } : { conectado: false }); }
-    catch (e) { return json(res, { error: 'No pude renovar la sesión de Spotify: ' + e.message + '. Conéctala de nuevo.', conectado: false }, 400); }
-  }
-  if (p === '/api/spotify/salir' && m === 'POST') {
-    const d = leerSpotify(); delete d.refresh; delete d.access; guardarSpotify(d);
-    return json(res, { ok: true });
-  }
-  return json(res, { error: 'No existe' }, 404);
-}
-async function volverDeSpotify(req, res, url) {
-  const pagina = (ok, msg) => { res.writeHead(ok ? 200 : 400, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><meta charset="utf-8"><title>Spotify · J.C. Lyrics</title><body style="font:18px system-ui;background:#121212;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div><div style="font-size:54px">${ok ? '✓' : '⚠'}</div><p>${msg}</p><p style="color:#aaa;font-size:14px">Puedes cerrar esta ventana.</p></div><script>setTimeout(() => window.close(), ${ok ? 1500 : 60000})</script>`); };
-  const code = url.searchParams.get('code'), estado = url.searchParams.get('state'), error = url.searchParams.get('error');
-  if (error) return pagina(false, error === 'access_denied' ? 'No diste permiso a J.C. Lyrics en Spotify.' : 'Spotify dijo: ' + error);
-  if (!spotifyPendiente || estado !== spotifyPendiente.estado) return pagina(false, 'Este enlace ya se usó. Vuelve a pulsar «Conectar Spotify» en J.C. Lyrics.');
-  try {
-    const d = leerSpotify();
-    const j = await pedirTokenSpotify({ grant_type: 'authorization_code', code, redirect_uri: redirSpotify(), client_id: d.clientId, code_verifier: spotifyPendiente.verificador });
-    spotifyPendiente = null;
-    d.access = j.access_token; d.refresh = j.refresh_token; d.vence = Date.now() + (j.expires_in || 3600) * 1000;
-    guardarSpotify(d);
-    const msg = `event: spotify\ndata: {"conectado":true}\n\n`;
-    for (const r of clientesSSE) { try { r.write(msg); } catch {} }
-    return pagina(true, '¡Spotify quedó conectado con J.C. Lyrics!');
-  } catch (e) { registrarError('spotify', e); return pagina(false, 'No se pudo conectar: ' + e.message); }
-}
+// Guarda un archivo nuevo en Imágenes y videos sin pisar otro con el mismo nombre. Devuelve el nombre final.
 function listaMusica() {
   try { return fs.readdirSync(MUSICA).filter(n => /\.(mp3|m4a|aac|wav|ogg|flac|opus)$/i.test(n)).sort((a, b) => a.localeCompare(b, 'es')); } catch { return []; }
 }
@@ -1539,7 +1468,6 @@ async function api(req, res, url) {
     } catch (e) { return json(res, { error: e.message }, 400); }
   }
   if (p === '/api/ping') return json(res, { ok: true, version: VERSION });
-  if (p.startsWith('/api/spotify/')) return apiSpotify(req, res, p, m, url);
   if (p === '/api/registro' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
     let t = ''; try { t = fs.readFileSync(REGISTRO, 'utf8').slice(-20000); } catch {}
@@ -1627,7 +1555,6 @@ const servidor = http.createServer(async (req, res) => {
     if (p.startsWith('/fuentes-propias/')) return enviarArchivo(req, res, path.join(FUENTES, nombreSeguro(url.pathname.slice(17))));
     if (p === '/qr.svg') { res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-cache' }); return res.end(require('./public/qr.js').svg(url.searchParams.get('t') || '', 6)); }
     if (p.startsWith('/logos/')) return enviarArchivo(req, res, path.join(LOGOS, nombreSeguro(url.pathname.slice(7))));
-    if (p === '/spotify') return await volverDeSpotify(req, res, url);
     if (p.startsWith('/musica/')) return enviarArchivo(req, res, path.join(MUSICA, nombreSeguro(url.pathname.slice(8))));
     if (p.startsWith('/medios/')) return enviarArchivo(req, res, path.join(MEDIOS, nombreSeguro(url.pathname.slice(8))));
     const archivo = path.normalize(path.join(PUB, p));
@@ -1677,8 +1604,7 @@ servidor.listen(PUERTO, '0.0.0.0', () => {
   const panel = `http://localhost:${PUERTO}`;
   console.log(`\n  ${NOMBRE_APP} está funcionando`);
   console.log(`  Panel del operador:   ${panel}`);
-  console.log(`  Salida horizontal:    ${panel}/salida/horizontal`);
-  console.log(`  Salida vertical:      ${panel}/salida/vertical`);
+  console.log(`  Pantalla de salida:   ${panel}/salida/proyector`);
   for (const ip of ipsLocales()) console.log(`  Control por celular:  http://${ip}:${PUERTO}/control   (PIN: ${ajustes.pin})`);
   console.log('\n  Deja esta ventana abierta mientras usas la app. Para cerrar: Ctrl + C\n');
   if (!process.argv.includes('--no-abrir')) {

@@ -115,9 +115,9 @@
       const [c0, , c2, c3] = diseno.colores;
       const tema = { ...base, nombre: f.nombre, fondo: 'estudio:' + f.id, fondoVertical: '', estudio: f.diseno, colorFondo: c0, colorRef: c2, colorLuz2: c3, estilo: { ...(base.estilo || {}), acento: c3 } };
       const r = await postJSON('/api/temas', tema);
-      D.temas = r.temas; if (window.pintarSelectTema) pintarSelectTema();
-      await enviar({ tema: r.tema.id, fondo: null, usarFondoTema: true });
-      avisar(`Tema «${r.tema.nombre}» creado y en uso`);
+      D.temas = r.temas;
+      const nota = await usarTema(r.tema.id);
+      avisar(`Tema «${r.tema.nombre}» creado y en uso en todo${nota}`);
     } catch (e) { avisar(e.message, true); }
   };
 

@@ -14,29 +14,18 @@
 <header class="barra">
   <div class="marca"><span class="jc">J<i>.</i>C<i>.</i></span><span>Lyrics</span></div>
   <nav class="tabs-app" id="tabsApp">
-    <button class="activa" data-t="servicio" title="Proyectar en vivo">Servicio</button>
     <button data-t="editar" title="Editar la canción o el diseño que tienes abierto">Editar</button>
     <button data-t="pantallas" title="Proyector, TV, formato y margen">Pantallas</button>
-    <button data-t="ajustes" id="btnConfig" title="Configuración: celular y PIN, música, Biblias, atajos, respaldo">Ajustes</button>
+    <button data-t="ajustes" id="btnConfig" title="Configuración: PIN del celular, audio, Biblias, atajos, respaldo">Ajustes</button>
   </nav>
   <span class="flex"></span>
   <button class="btn sutil perfil" id="btnPerfil" title="Perfiles: cada uno recuerda tu tema, logo, salidas y atajos"><span class="ico-perfil"></span><span id="nombrePerfil">Perfil</span></button>
-  <label class="tema-sel">Tema
-    <select id="selTema" title="Cambia el estilo de todo lo que sale en pantalla"></select>
-  </label>
-  <label class="tema-sel">Canciones
-    <select id="selTemaCanciones" title="Tema solo para las letras de las canciones"></select>
-  </label>
-  <label class="tema-sel">Biblia
-    <select id="selTemaBiblia" title="Tema para los versículos (puede ser distinto al de las canciones)"></select>
-  </label>
   <button class="btn sutil" id="btnTemas" title="Ver todos los temas, crear o editar">Temas</button>
   <div class="menu-crear">
     <button class="btn primario" id="btnCrear" title="Fondos con IA, anuncios rápidos, códigos QR y Google Drive">✦ Crear</button>
     <div class="menu-pop" id="menuCrear" hidden>
       <button data-crear="estudio"><b>Estudio de fondos</b><span>Diseña fondos en movimiento: estilo, colores y acabado</span></button>
       <button data-crear="ia"><b>Fondo con IA</b><span>Describe el fondo y la IA lo dibuja</span></button>
-      <button data-crear="rapido"><b>Fondo rápido</b><span>Sin internet, con los colores que elijas</span></button>
       <button data-crear="anuncio"><b>Anuncio rápido</b><span>Título, fecha y lugar: listo para proyectar</span></button>
       <button data-crear="qr"><b>Código QR</b><span>Enlace, WhatsApp o wifi para escanear</span></button>
       <button data-crear="drive"><b>Traer de Google Drive</b><span>Por link o desde tu carpeta de Drive</span></button>
@@ -46,8 +35,6 @@
   <div class="reloj" id="reloj"></div>
   <button class="btn sutil" id="btnActualizar" title="Buscar actualizaciones">↻<span class="punto-nuevo" hidden></span></button>
   <button class="btn sutil" id="btnCerrarApp" title="Cerrar J.C. Lyrics por completo">Cerrar</button>
-  <button class="btn sutil" id="btnSalidas" hidden>Salidas</button>
-  <button class="btn sutil" id="btnAyuda" hidden>Atajos</button>
 </header>
 
 <main class="principal">
@@ -79,10 +66,10 @@
       <div class="vacio">
         <h2>¿Cómo se usa?</h2>
         <ol>
-          <li>Elige algo a la izquierda: una canción, una cita de la Biblia o un medio.</li>
+          <li>Elige algo en la biblioteca de abajo: una canción, una cita de la Biblia, una imagen o un video.</li>
           <li>Haz clic en una diapositiva para ponerla <b>al aire</b>.</li>
           <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
-          <li>Arma el orden del servicio a la derecha antes de empezar.</li>
+          <li>Arma el orden del servicio en la lista de la izquierda antes de empezar.</li>
         </ol>
       </div>
     </div>
@@ -114,7 +101,6 @@
       </div>
       <div class="vista-encab"><span class="punto-vivo"></span> Salida
         <button class="btn mini" id="btnAcomodar" title="Mueve y cambia el tamaño de la letra y del logo arrastrándolos en la pantalla">✥ Acomodar</button>
-        <div class="segmento" id="segVista" hidden><button data-v="horizontal" class="activa">Horizontal</button></div>
       </div>
       <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
       <div class="barra-video" id="barraVideo" hidden>
@@ -157,8 +143,7 @@
     </div>
     <div class="panel-der pop-musica" data-p="musica" hidden>
       <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
-      <div class="mus-fuentes"><button class="btn mini primario" id="musArchivo" title="Música de tu computadora (MP3)">＋ Agregar MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden><span class="pista">Los videos de YouTube están en Medios → En línea</span></div>
-      <input id="musLink" hidden><button id="musPoner" hidden></button>
+      <div class="mus-fuentes"><button class="btn mini primario" id="musArchivo" title="Música de tu computadora (MP3)">＋ Agregar MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden><span class="pista">Los videos de YouTube están en Imágenes y videos → En línea</span></div>
       <div id="musLista" class="mus-lista"></div>
     </div>
     <div class="panel-der" data-p="escenario" hidden>
@@ -181,8 +166,7 @@
       <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos" title="Centro o esquinas, con o sin el nombre de los pastores">Centro / esquinas…</button></div>
       <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
       <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
-      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span>
-        <span class="ctl-video" id="ctlVideo" hidden><button class="btn mini" data-ctl="play" title="Reproducir">▶</button><button class="btn mini" data-ctl="pausa" title="Pausa">❚❚</button><button class="btn mini" data-ctl="reiniciar" title="Desde el inicio">⟲</button><button class="btn mini" data-ctl="silencio" id="btnMudo" title="Silenciar">🔊</button></span></div>
+      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span></div>
       <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
     </div>
     <div class="estilo-rapido panel-der" data-p="estilo" hidden>
@@ -259,7 +243,7 @@
         <div class="medios-barra" data-para="todo imagen video">
           <div class="soltar" id="zonaSoltar"><button class="btn primario" id="btnSubir">＋ Subir imágenes o videos</button> <small>o arrástralos aquí</small>
             <input type="file" id="archivoMedio" accept="image/*,video/*" multiple hidden></div>
-          <button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button><button class="btn" data-crear="rapido">Fondo rápido</button>
+          <button class="btn" data-crear="drive">Google Drive</button><button class="btn" data-crear="ia">Fondo con IA</button>
           <button class="btn" id="btnVerAnuncios" disabled>Ver seleccionados como anuncios</button>
           <span class="pista medios-pista">Clic en un video o imagen: queda de fondo y la letra sigue igual · «Pantalla completa»: lo tapa todo (anuncios)</span>
           <label class="ajuste-medios">Si no son Full HD
@@ -448,12 +432,6 @@
           <button type="button" class="btn" id="galExportar" title="Guardar el tema en un archivo para pasarlo a otra computadora">Exportar</button>
           <button type="button" class="btn peligro" id="galBorrar">Borrar</button>
         </div>
-        <div class="gal-vel">
-          <div class="pista">Velocidad (para todo lo que sale en pantalla)</div>
-          <label>Animación de las letras <select id="galVelLetras"></select></label>
-          <label>Movimiento del fondo <select id="galVelFondo"></select></label>
-          <label>Cambio entre diapositivas <select id="galVelTrans"></select></label>
-        </div>
       </div>
       <div id="galEditor" class="gal-editor" hidden>
         <input id="geNombre" class="titulo-editable" title="Nombre del tema">
@@ -481,21 +459,20 @@
     <h2>Perfiles</h2>
     <p class="pista">Un perfil recuerda el <b>tema</b>, el tema de la <b>Biblia</b>, el <b>logo</b>, las <b>salidas</b>, los <b>atajos</b> y las <b>versiones</b> de la Biblia. Úsalos para cada tipo de servicio (Domingo, Jóvenes, Navidad) o para cada persona que proyecta. Lo que cambies mientras un perfil está en uso se guarda en ese perfil.</p>
     <ul class="lista perfiles" id="listaPerfiles"></ul>
-    <div class="fila"><input id="nuevoPerfil" placeholder="Nombre del perfil: Domingo, Jóvenes, Transmisión…"><button type="button" class="btn primario" id="btnCrearPerfil">Crear con lo que tengo ahora</button></div>
+    <div class="fila"><input id="nuevoPerfil" placeholder="Nombre del perfil: Domingo, Jóvenes, Navidad…"><button type="button" class="btn primario" id="btnCrearPerfil">Crear con lo que tengo ahora</button></div>
     <div class="botones"><span class="flex"></span><button class="btn" value="ok">Listo</button></div>
   </form>
 </dialog>
 
 <dialog id="dlgFondos" class="ventana ancha">
   <form method="dialog">
-    <div class="fila"><h2 class="flex">Crear un fondo</h2>
-      <div class="segmento grande" id="fdModo"><button type="button" data-m="ia" class="activa">Con IA</button><button type="button" data-m="rapido">Rápido (sin internet)</button></div></div>
+    <h2>Fondo con IA</h2>
     <div class="fd-cuerpo">
       <div class="fd-opciones">
-        <div data-modo="ia">
+        <div>
           <label>Describe el fondo <textarea id="iaPrompt" rows="3" placeholder="Una cruz en una colina al amanecer, con luz dorada y nubes suaves"></textarea></label>
           <div class="ideas" id="iaIdeas"></div>
-          <div class="dos"><label>Formato <select id="iaFormato"><option value="horizontal">Horizontal (proyector, Facebook)</option><option value="vertical">Vertical (TikTok, Instagram)</option></select></label>
+          <div class="dos"><label>Formato <select id="iaFormato"><option value="horizontal">Horizontal (proyector)</option><option value="vertical">Vertical (9:16)</option></select></label>
             <label>Motor <span class="pista" id="iaMotorTxt"></span></label></div>
           <div class="fila"><button type="button" class="btn primario" id="iaCrear">✦ Crear fondo</button><button type="button" class="btn sutil" id="iaAjustesBtn">Ajustes de IA</button></div>
           <div class="ia-ajustes" id="iaAjustes" hidden>
@@ -507,19 +484,11 @@
             <div class="fila"><span class="flex"></span><button type="button" class="btn" id="iaGuardarAjustes">Guardar ajustes</button></div>
           </div>
         </div>
-        <div data-modo="rapido" hidden>
-          <label>Estilo <select id="frEstilo"></select></label>
-          <div class="paletas" id="frPaletas"></div>
-          <div class="tres"><label>Color base <input type="color" id="frC1"></label><label>Luz 1 <input type="color" id="frC2"></label><label>Luz 2 <input type="color" id="frC3"></label></div>
-          <div class="dos"><label>Viñeta (bordes oscuros) <input type="range" id="frVineta" min="0" max="1" step=".05" value=".4"></label><label>Grano <input type="range" id="frGrano" min="0" max="1" step=".05" value=".2"></label></div>
-          <div class="fila"><button type="button" class="btn" id="frOtra">↻ Otra versión</button><span class="flex"></span></div>
-        </div>
       </div>
       <div class="fd-previa">
         <div class="previa-estilo" id="fdPrevia"><div class="lienzo-previa" id="fdLienzo"></div><div class="cargando" id="fdCargando" hidden><span></span>Creando…</div></div>
         <div class="fila fd-acciones">
           <button type="button" class="btn vivo" id="fdAire">Usar de fondo ahora</button>
-          <button type="button" class="btn" id="fdGuardar">Guardar en Multimedia</button>
           <span class="flex"></span>
         </div>
         <p class="pista" id="fdNota"></p>
@@ -580,7 +549,7 @@
         <div class="qr-previa"><canvas id="qrCanvas" width="1080" height="1080"></canvas></div>
         <div class="fila fd-acciones">
           <button type="button" class="btn vivo" id="qrAire">Proyectar</button>
-          <button type="button" class="btn" id="qrGuardar">Guardar en Multimedia</button>
+          <button type="button" class="btn" id="qrGuardar">Guardar en Imágenes y videos</button>
           <button type="button" class="btn" id="qrDescargar">Descargar PNG</button>
           <button type="button" class="btn" id="qrDiseno">Abrir en el editor</button>
         </div>
@@ -597,7 +566,7 @@
     <div class="caja-drive">
       <h3>Con un link</h3>
       <p class="pista">En Drive: clic derecho en la imagen, video o carpeta → <b>Compartir</b> → acceso: <b>Cualquier persona con el enlace</b> → <b>Copiar enlace</b>. Pégalo aquí.</p>
-      <div class="fila"><input id="driveLink" placeholder="https://drive.google.com/…"><button type="button" class="btn primario" id="driveTraer">Traer a Multimedia</button><label class="chk"><input type="checkbox" id="driveAire"> y ponerlo al aire</label></div>
+      <div class="fila"><input id="driveLink" placeholder="https://drive.google.com/…"><button type="button" class="btn primario" id="driveTraer">Traer a Imágenes y videos</button><label class="chk"><input type="checkbox" id="driveAire"> y ponerlo al aire</label></div>
     </div>
     <div class="caja-drive">
       <h3>Tu Drive en esta computadora</h3>
@@ -617,9 +586,8 @@
     <div class="config-cuerpo">
       <nav class="config-nav" id="cfgNav">
         <button type="button" data-s="pantallas" class="activa">🖥 Pantallas y salidas</button>
-        <button type="button" data-s="celular">📱 Celular y PIN</button>
+        <button type="button" data-s="celular">📱 PIN del celular</button>
         <button type="button" data-s="audio">🔊 Audio</button>
-        <button type="button" data-s="musica">♫ Música</button>
         <button type="button" data-s="biblias">📖 Biblias</button>
         <button type="button" data-s="general">⚙ General</button>
         <button type="button" data-s="respaldo">💾 Respaldo</button>
@@ -633,16 +601,12 @@
         <p class="pista">Formato (16:9 o proyector antiguo 4:3), margen si el proyector corta los bordes y capas.</p>
         <div id="cfgSalidas" class="cfg-lista"></div>
         <div class="fila"><button type="button" class="btn primario" id="cfgEditarSalidas">Editar salidas, formato y margen…</button></div>
-        <h3>Imágenes y videos que no son 16:9</h3>
-        <select id="cfgAjuste"><option value="difuminado">Completas, con los lados difuminados (recomendado)</option><option value="llenar">Llenar la pantalla (recorta un poco)</option><option value="barras">Completas con barras negras</option><option value="estirar">Estirar (deforma)</option></select>
       </div>
       <div class="config-sec" data-s="celular" hidden>
-        <h3>Controlar desde el celular</h3>
-        <div class="cfg-celular"><div id="cfgQR" class="cel-qr grande"></div>
-          <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b> que esta computadora.</li><li>Escanea el código con la cámara.</li><li>La primera vez te pide el PIN.</li><li>Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
-          <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
-          <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
-          <div id="cfgURL" class="cel-url"></div></div></div>
+        <h3>PIN del celular</h3>
+        <p class="pista">Es el número que pide el teléfono la primera vez que entra. El código QR para conectarlo está en <b>📱 Celular</b>, a la derecha del panel.</p>
+        <div class="cfg-pin">PIN <b id="cfgPin">—</b></div>
+        <div class="fila"><input id="cfgPinNuevo" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (4 a 8 números)" size="22"><button type="button" class="btn" id="cfgPinGuardar">Cambiar</button><button type="button" class="btn sutil" id="cfgPinAzar">Uno al azar</button></div>
       </div>
       <div class="config-sec" data-s="audio" hidden>
         <h3>Salida de audio</h3>
@@ -655,11 +619,6 @@
         <div class="cfg-audio-fila"><select id="cfgEntrada"><option value="">Entrada predeterminada</option></select><button type="button" class="btn" id="cfgEntradaProbar">Probar entrada</button></div>
         <div class="medidor"><i id="cfgNivel"></i></div>
       </div>
-      <div class="config-sec" data-s="musica" hidden>
-        <h3>Música de fondo</h3>
-        <p>Abre <b>♫ Música</b> (a la derecha) y agrega tus MP3. Cada uno tiene su volumen. Suena en esta computadora, no en la pantalla. Los videos y la música de YouTube están en <b>Medios → En línea</b>.</p>
-        <div class="fila"><button type="button" class="btn primario" id="cfgAbrirMusica">Abrir Música</button></div>
-      </div>
       <div class="config-sec" data-s="biblias" hidden>
         <h3>Tus Biblias</h3>
         <p class="pista">Arrastra aquí un archivo (XML, JSON, MySword, e-Sword, MyBible, USFM, texto) o un ZIP, RAR o 7z con varias.</p>
@@ -669,8 +628,6 @@
       <div class="config-sec" data-s="general" hidden>
         <h3>Actualizaciones</h3>
         <div class="fila"><span id="cfgVer2"></span><button type="button" class="btn" id="cfgBuscarAct">Buscar actualizaciones</button></div>
-        <h3>Aplicación</h3>
-        <div class="fila"><button type="button" class="btn" id="cfgInstalar">Instalar como aplicación</button><span class="pista" id="cfgInstalarTxt"></span></div>
         <h3>Apariencia y atajos</h3>
         <div class="fila"><button type="button" class="btn" id="cfgTemas">Temas…</button><button type="button" class="btn" id="cfgLogos">Logos…</button><button type="button" class="btn" id="cfgPerfiles">Perfiles…</button><button type="button" class="btn" id="cfgAtajos">Atajos de teclado…</button></div>
         <h3>Si algo falla</h3>
@@ -706,10 +663,6 @@
     <p class="pista">Cada salida es una pantalla: el proyector u otra TV. Elige qué capas muestra cada una. Apaga una salida para que no muestre nada.</p>
     <div class="tabla-salidas"><table class="salidas" id="tablaSalidas"></table></div>
     <div class="fila"><button type="button" class="btn" id="btnNuevaSalida">+ Agregar salida</button><span class="flex"></span></div>
-
-    <h3>Desde el celular (Android o iPhone)</h3>
-    <p>Conecta el teléfono al mismo wifi y abre esta dirección. Te pedirá el PIN <b class="pin" id="pinCelular"></b> la primera vez. En el teléfono, usa «Agregar a pantalla de inicio» para tenerla como app.</p>
-    <div class="qr-fila"><div id="qrCelular"></div><div id="ipsCelular"></div></div>
     <div class="botones"><span class="flex"></span><button class="btn primario" value="ok">Listo</button></div>
   </form>
 </dialog>
@@ -800,7 +753,7 @@
     <div class="botones"><button type="button" class="btn" id="btnAtajosDefecto">Volver a las teclas de fábrica</button><span class="flex"></span><button class="btn primario" value="ok">Listo</button></div>
   </form>
 </dialog>
-<div class="captura" id="captura"><div><div class="grande-txt">Presiona la tecla…</div><div class="pista">Esc para cancelar · Retroceso para dejarla sin tecla</div></div></div>
+<dialog class="captura" id="captura"><div><div class="grande-txt">Presiona la tecla…</div><div class="pista">Esc para cancelar · Retroceso para dejarla sin tecla</div></div></dialog>
 
 <dialog id="dlgDiseno" class="editor-diseno">
   <div class="ed-barra">

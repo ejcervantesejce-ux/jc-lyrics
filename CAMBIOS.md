@@ -1,5 +1,27 @@
 # Novedades de J.C. Lyrics
 
+## 0.14.0
+Revisión completa: se corrigieron fallos y se quitó lo repetido y lo que ya no servía.
+
+**Arreglado**
+- **Elegir un tema siempre cambia la letra y el fondo**, desde la tira, la galería, un atajo o el celular. Antes, «Usar para todo» a veces no hacía nada y otras veces cambiaba solo la letra. Las canciones con tema guardado se quedan con el suyo (y la app te avisa).
+- Al guardar un tema que usas solo en la Biblia o en las canciones, sigue solo ahí.
+- «Presiona la tecla…» al crear un atajo ya sale encima; antes quedaba escondido.
+- Estilo → Fondo abre directo los fondos animados.
+- El proyector ya no gasta nada cuando la pantalla está quieta, y nota mejor cuándo la computadora va lenta.
+- Textos de ayuda y manual al día.
+
+**Quitado por estar repetido** (entre paréntesis, dónde sigue)
+- Los 3 menús de temas de arriba (tira de temas y botón Temas).
+- La velocidad en la galería de temas (✨ Estilo).
+- El código QR en Ajustes y en Salidas (📱 Celular; el PIN se cambia en Ajustes).
+- Los botones de video en Capas (barra debajo de la Salida).
+- El ajuste de imágenes que no son Full HD en Ajustes (Imágenes y videos).
+- Fondo rápido (✦ Crear → Estudio de fondos).
+
+**Quitado porque ya no servía**
+- La pestaña «Servicio» de arriba, «Instalar como aplicación», la sección Música de Ajustes y restos de Spotify y OBS.
+
 ## 0.13.0
 - **Fondos como en Holyrics**: en Imágenes y videos, un clic en un video o imagen lo pone **solo de fondo**; el tema y la letra siguen igual. El que está puesto se marca en verde con «FONDO».
 - Al pasar el mouse: «Pantalla completa» (tapa todo, para anuncios) y 👁 (verlo en el Previo). «Borrar» pasó al clic derecho para no borrar sin querer.

@@ -224,7 +224,7 @@
         <div class="seg" id="velFondo"><button data-v="0">Quieto</button><button data-v=".5">Lento</button><button data-v="1">Normal</button><button data-v="1.5">Rápido</button><button data-v="2">Muy rápido</button></div></div>
       <div class="campo">Cambio entre diapositivas
         <div class="seg" id="velTrans"><button data-v=".5">Lento</button><button data-v="1">Normal</button><button data-v="1.5">Rápido</button><button data-v="2">Muy rápido</button></div></div>
-      <label class="campo">Tema <select id="temaSel"></select></label>
+      <label class="campo">Tema para todo <select id="temaSel"></select></label>
       <div class="r2"><label class="campo">Canciones <select id="temaCanc"></select></label><label class="campo">Biblia <select id="temaBib"></select></label></div>
     </div>
     <div class="tarjeta">
@@ -468,9 +468,10 @@ document.querySelectorAll('#velFondo button').forEach(b => b.onclick = () => for
 document.querySelectorAll('#velTrans button').forEach(b => b.onclick = () => forzar({ velTrans: Number(b.dataset.v) }));
 $('animSel').replaceChildren(new Option('Como el tema y la canción', ''), ...((window.JC && JC.ANIMACIONES) || []).map(a => new Option(a.nombre || a[1], a.id || a[0])));
 $('animSel').onchange = e => { forzar({ animacion: e.target.value }); toast(e.target.value ? 'Animación: ' + e.target.selectedOptions[0].text : 'Animación del tema'); };
-$('temaSel').onchange = e => { vivoSet({ tema: e.target.value }); toast('Tema cambiado'); };
-$('temaCanc').onchange = e => vivoSet({ temaCanciones: e.target.value });
-$('temaBib').onchange = e => vivoSet({ temaBiblia: e.target.value });
+// Lo pone la computadora, igual que desde la galería: así cambian la letra y también el fondo
+$('temaSel').onchange = e => { control('tema', { id: e.target.value, alcance: 'todo' }); toast('Tema en todo: ' + e.target.selectedOptions[0].text); };
+$('temaCanc').onchange = e => { control('tema', { id: e.target.value, alcance: 'canciones' }); toast(e.target.value ? 'Canciones: ' + e.target.selectedOptions[0].text : 'Canciones: igual que el tema'); };
+$('temaBib').onchange = e => { control('tema', { id: e.target.value, alcance: 'biblia' }); toast(e.target.value ? 'Biblia: ' + e.target.selectedOptions[0].text : 'Biblia: igual que el tema'); };
 
 // ---------- datos
 let cargando = null;

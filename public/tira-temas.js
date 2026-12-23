@@ -23,11 +23,13 @@
   }
   window.temaDe = temaDe;
 
+  // A qué se aplica un tema cuando lo abierto no es una canción
+  const alcanceDe = p => p && p.tipo === 'biblia' ? 'biblia' : p && (vivo.temaCanciones || vivo.temaBiblia) ? 'general' : 'todo';
   async function elegir(t) {
     const c = cancionDe(pres);
-    // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (así sale como en el Previo)
-    if (vivo.fondo || (c && vivo.fondoCanciones)) await enviar({ fondo: null, ...(c ? { fondoCanciones: null } : {}), usarFondoTema: true });
     if (c) {
+      // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (así sale como en el Previo)
+      if (vivo.fondo || vivo.fondoCanciones) await enviar({ fondo: null, fondoCanciones: null, usarFondoTema: true });
       // Solo esta canción (como Holyrics)
       temasTemporales[c.id] = t.id; pres.temaId = t.id;
       if ($('ttGuardar').checked) {
@@ -35,18 +37,22 @@
       }
       if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = t.id; alAire(presVivo, idxVivo); }
       avisar(`«${c.titulo}»: tema ${t.nombre}` + ($('ttGuardar').checked ? ' (guardado)' : ''));
-    } else if (pres && pres.tipo === 'biblia') {
-      await enviar({ temaBiblia: t.id }); avisar(`Biblia: tema ${t.nombre}`);
     } else {
-      await enviar({ tema: t.id }); avisar(`Tema ${t.nombre}`);
+      const a = alcanceDe(pres), nota = await usarTema(t.id, a);
+      avisar((a === 'biblia' ? 'Biblia: tema ' : a === 'general' ? 'Textos y avisos: tema ' : 'Tema en todo: ') + t.nombre + nota);
     }
+    marcar(); pintarTemaDiapos();
+  }
+  async function todasLasCanciones(t) {
+    const nota = await usarTema(t.id, 'canciones');
+    avisar('Todas las canciones: tema ' + t.nombre + nota);
     marcar(); pintarTemaDiapos();
   }
   function verPrevio(t) {
     if (!window.previo) return elegir(t);
     const c = cancionDe(pres);
-    const para = c ? `«${c.titulo}»` : pres && pres.tipo === 'biblia' ? 'la Biblia' : 'todo';
-    previo.mostrar({ nombre: t.nombre, tema: t, botones: [['✓ Usar en ' + para, 'primario', () => elegir(t)], ...(c ? [['Todas las canciones', '', () => enviar({ temaCanciones: t.id }).then(() => { avisar('Todas las canciones: tema ' + t.nombre); marcar(); })]] : [])] });
+    const para = c ? `«${c.titulo}»` : ({ biblia: 'la Biblia', general: 'textos y avisos', todo: 'todo' })[alcanceDe(pres)];
+    previo.mostrar({ nombre: t.nombre, tema: t, botones: [['✓ Usar en ' + para, 'primario', () => elegir(t)], ...(c ? [['Todas las canciones', '', () => todasLasCanciones(t)]] : [])] });
     document.querySelectorAll('.tt-item.en-previo').forEach(n => n.classList.remove('en-previo'));
     const it = TT.items.get(t.id); if (it) it.nodo.classList.add('en-previo');
   }
@@ -68,12 +74,7 @@
     marcar(); pintarTemaDiapos();
   };
   // El tema de esta canción para todas las canciones
-  $('ttTodas').onclick = async () => {
-    const t = temaDe(pres); if (!t.id) return;
-    await enviar({ temaCanciones: t.id });
-    avisar(`Todas las canciones: tema ${t.nombre}`);
-    marcar();
-  };
+  $('ttTodas').onclick = () => { const t = temaDe(pres); if (t.id) return todasLasCanciones(t); };
 
   function item(t) {
     const clave = JSON.stringify(t);
