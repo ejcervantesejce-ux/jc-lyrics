@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.15.2
+- J.C. Lyrics ya es de código abierto: licencia GNU GPL versión 2 o posterior, la misma de JC Stream. El enlace al código está en Ajustes, debajo del menú.
+
 ## 0.15.1
 - El fondo en «Quieto» (✨ Estilo → Velocidad) ya no gasta procesador: antes seguía dibujando lo mismo. Úsalo si la computadora va lenta.
 - «Renombrar» un perfil no funcionaba en el programa instalado.

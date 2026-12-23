@@ -549,6 +549,7 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .config-nav button { text-align: left; background: none; border: 0; color: var(--texto); font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .config-nav button:hover { background: var(--panel2); }
 .config-nav button.activa { background: var(--azul); color: #fff; }
+.config-nav .cfg-licencia { margin: auto 0 0; padding: 12px 4px 0; font-size: 12px; } .config-nav .cfg-licencia a { color: inherit; }
 .config-sec { padding: 6px 22px 22px; overflow: auto; }
 .config-sec h3 { margin: 18px 0 6px; }
 .config-sec .fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
@@ -566,7 +567,7 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .cel-qr.grande img { width: 220px; height: 220px; padding: 10px; }
 .cfg-pin { font-size: 15px; margin: 14px 0 4px; }
 .cfg-pin b { font-size: 34px; letter-spacing: .18em; color: #d6b26a; margin-left: 8px; font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .config-cuerpo { grid-template-columns: 1fr; } .config-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); } }
+@media (max-width: 760px) { .config-cuerpo { grid-template-columns: 1fr; } .config-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--borde); } .config-nav .cfg-licencia { min-width: 220px; margin: 0; padding: 4px; } }
 #btnAyuda[hidden] { display: none !important; }
 
 .banner-conexion { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; gap: 12px; align-items: center; background: #2a1517; border: 1px solid #a33; border-radius: 12px; padding: 10px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); max-width: 640px; }

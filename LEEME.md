@@ -112,3 +112,8 @@ Todo se guarda en la carpeta `datos/`: canciones, estilos, diseños, servicio, t
 - El código es propio. Se inspira en las ideas de ProPresenter, Holyrics y FreeShow, pero no copia código de ninguno.
 - Fuentes incluidas: Montserrat, Lora, Poppins y Anton, todas con licencia libre OFL.
 - Para leer PDF se incluye pdf.js de Mozilla (licencia Apache 2.0, en public/vendor/pdfjs).
+
+## Licencia
+J.C. Lyrics es software libre: puedes usarlo, copiarlo, cambiarlo y compartirlo con los términos de la licencia GNU GPL, versión 2 o (si prefieres) cualquier versión posterior. Se entrega sin ninguna garantía. El texto completo está en `LICENSE`.
+
+Las letras de `public/fuentes` tienen sus propias licencias (en los archivos `OFL-*.txt`) y PDF.js usa la licencia Apache 2.0 (`public/vendor/pdfjs/LICENSE`). Los nombres y logos de cada iglesia son de esa iglesia y no forman parte de esta licencia.
