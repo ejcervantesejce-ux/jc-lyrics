@@ -44,13 +44,13 @@
   @keyframes jc-latido { 0% { transform: scale(1.6); opacity: 0; filter: blur(12px); } 25% { opacity: 1; filter: none; } 100% { transform: scale(1); opacity: 1; } }
   #cuenta .final { font-size: 170px; font-weight: 800; text-align: center; line-height: 1.05; padding: 0 80px; animation: jc-latido 1.2s ease-out; }
   #logo { position: absolute; inset: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); transition: opacity .5s ease; }
-  #logoPie { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font: 700 1em 'Montserrat', Arial, sans-serif; letter-spacing: .28em; text-transform: uppercase; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
+  #logoPie { position: absolute; left: 0; right: 0; text-align: center; color: #fff; font: 700 1em 'Montserrat', Arial, sans-serif; letter-spacing: .28em; text-transform: uppercase; white-space: pre-line; line-height: 1.35; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
   #logoPie::before { content: ''; display: block; width: 2.2em; height: .09em; margin: 0 auto .7em; background: var(--pie-acento, #e7c36a); border-radius: 1em; }
   #logoPie.izq { text-align: left; } #logoPie.izq::before { margin-left: 0; }
   #logoPie.der { text-align: right; } #logoPie.der::before { margin-right: 0; }
-  #logoPie.esq { letter-spacing: .18em; white-space: nowrap; }
+  #logoPie.esq { letter-spacing: .18em; white-space: pre; }
   #logoPie.esq::before { margin-bottom: .45em; }
-  /* Fondo azul oscuro detrás del logo grande (no molesta la vista como el blanco) */
+  /* Fondo oscuro detrás del logo grande (no molesta la vista como el blanco) */
   #logoFondo { position: absolute; inset: 0; background:
       radial-gradient(ellipse 55% 45% at 50% 42%, rgba(80,150,255,.28), transparent 70%),
       radial-gradient(ellipse 120% 90% at 50% 40%, #12366f 0%, #0a2150 40%, #061336 70%, #030a1f 100%); }
@@ -460,13 +460,18 @@
     pintarTexto(e);
     // Logo
     const logo = $('logo');
-    const lc = e.logoCfg || { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
+    const lc = e.logoCfg || { nombre: '', posicion: 'abajo-izq', tamano: 12 };
+    const ig = e.iglesia || {}, sinLogo = !lc.nombre && !!ig.nombre; // sin logo subido: sale el nombre de la iglesia
     const ml = !camara && !vertical && lc.posicion !== 'centro' && e.marco && e.marco.logo;
-    const cl = JSON.stringify([lc, camara, vertical, ml]);
+    const cl = JSON.stringify([lc, camara, vertical, ml, ig]);
     if (cl !== claveLogo) {
       claveLogo = cl;
-      const nuevoSrc = '/logos/' + encodeURIComponent(lc.nombre);
-      if (logo.getAttribute('src') !== nuevoSrc) logo.setAttribute('src', nuevoSrc);
+      const nuevoSrc = lc.nombre ? '/logos/' + encodeURIComponent(lc.nombre) : '';
+      logo.style.display = nuevoSrc ? '' : 'none';
+      if (!nuevoSrc) logo.removeAttribute('src'); else if (logo.getAttribute('src') !== nuevoSrc) logo.setAttribute('src', nuevoSrc);
+      // Fondo del logo grande: el color de la iglesia (sin color elegido, el azul de siempre)
+      $('logoFondo').style.background = ig.color ? `radial-gradient(ellipse 55% 45% at 50% 42%, rgba(255,255,255,.16), transparent 70%), radial-gradient(ellipse 120% 90% at 50% 40%, ${ig.color} 0%, ${ig.color}cc 45%, ${ig.color}66 100%), #000` : '';
+      const pieTxt = [sinLogo ? ig.nombre : '', lc.pie || ''].map(x => String(x).trim()).filter(Boolean).join('\n');
       const alto = Math.round(H * (lc.tamano || 12) / 100 * (vertical ? 0.62 : 1)), margen = Math.round(H * (vertical ? 0.03 : 0.05));
       let [vert, lado] = (lc.posicion || 'abajo-izq').split('-');
       if (camara && vert === 'abajo') vert = 'arriba'; // sobre la cámara, abajo va la barra de la letra
@@ -475,16 +480,16 @@
       pie.className = '';
       if (lc.posicion === 'centro') {
         // Logo grande en el centro, con un nombre debajo si se eligió (por ejemplo, el del pastor)
-        const conPie = !!(lc.pie && String(lc.pie).trim());
-        const grande = Math.round(H * (vertical ? 0.26 : conPie ? 0.36 : 0.44));
+        const conPie = !!pieTxt;
+        const grande = sinLogo ? 0 : Math.round(H * (vertical ? 0.26 : conPie ? 0.36 : 0.44));
         Object.assign(logo.style, { height: grande + 'px', left: '50%', right: 'auto', bottom: 'auto', top: (conPie ? 44 : 50) + '%', transform: 'translate(-50%, -50%)' });
-        pie.hidden = !conPie; pie.textContent = conPie ? lc.pie : '';
-        Object.assign(pie.style, { fontSize: Math.round(H * (vertical ? 0.028 : 0.042)) + 'px', left: '0', right: '0', bottom: 'auto', top: `calc(${conPie ? 44 : 50}% + ${Math.round(grande / 2 + H * 0.04)}px)` });
+        pie.hidden = !conPie; pie.textContent = pieTxt;
+        Object.assign(pie.style, { fontSize: Math.round(H * (vertical ? 0.028 : 0.042) * (sinLogo ? 1.5 : 1)) + 'px', left: '0', right: '0', bottom: 'auto', top: `calc(${conPie ? 44 : 50}% + ${Math.round(grande / 2 + H * 0.04)}px)` });
       } else {
         // En una esquina, con o sin el nombre debajo del logo
-        const conPie = !!(lc.pie && String(lc.pie).trim());
+        const conPie = !!pieTxt;
         const tamPie = Math.round(H * (vertical ? 0.016 : 0.022)), altoPie = conPie ? Math.round(tamPie * 2.3) : 0;
-        pie.hidden = !conPie; pie.textContent = conPie ? lc.pie : '';
+        pie.hidden = !conPie; pie.textContent = pieTxt;
         Object.assign(logo.style, { height: alto + 'px', left: 'auto', right: 'auto', top: 'auto', bottom: 'auto', transform: '' });
         logo.style[lado === 'der' ? 'right' : 'left'] = margen + 'px';
         logo.style[vert === 'arriba' ? 'top' : 'bottom'] = (margen + (vert === 'arriba' ? 0 : altoPie)) + 'px';
@@ -563,7 +568,7 @@
     const estilo = camara ? 'minimal' : (c.estilo || 'grande');
     const gigante = c.gigante && s <= 10 && s > 0 && !camara;
     const modo = final ? 'final' : gigante ? 'gigante' : estilo;
-    const logoG = modo === 'gigante' && c.logoGrande !== false && estado.logoCfg !== null ? '/logos/' + encodeURIComponent(((estado.logoCfg) || { nombre: 'logo_LR_Peten_blanco.png' }).nombre) : '';
+    const logoG = modo === 'gigante' && c.logoGrande !== false && estado.logoCfg && estado.logoCfg.nombre ? '/logos/' + encodeURIComponent(estado.logoCfg.nombre) : '';
     const clave = JSON.stringify([modo, c.titulo, c.final, tema.fuente, color, acento, vertical, logoG]);
     const base = vertical ? 200 : 260;
     if (clave !== claveCuenta) {

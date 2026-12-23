@@ -32,6 +32,7 @@ function cargarActualizador() {
 // Pantalla del teléfono: la ventana (o pantalla) que se eligió en el panel para mostrar en el proyector
 let capturaElegida = '';
 global.jcElectron = {
+  pruebas: false,   // true = también recibe las versiones de prueba
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
   // Ventanas abiertas en la computadora (con miniatura) para elegir la del teléfono
   async ventanas() {
@@ -57,9 +58,10 @@ global.jcElectron = {
   async actualizar() {
     const au = cargarActualizador();
     if (!au) return { instalada: false, electron: true, mensaje: 'Este programa no puede actualizarse solo. Descarga la versión nueva desde la página de J.C. Lyrics.' };
+    au.allowPrerelease = !!this.pruebas; // versiones de prueba, si se pidieron en Ajustes → General
     if (process.platform === 'darwin') {
       // En Mac, sin firma de Apple, el instalador no se puede cambiar solo: se abre la página de descarga
-      shell.openExternal('https://github.com/ejcervantesejce-ux/jc-lyrics/releases/latest');
+      shell.openExternal('https://github.com/ejcervantesejce-ux/jc-lyrics/releases' + (this.pruebas ? '' : '/latest'));
       return { instalada: false, electron: true, mensaje: 'Se abrió la página de descarga. Baja el .dmg nuevo y reemplaza la app.' };
     }
     const r = await au.checkForUpdates();
@@ -179,5 +181,5 @@ app.whenReady().then(() => {
   // Arranca el servidor de siempre (avisa con jcElectron.listo cuando ya escucha)
   require(path.join(__dirname, '..', 'server.js'));
   // Revisa actualizaciones del instalador en Windows al abrir
-  if (process.platform === 'win32' && app.isPackaged) { const au = cargarActualizador(); if (au) au.checkForUpdatesAndNotify().catch(() => {}); }
+  if (process.platform === 'win32' && app.isPackaged) { const au = cargarActualizador(); if (au) au.allowPrerelease = !!global.jcElectron.pruebas; if (au) au.checkForUpdatesAndNotify().catch(() => {}); }
 });

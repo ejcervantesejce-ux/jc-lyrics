@@ -101,6 +101,7 @@ let estudio = []; // fondos hechos en el Estudio de fondos
 const cacheBiblia = new Map();
 
 function cargarTodo() {
+  const instalacionNueva = !fs.existsSync(path.join(DATOS, 'ajustes.json'));
   canciones = leerJSON('canciones.json', [CANCION_EJEMPLO]);
   // Instalaciones nuevas: solo los temas incluidos. Las anteriores conservan sus temas como «Mis temas».
   temasUsuario = leerJSON('temas.json', []).filter(t => !TEMAS_INCLUIDOS.some(i => i.id === t.id));
@@ -110,6 +111,15 @@ function cargarTodo() {
   estudio = leerJSON('estudio.json', []);
   ajustes = leerJSON('ajustes.json', { tema: 'estrella-belen', logo: false });
   if (!buscarTema(ajustes.tema)) ajustes.tema = 'estrella-belen';
+  // Datos de la iglesia (nombre, pastores, color). Las instalaciones de antes de la 0.15 eran de LR Petén: conservan lo suyo.
+  // Una instalación nueva empieza vacía y el panel muestra la bienvenida.
+  if (!ajustes.iglesia) {
+    ajustes.iglesia = instalacionNueva ? { nombre: '', pies: [], color: '', lista: false } : { nombre: 'LR Petén', pies: ['Prs. Homer González', 'Prsa. Marleny González'], color: '', lista: true };
+    guardarJSON('ajustes.json', ajustes);
+  }
+  vivo.iglesia = ajustes.iglesia;
+  if (!Array.isArray(ajustes.favoritos)) ajustes.favoritos = [];
+  if (EN_ELECTRON && global.jcElectron) global.jcElectron.pruebas = ramaAct() === 'prueba';
   ajustes.perfiles ||= [];
   ajustes.ia ||= { motor: 'gratis', clave: '', modeloTexto: 'gemini-flash-latest', modeloImagen: 'gemini-3.1-flash-image' };
   if (!ajustes.pin) { ajustes.pin = String(crypto.randomInt(1000, 10000)); guardarJSON('ajustes.json', ajustes); }
@@ -122,7 +132,10 @@ function cargarTodo() {
     ajustes.sinOBS = true;
     try { guardarJSON('ajustes.json', ajustes); } catch {}
   }
-  ajustes.logoCfg ||= { nombre: 'logo_LR_Peten_blanco.png', posicion: 'abajo-izq', tamano: 12 };
+  if (!ajustes.logoCfg) {
+    const hay = listaLogos().map(l => l.nombre);
+    ajustes.logoCfg = { nombre: hay.includes('logo_LR_Peten_blanco.png') ? 'logo_LR_Peten_blanco.png' : hay[0] || '', posicion: 'abajo-izq', tamano: 12 };
+  }
   biblias = leerJSON('biblias.json', []);
 }
 
@@ -164,6 +177,7 @@ function difundir() {
   vivo.temaCanciones = ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null;
   vivo.logo = !!ajustes.logo;
   vivo.logoCfg = ajustes.logoCfg;
+  vivo.iglesia = ajustes.iglesia;
   vivo.marco = ajustes.marco || {};
   vivo.salidas = ajustes.salidas;
   vivo.ajusteMedios = ajustes.ajusteMedios || 'difuminado';
@@ -969,7 +983,7 @@ async function imagenIA(prompt, vertical) {
 }
 async function textoIA(pedido) {
   if (!pedido.trim()) throw new Error('Cuéntame de qué es el anuncio.');
-  const sistema = 'Eres el encargado de anuncios de una iglesia cristiana evangélica en Guatemala. Escribe en español, con tono cálido y breve. ' +
+  const sistema = 'Eres el encargado de anuncios de una iglesia cristiana evangélica' + (ajustes.iglesia && ajustes.iglesia.nombre ? ` llamada «${ajustes.iglesia.nombre}»` : '') + '. Escribe en español, con tono cálido y breve. ' +
     'Responde SOLO un JSON con: "titulo" (máximo 5 palabras), "subtitulo" (máximo 9 palabras), "fecha" (si la mencionan), "hora" (si la mencionan), "lugar" (si lo mencionan), "detalle" (una frase corta de invitación).';
   let txt;
   if (ajustes.ia.motor === 'gemini' && ajustes.ia.clave) {
@@ -1063,11 +1077,34 @@ async function api(req, res, url) {
     ajustes.pin = nuevo; guardarJSON('ajustes.json', ajustes);
     return json(res, { ok: true, pin: nuevo });
   }
-  // Respaldo: canciones, servicio, diseños, temas propios y ajustes en un solo archivo
+  // Mi iglesia: nombre, nombres para debajo del logo (pastores, lema) y color del fondo del logo
+  if (p === '/api/iglesia' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Los datos de la iglesia se cambian desde la computadora.' }, 403);
+    const b = await cuerpoJSON(req), txt = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const antes = ((ajustes.iglesia && ajustes.iglesia.pies) || []).map(x => x.toUpperCase());
+    ajustes.iglesia = { nombre: txt(b.nombre, 60), pies: (Array.isArray(b.pies) ? b.pies : []).map(x => txt(x, 60)).filter(Boolean).slice(0, 6), color: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '', lista: true };
+    // Si el nombre que estaba debajo del logo ya no está en la lista, se quita del logo
+    const pie = ajustes.logoCfg && ajustes.logoCfg.pie;
+    if (pie && antes.includes(pie) && !ajustes.iglesia.pies.some(x => x.toUpperCase() === pie)) ajustes.logoCfg.pie = '';
+    guardarJSON('ajustes.json', ajustes); difundir();
+    return json(res, { ok: true, iglesia: ajustes.iglesia });
+  }
+  // Recibir versiones de prueba (antes que las demás iglesias) o solo las definitivas
+  if (p === '/api/actualizar/pruebas' && m === 'POST') {
+    if (!esLocal(req)) return json(res, { error: 'Solo se cambia desde la computadora.' }, 403);
+    const b = await cuerpoJSON(req);
+    ajustes.actualizaciones = { ...(ajustes.actualizaciones || {}), rama: b.pruebas ? 'prueba' : 'main' };
+    guardarJSON('ajustes.json', ajustes);
+    if (EN_ELECTRON && global.jcElectron) global.jcElectron.pruebas = !!b.pruebas;
+    return json(res, { ok: true, pruebas: !!b.pruebas });
+  }
+  // Respaldo: canciones, servicio, diseños, temas propios, logos y ajustes en un solo archivo
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } } };
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } }, logos: [] };
+    let peso = 0;
+    for (const l of listaLogos()) { const b = fs.readFileSync(path.join(LOGOS, l.nombre)); if ((peso += b.length) > 15 * 1024 * 1024) break; datos.logos.push({ nombre: l.nombre, datos: b.toString('base64') }); }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
     return res.end(JSON.stringify(datos));
   }
@@ -1080,9 +1117,15 @@ async function api(req, res, url) {
     canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     if (Array.isArray(r.estudio)) { for (const f of r.estudio) if (f && f.id && !estudio.some(x => x.id === f.id)) estudio.push(f); guardarJSON('estudio.json', estudio); }
     guardarJSON('canciones.json', canciones); guardarJSON('disenos.json', disenos); guardarJSON('temas.json', temasUsuario);
+    // De otra iglesia: solo canciones, diseños y temas. Su nombre, logo, servicio y ajustes no se mezclan con los tuyos
+    if (url.searchParams.get('solo') === 'canciones') { difundir(); return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt }); }
+    for (const l of Array.isArray(r.logos) ? r.logos : []) {
+      const nombre = nombreSeguro(String((l && l.nombre) || '')); if (!nombre || !esImagen(nombre) || fs.existsSync(path.join(LOGOS, nombre))) continue;
+      try { fs.writeFileSync(path.join(LOGOS, nombre), Buffer.from(String(l.datos || ''), 'base64')); } catch {}
+    }
     if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1090,7 +1133,7 @@ async function api(req, res, url) {
 
   if (p === '/api/eventos') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, marco: ajustes.marco || {}, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
+    res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, iglesia: ajustes.iglesia, marco: ajustes.marco || {}, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
     if (esPanel) panelesAbiertos++;
@@ -1148,6 +1191,7 @@ async function api(req, res, url) {
       ajustes.audio = a; guardarJSON('ajustes.json', ajustes);
     }
     if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
+    if (Array.isArray(cambio.favoritos)) { ajustes.favoritos = cambio.favoritos.slice(0, 40); guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
     if ('temaBiblia' in cambio && (!cambio.temaBiblia || buscarTema(cambio.temaBiblia))) { ajustes.temaBiblia = cambio.temaBiblia || ''; guardarJSON('ajustes.json', ajustes); }
@@ -1467,7 +1511,7 @@ async function api(req, res, url) {
       return;
     } catch (e) { return json(res, { error: e.message }, 400); }
   }
-  if (p === '/api/ping') return json(res, { ok: true, version: VERSION });
+  if (p === '/api/ping') return json(res, { ok: true, version: VERSION, iglesia: (ajustes.iglesia && ajustes.iglesia.nombre) || '' });
   if (p === '/api/registro' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'Solo desde la computadora.' }, 403);
     let t = ''; try { t = fs.readFileSync(REGISTRO, 'utf8').slice(-20000); } catch {}

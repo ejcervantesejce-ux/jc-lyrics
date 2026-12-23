@@ -908,3 +908,34 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 .medio-item .ver-previo { position: absolute; right: 6px; bottom: 6px; display: none; z-index: 2; padding: 3px 8px; }
 .medio-item:hover .ver-previo { display: block; }
 .medios-pista { flex-basis: 100%; order: 9; }
+
+/* ---------- 0.15: Volver, favoritos y Mi iglesia ---------- */
+.marca-ig { font-size: 13px; color: var(--suave); border-left: 1px solid var(--borde); padding-left: 10px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.volver { width: 100%; margin-top: 7px; background: #1f6f4a; border-color: #2f9465; color: #fff; font-weight: 600; justify-content: center; overflow: hidden; }
+.btn.volver:hover { background: #26845a; }
+.btn.volver span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.favoritos { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--borde); min-height: 42px; background: #15161d; }
+.favoritos.soltar { background: #1b2a44; box-shadow: inset 0 0 0 2px var(--azul); }
+.fav-t { color: var(--oro); font-size: 16px; flex: none; }
+.fav-lista { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.fav { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 210px; background: var(--panel2); border: 1px solid var(--borde); color: var(--texto); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.fav:hover { border-color: var(--azul); }
+.fav-i { color: var(--suave); }
+.fav-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav.al-aire { border-color: #ff4d4f; box-shadow: inset 0 0 0 1px #ff4d4f; }
+.fav.f-fondo.al-aire { border-color: #3ccf7a; box-shadow: inset 0 0 0 1px #3ccf7a; }
+.fav-vacio { font-size: 12.5px; color: var(--suave); }
+.primeros { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ig-pantalla { aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--borde); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6%; padding: 5%; text-align: center; color: #fff; }
+.ig-pantalla img { max-height: 56%; max-width: 70%; object-fit: contain; }
+.ig-pantalla b { font-size: 30px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.ig-pantalla span { font-size: 14px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.ig-color { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.ig-color > div { display: flex; gap: 6px; }
+.ig-color button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--borde); cursor: pointer; }
+.ig-color button.activo { border-color: #fff; box-shadow: 0 0 0 2px var(--azul); }
+.ig-color input[type=color] { width: 42px; height: 32px; padding: 2px; }
+dialog.preguntar { min-width: 340px; padding: 18px 20px; background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 14px; }
+dialog.preguntar::backdrop { background: rgba(0,0,0,.6); }
+dialog.preguntar h3 { margin: 0 0 10px; } dialog.preguntar input { width: 100%; }
+@media (max-height: 800px) { .favoritos { min-height: 34px; padding: 3px 12px; } .fav { padding: 3px 9px; } }

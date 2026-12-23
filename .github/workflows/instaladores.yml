@@ -1,10 +1,12 @@
 # Construye los instaladores de J.C. Lyrics (Windows .exe y Mac .dmg) y los publica en «Releases».
 # Se ejecuta solo cada vez que cambia la versión (package.json), o a mano desde la pestaña «Actions».
+#   · Rama «prueba»: la versión sale marcada como de prueba. No se instala sola en las demás computadoras.
+#   · Rama «main»:   la versión es definitiva y le llega a todas las iglesias. Si ya existía como prueba, pasa a definitiva.
 name: Instaladores
 
 on:
   push:
-    branches: [main]
+    branches: [main, prueba]
     paths: ['package.json']
   workflow_dispatch:
 
@@ -26,7 +28,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           v="v${{ steps.v.outputs.version }}"
-          gh release view "$v" >/dev/null 2>&1 || gh release create "$v" --target "$GITHUB_SHA" --title "J.C. Lyrics ${{ steps.v.outputs.version }}" --notes "Descarga el instalador: Windows (.exe) o Mac (.dmg). Novedades: ver CAMBIOS.md."
+          if [ "$GITHUB_REF_NAME" = "prueba" ]; then tipo="--prerelease"; else tipo="--latest"; fi
+          if gh release view "$v" >/dev/null 2>&1; then
+            [ "$GITHUB_REF_NAME" = "prueba" ] || gh release edit "$v" --prerelease=false --latest
+          else
+            gh release create "$v" --target "$GITHUB_SHA" $tipo --title "J.C. Lyrics ${{ steps.v.outputs.version }}" --notes "Descarga el instalador: Windows (.exe) o Mac (.dmg). Novedades: ver CAMBIOS.md."
+          fi
 
   construir:
     needs: preparar

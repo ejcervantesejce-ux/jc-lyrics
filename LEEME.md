@@ -1,7 +1,8 @@
 # J.C. Lyrics
 
-App de proyección para los servicios de la iglesia LR Petén: letras de canciones, Biblia, anuncios, cuenta regresiva y logos. Se puede controlar desde el celular. Lo nuevo de cada versión está en `CAMBIOS.md`.
+App de proyección para los servicios de la iglesia: letras de canciones, Biblia, anuncios, cuenta regresiva y logos. Se puede controlar desde el celular. Lo nuevo de cada versión está en `CAMBIOS.md`.
 
+- **Primera vez:** la bienvenida te pide el nombre de tu iglesia, el logo, los nombres de los pastores y un color. Se cambian en Ajustes → **Mi iglesia**. Todo se guarda solo en esa computadora.
 - **Pantalla de prueba:** el botón «Prueba», debajo de la Salida, simula el proyector. Sirve para practicar sin otra pantalla conectada.
 - **Actualizaciones:** el botón ↻ (arriba a la derecha) busca e instala las versiones nuevas sin volver a descargar nada.
 
@@ -43,6 +44,8 @@ La ventana sin barras usa Microsoft Edge o Google Chrome. Si no tienes ninguno d
 
 - **Arriba a la izquierda:** el orden del servicio.
 - **Arriba en el centro:** las diapositivas de lo que abriste. Con un clic, una diapositiva sale al aire. A su lado, la tira de temas.
+- **Lanzar rápido:** doble clic en una canción la pone al aire. Después de un versículo, el botón verde **Volver** (tecla V, o Esc si estás escribiendo la cita) regresa a la diapositiva donde ibas.
+- **Favoritos:** la barra con la ★ guarda tus canciones, versículos, fondos y temas de siempre. Se agregan arrastrando o con clic derecho.
 - **Arriba a la derecha:** la Salida (lo que se ve en el proyector) y los botones Capas, Estilo, Celular y Escenario.
 - **Abajo:** la biblioteca, con canciones, Biblia, imágenes y videos, diseños, textos y avisos, y reloj.
 - **Capas:** logo, reloj, texto, imagen o video y fondo. Cada una tiene un interruptor. Al apagar una capa se guarda lo que tenía, y al encenderla vuelve igual.

@@ -1,5 +1,24 @@
 # Novedades de J.C. Lyrics
 
+## 0.15.0
+**Lanzar más rápido**
+- **Volver**: después de un versículo o un anuncio, un botón verde te regresa a la diapositiva de la canción donde ibas. También con la tecla V, o con Esc si estás en la casilla de la cita.
+- **Doble clic en una canción la lanza** de una vez. Para editarla: clic derecho → Editar, o el botón «Editar».
+- **Barra de favoritos** (★): canciones, versículos, fondos y temas siempre a la vista, a un clic. Se agregan arrastrando o con clic derecho.
+- F5 lanza desde el inicio lo que está abierto.
+- En el celular: botón «Volver» y tus favoritos.
+
+**Lista para otras iglesias**
+- **Mi iglesia** (Ajustes): nombre, logo, nombres de los pastores y color. Una iglesia nueva lo llena en la bienvenida, la primera vez que abre la app.
+- El instalador ya no trae logos ni nombres de ninguna iglesia. Lo que ya tienes en tu computadora no cambia.
+- El celular muestra el nombre de la iglesia antes de pedir el PIN.
+- El respaldo ahora lleva los logos y los favoritos. Si cargas el respaldo de otra iglesia, solo trae sus canciones, diseños y temas: no mezcla nombre, logo ni ajustes.
+- Ajustes → General: opción para recibir las versiones de prueba antes que los demás.
+
+**Arreglado**
+- Los botones de video del celular (pausa, repetir, silencio, adelantar) no hacían nada.
+- «Renombrar» un perfil no funcionaba en el programa instalado.
+
 ## 0.14.1
 - Arreglado: una salida nueva agregada en Pantallas se recargaba sin parar (fallo de la 0.14.0).
 
