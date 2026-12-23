@@ -1,5 +1,10 @@
 # Novedades de J.C. Lyrics
 
+## 0.15.1
+- El fondo en «Quieto» (✨ Estilo → Velocidad) ya no gasta procesador: antes seguía dibujando lo mismo. Úsalo si la computadora va lenta.
+- «Renombrar» un perfil no funcionaba en el programa instalado.
+- Con la biblioteca plegada se siguen viendo los favoritos y las pestañas.
+
 ## 0.15.0
 **Lanzar más rápido**
 - **Volver**: después de un versículo o un anuncio, un botón verde te regresa a la diapositiva de la canción donde ibas. También con la tecla V, o con Esc si estás en la casilla de la cita.
@@ -17,7 +22,6 @@
 
 **Arreglado**
 - Los botones de video del celular (pausa, repetir, silencio, adelantar) no hacían nada.
-- «Renombrar» un perfil no funcionaba en el programa instalado.
 
 ## 0.14.1
 - Arreglado: una salida nueva agregada en Pantallas se recargaba sin parar (fallo de la 0.14.0).

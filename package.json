@@ -1,6 +1,6 @@
 {
   "name": "jc-lyrics",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "J.C. Lyrics: app de proyección para iglesias: letras, Biblia, anuncios, fondos y control desde el celular.",
   "main": "escritorio/main.js",
   "scripts": {

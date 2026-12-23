@@ -591,7 +591,7 @@ dialog.config form { display: flex; flex-direction: column; max-height: 92vh; }
 @media (max-width: 1250px) { .tabs-app button { padding: 0 10px; } }
 
 .principal { display: grid; grid-template-columns: var(--ancho-izq, 280px) 5px minmax(0, 1fr) 5px var(--ancho-der, 350px); grid-template-rows: minmax(0, 1fr) var(--alto-cajon, 290px); }
-.principal.cajon-plegado { grid-template-rows: minmax(0, 1fr) 46px; }
+.principal.cajon-plegado { grid-template-rows: minmax(0, 1fr) auto; }
 .divisor { cursor: col-resize; background: var(--borde); position: relative; z-index: 5; }
 .divisor:hover, .divisor.moviendo { background: var(--acento); }
 .izq, .der { border: 0; background: var(--panel); }

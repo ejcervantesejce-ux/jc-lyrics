@@ -487,6 +487,7 @@
     const claro = esClaro(base);
     let W = 0, H = 0, vivo = true;
     let tt = opciones.tiempo || (opciones.unCuadro ? 6 : 0), prev = 0, m = 1; // tiempo del fondo (avanza según la velocidad)
+    let dibujado = false, anchoDib = 0;
     const velFondo = () => { const v = typeof opciones.velocidad === 'function' ? opciones.velocidad() : typeof opciones.velocidad === 'number' ? opciones.velocidad : VEL.fondo; return v >= 0 ? v : 1; };
     const r = aleatorio(opciones.semilla || 7);
     let parts = [];
@@ -613,9 +614,11 @@
       if (!vivo) return;
       // Tapado por un video, una imagen o la pantalla negra: no se dibuja (ahorra CPU)
       if (!opciones.unCuadro && canvas.closest && canvas.closest('[data-pausa]')) { prev = 0; setTimeout(() => requestAnimationFrame(cuadro), 300); return; }
+      // Fondo en «Quieto»: ya está dibujado y no se mueve, así que se deja de dibujar (0 % de trabajo) hasta que cambie
+      if (!opciones.unCuadro && dibujado && canvas.width === anchoDib && velFondo() === 0) { prev = 0; setTimeout(() => requestAnimationFrame(cuadro), 250); return; }
       // 30 cuadros por segundo (un fondo que se mueve lento se ve igual y la computadora trabaja la mitad); vistas previas a 20
       if (!opciones.unCuadro && prev && ahora - prev < (opciones.ligero ? 47 : 31)) { requestAnimationFrame(cuadro); return; }
-      medir();
+      medir(); dibujado = true; anchoDib = canvas.width;
       const dt = opciones.unCuadro || !prev ? 1 / 60 : Math.min(.1, (ahora - prev) / 1000), vf = opciones.unCuadro ? 1 : velFondo();
       prev = ahora; tt += opciones.unCuadro ? 0 : dt * vf * MOV_BASE; m = opciones.unCuadro ? 1 : dt * 60 * vf * MOV_BASE; // m: cuánto se mueven las partículas en este cuadro
       const t = tt, s = Math.min(W, H), k1 = s / 1080;
