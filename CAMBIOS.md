@@ -1,5 +1,8 @@
 # Novedades de J.C. Lyrics
 
+## 0.14.1
+- Arreglado: una salida nueva agregada en Pantallas se recargaba sin parar (fallo de la 0.14.0).
+
 ## 0.14.0
 Revisión completa: se corrigieron fallos y se quitó lo repetido y lo que ya no servía.
 

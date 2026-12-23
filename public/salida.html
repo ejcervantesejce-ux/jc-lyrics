@@ -418,8 +418,8 @@
     const c = (e.salidas || []).find(x => x.id === tipo);
     if (c && !vista) {
       // Si cambiaron el formato o el modo cámara de esta salida, recargar con el nuevo tamaño
-      try { localStorage.setItem('salida:' + tipo, JSON.stringify({ formato: c.formato, camara: c.camara, margen: c.margen || 0 })); } catch {}
-      if (!q.has('camara') && !q.has('formato') && (c.camara !== camara || (c.formato || 'horizontal') !== formato)) return location.reload();
+      try { localStorage.setItem('salida:' + tipo, JSON.stringify({ formato: c.formato, camara: !!c.camara, margen: c.margen || 0 })); } catch {}
+      if (!q.has('camara') && !q.has('formato') && (!!c.camara !== !!camara || (c.formato || 'horizontal') !== formato)) return location.reload();
       if ((Number(c.margen) || 0) !== margen) { margen = Number(c.margen) || 0; escalar(); }
     }
     if (c) cfg = c;
