@@ -1031,7 +1031,7 @@ async function instalarActualizacion() {
   // respaldo de la versión actual (por si algo sale mal)
   const respaldo = path.join(DATOS, 'respaldo-' + VERSION);
   fs.rmSync(respaldo, { recursive: true, force: true });
-  for (const n of ['server.js', 'package.json', 'public']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
+  for (const n of ['server.js', 'package.json', 'public', 'voz']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
   for (const a of archivos) {
     const rel = a.nombre.slice(prefijo.length);
     if (!rel || rel.startsWith('datos/') || rel.split('/').includes('..')) continue; // tus canciones, Biblias, temas y medios nunca se tocan
@@ -1059,6 +1059,9 @@ function reiniciar() {
 function ipsLocales() {
   return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
 }
+
+let vozBiblia = '';
+const voz = require('./voz/voz.js')(path.join(DATOS, 'voz'), { libros: LIBROS, biblia: () => cargarBiblia(vozBiblia), registrar: e => registrarError('voz', e) });
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
@@ -1566,6 +1569,18 @@ async function api(req, res, url) {
       libros[l] = Array.from({ length: max }, (_, i) => caps[i + 1] ? Math.max(...Object.keys(caps[i + 1]).map(Number)) : 0);
     }
     return json(res, { libros });
+  }
+  // ---- Versículo por voz: el micrófono es el de esta computadora, así que solo se maneja desde aquí
+  if (p.startsWith('/api/voz')) {
+    if (!esLocal(req)) return json(res, { error: 'El micrófono se maneja desde la computadora.' }, 403);
+    if (p === '/api/voz' && m === 'GET') return json(res, voz.estado());
+    if (p === '/api/voz/sonido' && m === 'POST') { voz.sonido(await leerCuerpo(req, 1024 * 1024)); return json(res, voz.novedades(Number(url.searchParams.get('desde')) || 0)); }
+    if (p === '/api/voz/instalar' && m === 'POST') voz.instalar();
+    else if (p === '/api/voz/iniciar' && m === 'POST') { vozBiblia = String((await cuerpoJSON(req)).version || ''); voz.iniciar(); }
+    else if (p === '/api/voz/parar' && m === 'POST') voz.parar();
+    else if (p === '/api/voz/quitar' && m === 'POST') voz.quitar();
+    else return json(res, { error: 'Ruta desconocida' }, 404);
+    return json(res, voz.estado());
   }
   if (p === '/api/biblia' && m === 'GET') {
     return json(res, textoCita(url.searchParams.get('version'), url.searchParams.get('cita') || ''));

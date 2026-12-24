@@ -1445,6 +1445,7 @@ const ACCIONES = [
   { id: 'siguiente', nombre: 'Siguiente diapositiva', tecla: 'Espacio', fn: () => avanzar(1) },
   { id: 'anterior', nombre: 'Diapositiva anterior', tecla: '', fn: () => avanzar(-1) },
   { id: 'volver', nombre: 'Volver a la canción (después de un versículo o anuncio)', tecla: 'V', fn: () => volver() },
+  { id: 'vozAire', nombre: 'Poner al aire el versículo que se oyó (Versículo por voz)', tecla: 'Y', fn: () => window.vozAlAire && vozAlAire() },
   { id: 'lanzar', nombre: 'Lanzar desde el inicio lo que está abierto', tecla: 'F5', fn: () => (pres ? alAire(pres, pres.objetivo || 0) : avisar('Primero abre una canción o un versículo')) },
   { id: 'texto', nombre: 'Quitar / poner texto', tecla: 'F3', fn: () => alternarCapa('texto') },
   { id: 'medio', nombre: 'Quitar / poner imagen o video', tecla: 'F4', fn: () => alternarCapa('medio') },
