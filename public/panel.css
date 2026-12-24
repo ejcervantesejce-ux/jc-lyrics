@@ -940,3 +940,20 @@ dialog.preguntar { min-width: 340px; padding: 18px 20px; background: var(--panel
 dialog.preguntar::backdrop { background: rgba(0,0,0,.6); }
 dialog.preguntar h3 { margin: 0 0 10px; } dialog.preguntar input { width: 100%; }
 @media (max-height: 800px) { .favoritos { min-height: 34px; padding: 3px 12px; } .fav { padding: 3px 9px; } }
+
+/* Versículo por voz */
+.voz-fila { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.voz-fila .btn.on { background: var(--vivo); border-color: var(--vivo); color: #fff; }
+.voz-nivel { width: 54px; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; flex: none; }
+.voz-nivel i { display: block; height: 100%; width: 0; background: var(--verde); transition: width .15s linear; }
+.voz-texto { flex: 1; min-width: 0; color: var(--suave); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.voz-citas { position: fixed; right: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; z-index: 45; }
+.voz-cita { background: #1a222b; border: 1px solid #46505b; border-radius: 12px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: entra .2s ease; }
+.voz-cita:first-child { border-color: var(--oro); }
+.voz-cita b { font-size: 18px; }
+.voz-cita p { margin: 4px 0 10px; color: var(--suave); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.voz-cita .botones { display: flex; gap: 8px; align-items: center; }
+
+.voz-dialogo label { margin: 12px 0; } dialog.voz-dialogo label.chk input { width: auto; } dialog.voz-dialogo { width: min(520px, 94vw); }
+.voz-dialogo progress { width: 100%; height: 10px; }
+.voz-error { color: #ff8a8d; }

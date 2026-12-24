@@ -1,5 +1,10 @@
 # Novedades de J.C. Lyrics
 
+## 0.16.0
+- **Versículo por voz** (Biblia → 🎤 Escuchar la prédica): cuando el que predica dice «Juan tres dieciséis», aparece el versículo listo para ponerlo al aire, con el botón o con la tecla Y. También entiende «Juan capítulo 3, versículo 16», «primera de Corintios 13, del 4 al 7» y, después de una cita, solo «versículo 17».
+  - La primera vez descarga el reconocedor de voz (unos 500 MB). Después funciona sin internet y el sonido no sale de la computadora.
+  - Hay una opción para que el versículo salga al aire solo. Viene apagada, porque a veces entiende otra cita.
+
 ## 0.15.2
 - J.C. Lyrics ya es de código abierto: licencia GNU GPL versión 2 o posterior, la misma de JC Stream. El enlace al código está en Ajustes, debajo del menú.
 

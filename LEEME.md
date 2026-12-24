@@ -19,6 +19,11 @@ App de proyección para los servicios de la iglesia: letras de canciones, Biblia
 - Se abre el capítulo completo con el versículo marcado. **Enter** lo pone al aire; **↓ ↑** pasan al siguiente o anterior (si estaba al aire, cambia en pantalla). **Ctrl + Enter** lo agrega al servicio.
 - Sin escribir nada, tienes la cuadrícula de los 66 libros; luego la de capítulos y la de versículos para hacer clic.
 
+### Versículo por voz
+- En la pestaña Biblia, pulsa **🎤 Escuchar la prédica** y elige por dónde entra la voz (la consola o un micrófono). La primera vez descarga el reconocedor (unos 500 MB); después no necesita internet.
+- Cuando alguien dice una cita, aparece abajo a la derecha: **Al aire** (o la tecla **Y**), **Solo abrir** o **Quitar**.
+- Usa bastante procesador mientras escucha. Si la computadora va lenta, enciéndelo solo durante la prédica.
+
 ### Perfiles
 - Botón con tu nombre de perfil arriba a la derecha. Cada perfil recuerda tema, tema de la Biblia, logo, salidas, atajos y versiones de la Biblia. Lo que cambies mientras usas un perfil se guarda en ese perfil.
 
@@ -108,7 +113,7 @@ Todo se guarda en la carpeta `datos/`: canciones, estilos, diseños, servicio, t
 
 ## Notas
 
-- No necesita internet ni instalar paquetes extra.
+- No necesita internet ni instalar paquetes extra (solo Versículo por voz hace una descarga, la primera vez).
 - El código es propio. Se inspira en las ideas de ProPresenter, Holyrics y FreeShow, pero no copia código de ninguno.
 - Fuentes incluidas: Montserrat, Lora, Poppins y Anton, todas con licencia libre OFL.
 - Para leer PDF se incluye pdf.js de Mozilla (licencia Apache 2.0, en public/vendor/pdfjs).
@@ -116,4 +121,4 @@ Todo se guarda en la carpeta `datos/`: canciones, estilos, diseños, servicio, t
 ## Licencia
 J.C. Lyrics es software libre: puedes usarlo, copiarlo, cambiarlo y compartirlo con los términos de la licencia GNU GPL, versión 2 o (si prefieres) cualquier versión posterior. Se entrega sin ninguna garantía. El texto completo está en `LICENSE`.
 
-Las letras de `public/fuentes` tienen sus propias licencias (en los archivos `OFL-*.txt`) y PDF.js usa la licencia Apache 2.0 (`public/vendor/pdfjs/LICENSE`). Los nombres y logos de cada iglesia son de esa iglesia y no forman parte de esta licencia.
+Las letras de `public/fuentes` tienen sus propias licencias (en los archivos `OFL-*.txt`) y PDF.js usa la licencia Apache 2.0 (`public/vendor/pdfjs/LICENSE`). Versículo por voz descarga aparte el motor sherpa-onnx (Apache 2.0) y el modelo de voz parakeet-tdt-0.6b-v3 de NVIDIA (CC BY 4.0). Los nombres y logos de cada iglesia son de esa iglesia y no forman parte de esta licencia.
