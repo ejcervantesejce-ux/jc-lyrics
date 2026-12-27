@@ -1,6 +1,6 @@
 {
   "name": "jc-lyrics",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "J.C. Lyrics: app de proyección para iglesias: letras, Biblia, anuncios, fondos y control desde el celular.",
   "main": "escritorio/main.js",
   "scripts": {
@@ -8,7 +8,7 @@
     "programa": "electron .",
     "instalador": "electron-builder --publish never"
   },
-  "license": "UNLICENSED",
+  "license": "GPL-2.0-or-later",
   "private": true,
   "author": "J.C.",
   "dependencies": {
@@ -35,10 +35,12 @@
       "!*.vbs",
       "!instalar-mac.sh",
       "!.github{,/**}",
-      "!**/*.md"
+      "!**/*.md",
+      "!pruebas{,/**}"
     ],
     "asarUnpack": [
-      "public/vendor/**"
+      "public/vendor/**",
+      "voz/**"
     ],
     "win": {
       "target": [

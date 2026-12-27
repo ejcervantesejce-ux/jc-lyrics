@@ -219,6 +219,7 @@
         <input id="citaBiblia" type="text" placeholder="Escribe: ef 2 8" autocomplete="off" spellcheck="false">
         <button type="button" class="borrar-cita" id="borrarCita" title="Borrar para escribir otra cita (Esc)" aria-label="Borrar la cita">×</button>
       </div>
+      <div class="voz-fila"><button type="button" class="btn mini" id="btnVoz" title="Escucha al que predica y te ofrece el versículo que acaba de decir">🎤 Escuchar la prédica</button><span class="voz-nivel" id="vozNivel" hidden><i></i></span><span class="voz-texto" id="vozTexto"></span></div>
       <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo · después de proyectar, <b>escribe la siguiente cita encima</b>, o <b>Esc</b> para volver a la canción</div>
       <div class="selector-biblia" id="selectorBiblia"></div>
       <details class="por-palabra"><summary>Buscar por palabra</summary>
@@ -613,6 +614,7 @@
         <button type="button" data-s="biblias">📖 Biblias</button>
         <button type="button" data-s="general">⚙ General</button>
         <button type="button" data-s="respaldo">💾 Respaldo</button>
+        <p class="pista cfg-licencia">Código abierto, licencia GNU GPL 2 o posterior, sin garantía. <a href="https://github.com/ejcervantesejce-ux/jc-lyrics" target="_blank" rel="noopener">Ver el código</a></p>
       </nav>
       <div class="config-sec" data-s="pantallas">
         <h3>Pantallas conectadas</h3>
@@ -863,5 +865,6 @@
 <script src="/config.js"></script>
 <script src="/diseno-a.js"></script>
 <script src="/estudio.js"></script>
+<script src="/voz.js"></script>
 </body>
 </html>
