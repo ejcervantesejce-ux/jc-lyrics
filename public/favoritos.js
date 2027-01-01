@@ -37,7 +37,7 @@
     $('favLista').replaceChildren(...l.map((f, i) => {
       const n = el('button', { type: 'button', class: 'fav f-' + tipoDe(f), title: f.nombre + ' · clic: ' + (f.tipo === 'fondo' ? 'ponerlo de fondo' : f.tipo === 'tema' ? 'usar este tema en todo' : 'ponerlo al aire') + ' · clic derecho: más', onclick: () => usarFavorito(f),
         oncontextmenu: e => { e.preventDefault(); const mover = d => { const c = [...l], j = i + d; if (j < 0 || j >= c.length) return; [c[i], c[j]] = [c[j], c[i]]; guardar(c); };
-          menuCtx(e.clientX, e.clientY, [['✎', 'Cambiar el nombre', async () => { const t = await preguntar('Nombre en la barra', f.nombre); if (t) guardar(l.map((x, k) => k === i ? { ...x, nombre: t.slice(0, 40) } : x)); }],
+          menuCtx(e.clientX, e.clientY, [['⏰', 'Programar a una hora…', () => programarTarea(f)], ['✎', 'Cambiar el nombre', async () => { const t = await preguntar('Nombre en la barra', f.nombre); if (t) guardar(l.map((x, k) => k === i ? { ...x, nombre: t.slice(0, 40) } : x)); }],
             ['←', 'Mover a la izquierda', () => mover(-1)], ['→', 'Mover a la derecha', () => mover(1)], null, ['×', 'Quitar de favoritos', () => guardar(l.filter((_, k) => k !== i)), 'peligro']]); } },
         el('span', { class: 'fav-i', text: ICO[tipoDe(f)] || '★' }), el('span', { class: 'fav-n', text: f.nombre }));
       return n;

@@ -158,6 +158,12 @@ let vivo = {
 
 const clientesSSE = new Set();
 let panelesAbiertos = 0;
+const panelesSSE = new Set();
+function avisarPaneles(evento, datos) {
+  const msg = `event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`;
+  for (const res of panelesSSE) { try { res.write(msg); } catch { panelesSSE.delete(res); } }
+}
+let programadas = null; // tareas a una hora exacta (programadas.js); empieza en arrancarProgramadas()
 let estadoPanel = {};
 function difundirPanel() {
   const msg = `event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`;
@@ -1031,7 +1037,7 @@ async function instalarActualizacion() {
   // respaldo de la versión actual (por si algo sale mal)
   const respaldo = path.join(DATOS, 'respaldo-' + VERSION);
   fs.rmSync(respaldo, { recursive: true, force: true });
-  for (const n of ['server.js', 'package.json', 'public', 'voz']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
+  for (const n of ['server.js', 'programadas.js', 'package.json', 'public', 'voz']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
   for (const a of archivos) {
     const rel = a.nombre.slice(prefijo.length);
     if (!rel || rel.startsWith('datos/') || rel.split('/').includes('..')) continue; // tus canciones, Biblias, temas y medios nunca se tocan
@@ -1139,13 +1145,13 @@ async function api(req, res, url) {
     res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, iglesia: ajustes.iglesia, marco: ajustes.marco || {}, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
-    if (esPanel) panelesAbiertos++;
+    if (esPanel) { panelesAbiertos++; panelesSSE.add(res); res.write(`event: programadas\ndata: ${JSON.stringify(programadas.lista())}\n\n`); }
     res.write(`event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`);
     if (esPanel) difundirPanel();
     const latido = setInterval(() => res.write(': latido\n\n'), 20000);
     req.on('close', () => {
       clearInterval(latido); clientesSSE.delete(res);
-      if (esPanel) { panelesAbiertos--; difundirPanel(); }
+      if (esPanel) { panelesAbiertos--; panelesSSE.delete(res); difundirPanel(); }
     });
     return;
   }
@@ -1250,6 +1256,22 @@ async function api(req, res, url) {
     servicio = await cuerpoJSON(req);
     guardarJSON('servicio.json', servicio);
     return json(res, { ok: true });
+  }
+  // Tareas programadas: presentar algo a una hora exacta
+  if (p === '/api/programadas' || p.startsWith('/api/programadas/')) {
+    try {
+      const que = p.slice('/api/programadas/'.length);
+      if (m === 'DELETE') programadas.quitar(que);
+      else if (m === 'POST') {
+        const b = await cuerpoJSON(req);
+        if (!que) programadas.poner(b);
+        else if (que === 'ya') programadas.ya(b.id);
+        else if (que === 'tomar') return json(res, { tarea: programadas.tomar(b.id) });
+        else if (que === 'fallo') programadas.fallo(b.id, b.error);
+        else return json(res, { error: 'Ruta desconocida' }, 404);
+      }
+      return json(res, { lista: programadas.lista() });
+    } catch (e) { if (!e.codigo) throw e; return json(res, { error: e.message }, e.codigo); }
   }
   if (p === '/api/temas' && m === 'POST') {
     const t = await cuerpoJSON(req);
@@ -1627,6 +1649,17 @@ const servidor = http.createServer(async (req, res) => {
 
 asegurarCarpetas();
 cargarTodo();
+programadas = require('./programadas.js')({
+  lista: leerJSON('programadas.json', []),
+  guardar: l => guardarJSON('programadas.json', l),
+  lanzar: t => avisarPaneles('lanzar', { id: t.id }),
+  nuevoId: () => crypto.randomUUID(),
+  alCambiar: l => {
+    avisarPaneles('programadas', l);
+    // En el programa instalado: que la computadora no se duerma si falta poco para una tarea
+    if (EN_ELECTRON && global.jcElectron && global.jcElectron.despierta) global.jcElectron.despierta(l.some(t => t.estado === 'pendiente'));
+  },
+});
 // Abre el panel. Con --app, como ventana propia (sin barra del navegador) usando Edge o Chrome si están instalados.
 function abrirVentana(url) {
   const app = process.argv.includes('--app');

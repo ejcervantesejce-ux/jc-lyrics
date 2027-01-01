@@ -203,6 +203,7 @@
       <button data-p="cuenta" title="Reloj (Ctrl+6)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><span>Reloj</span></button>
       </nav>
       <span class="flex"></span>
+      <button type="button" class="btn mini" id="btnProgramar" title="Presentar un video, una imagen, una cuenta regresiva o lo que quieras a una hora exacta">⏰ Programar <span id="progProxima"></span></button>
       <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas, imágenes y diseños (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar todo… <kbd>Ctrl K</kbd></button>
       <button class="btn sutil mini" id="cajonPlegar" title="Esconder o mostrar la biblioteca">▾</button>
     </div>
@@ -324,7 +325,7 @@
       <label class="chk"><input type="checkbox" id="cuentaLogo" checked> Con el logo en grande (últimos 10 segundos)</label>
       <label>Al terminar, mostrar <input id="cuentaFinal" placeholder="¡Feliz Año Nuevo 2027! (opcional)" list="finalesCuenta"></label>
       <datalist id="finalesCuenta"><option value="¡Feliz Año Nuevo!"><option value="¡Bienvenidos!"><option value="¡Comenzamos!"><option value="¡Feliz Navidad!"></datalist>
-      <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button></div>
+      <div class="fila"><button class="btn vivo" id="btnCuentaIniciar">Iniciar</button><button class="btn" id="btnCuentaDetener">Detener</button><button class="btn" id="btnCuentaProgramar" title="Que empiece sola a una hora exacta">⏰ Programar…</button></div>
       <p class="pista">Para Año Nuevo: elige un tema de «Fin de año», pon «hasta las 00:00» y el mensaje final.</p>
       <div class="cuenta-grande" id="cuentaRestante"></div>
       <div class="cuenta-ajuste" id="cuentaAjuste" hidden>
@@ -855,6 +856,7 @@
 <script src="/qr.js"></script>
 <script src="/panel.js"></script>
 <script src="/favoritos.js"></script>
+<script src="/programar.js"></script>
 <script src="/iglesia.js"></script>
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>

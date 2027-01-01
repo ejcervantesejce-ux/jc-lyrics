@@ -342,6 +342,7 @@ function arrastrable(nodo, dameItem, extras = {}) {
       null,
       ['▶', 'Abrir', async () => { try { abrirPres(await presDeItem(it)); } catch (er) { avisar(er.message, true); } }],
       ['●', 'Poner al aire', async () => { try { const p = await presDeItem(it); abrirPres(p); alAire(p, p.objetivo || 0); } catch (er) { avisar(er.message, true); } }],
+      ['⏰', 'Programar a una hora…', () => programarTarea({ nombre: it.titulo, tipo: 'item', item: it })],
       ['★', favDeItem(it).tipo === 'fondo' ? 'Agregar a favoritos (de fondo)' : 'Agregar a favoritos', () => agregarFavorito(favDeItem(it))],
       ...(favDeItem(it).tipo === 'fondo' ? [['★', 'Agregar a favoritos (pantalla completa)', () => agregarFavorito({ nombre: it.titulo, tipo: 'item', item: it })]] : []),
       ...(extras.opciones ? [null, ...extras.opciones()] : []),
@@ -439,6 +440,7 @@ function pintarServicio() {
           ['↑', 'Subir', () => mover(i, -1)],
           ['↓', 'Bajar', () => mover(i, 1)],
           ['⧉', 'Duplicar', () => agregarAlServicio(JSON.parse(JSON.stringify(it)), i + 1)],
+          ['⏰', 'Programar a una hora…', () => programarTarea({ nombre: it.titulo, tipo: 'item', item: it })],
           ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: it.titulo, tipo: 'item', item: JSON.parse(JSON.stringify(it)) })],
           null,
           ['×', 'Quitar del servicio', () => quitar(i), 'peligro'],
@@ -706,7 +708,7 @@ function pintarAnim() {
     c.addEventListener('mouseenter', () => { mov = JC.fondoAnimado(c, a.id, JC.coloresTema(tema), { ancho: 240, alto: 135 }); });
     c.addEventListener('mouseleave', () => { if (mov) mov(); mov = null; });
     return el('div', { class: 'medio-item anim-item', title: 'Clic: ponerlo de fondo (la letra sigue igual) · 👁: verlo en el Previo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
-      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')], ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })]]); } },
+      oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')], ['⏰', 'Programar a una hora…', () => programarTarea({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })], ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })]]); } },
       c, el('span', { class: 'nombre', text: a.nombre }),
       el('button', { type: 'button', class: 'btn mini ver-previo', text: '👁', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'anim', src: a.id, nombre: a.nombre }, a.nombre); } }));
   }));
@@ -1154,10 +1156,11 @@ $('btnTextoVivo').onclick = () => { const p = presTexto(); if (p) { abrirPres(p)
 $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPres(p); $('btnAgregarServicio').click(); } };
 
 // ------------------------------------------------------------------ cuenta regresiva
-function iniciarCuenta(hasta) {
+// Cómo se ve la cuenta, según lo elegido en la pestaña Reloj
+const opcionesCuenta = () => ({ titulo: $('cuentaTitulo').value.trim(), estilo: (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande', gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() });
+function iniciarCuenta(hasta, opciones = opcionesCuenta()) {
   // La cuenta regresiva va sola sobre el fondo: quita letra y anuncios
-  const estilo = (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande';
-  enviar({ cuenta: { hasta, desde: Date.now(), total: hasta - Date.now(), titulo: $('cuentaTitulo').value.trim(), estilo, gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() }, negro: false, texto: null, anuncio: null, siguiente: '' });
+  enviar({ cuenta: { hasta, desde: Date.now(), total: hasta - Date.now(), ...opciones }, negro: false, texto: null, anuncio: null, siguiente: '' });
   clearInterval(carrusel); carrusel = null;
   presVivo = null; idxVivo = -1; marcarVivo();
 }
@@ -1687,6 +1690,8 @@ async function iniciar() {
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
+  es.addEventListener('programadas', ev => recibirProgramadas(JSON.parse(ev.data)));
+  es.addEventListener('lanzar', ev => lanzarProgramada(JSON.parse(ev.data).id));
   es.addEventListener('medio', ev => { medioEst = JSON.parse(ev.data); if (medioEst) medioEst.recibido = Date.now(); if (!$('barraVideo').hidden) pintarEstadoMedio(); });
   let caidaDesde = 0, timerCaida = null;
   es.onopen = () => {
