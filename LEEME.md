@@ -19,6 +19,10 @@ App de proyección para los servicios de la iglesia: letras de canciones, Biblia
 - Se abre el capítulo completo con el versículo marcado. **Enter** lo pone al aire; **↓ ↑** pasan al siguiente o anterior (si estaba al aire, cambia en pantalla). **Ctrl + Enter** lo agrega al servicio.
 - Sin escribir nada, tienes la cuadrícula de los 66 libros; luego la de capítulos y la de versículos para hacer clic.
 
+### Versículos favoritos
+- Pulsa la **☆** de un versículo para guardarlo. Para un pasaje (`jn 3 16-18`), ábrelo y pulsa **☆ Guardar** en la lista de favoritos.
+- **★ Versículos favoritos** los muestra todos: busca por cita, palabra o etiqueta. Un clic lo abre, doble clic lo pone al aire, y se arrastra al servicio.
+
 ### Versículo por voz
 - En la pestaña Biblia, pulsa **🎤 Escuchar la prédica** y elige por dónde entra la voz (la consola o un micrófono). La primera vez descarga el reconocedor (unos 500 MB); después no necesita internet.
 - Cuando alguien dice una cita, aparece abajo a la derecha: **Al aire** (o la tecla **Y**), **Solo abrir** o **Quitar**.
@@ -47,7 +51,7 @@ La ventana sin barras usa Microsoft Edge o Google Chrome. Si no tienes ninguno d
 
 ## El panel
 
-- **Arriba a la izquierda:** el orden del servicio.
+- **Arriba a la izquierda:** el orden del servicio. Con **Servicios** preparas los de otros días (nombre, fecha, copiar uno anterior) y **Revisar** comprueba que no falte nada.
 - **Arriba en el centro:** las diapositivas de lo que abriste. Con un clic, una diapositiva sale al aire. A su lado, la tira de temas.
 - **Lanzar rápido:** doble clic en una canción la pone al aire. Después de un versículo, el botón verde **Volver** (tecla V, o Esc si estás escribiendo la cita) regresa a la diapositiva donde ibas.
 - **Favoritos:** la barra con la ★ guarda tus canciones, versículos, fondos y temas de siempre. Se agregan arrastrando o con clic derecho.

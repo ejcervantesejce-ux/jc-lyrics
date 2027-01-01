@@ -44,8 +44,9 @@
   <section class="col izq">
     <div class="encab-servicio"><span class="encab-tit">Servicio</span>
       <input id="tituloServicio" class="titulo-editable" title="Nombre del servicio">
-      <button class="btn sutil" id="btnNuevoServicio" title="Empezar una lista nueva">Nuevo</button>
+      <button class="btn sutil" id="btnServicios" title="Prepara los próximos servicios y abre el que toca">Servicios</button>
     </div>
+    <button type="button" class="serv-hoy" id="servHoy" hidden></button>
     <ol class="servicio" id="listaServicio"></ol>
     <div class="pie-servicio">Arrastra aquí desde la biblioteca de abajo · clic derecho para más</div>
   </section>
@@ -70,7 +71,7 @@
           <li>Elige algo en la biblioteca de abajo: una canción, una cita de la Biblia, una imagen o un video.</li>
           <li>Haz clic en una diapositiva para ponerla <b>al aire</b>, o <b>doble clic en la canción</b> para lanzarla de una vez.</li>
           <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
-          <li>Arma el orden del servicio en la lista de la izquierda antes de empezar.</li>
+          <li>Arma el orden del servicio en la lista de la izquierda antes de empezar. En <b>Servicios</b> preparas los de otros días.</li>
         </ol>
         <div class="primeros"><button type="button" class="btn" data-primero="biblia">Importar una Biblia…</button><button type="button" class="btn" data-primero="canciones">Traer canciones de otro programa…</button><button type="button" class="btn" data-primero="celular">Conectar el celular</button></div>
       </div>
@@ -219,9 +220,10 @@
         <input id="citaBiblia" type="text" placeholder="Escribe: ef 2 8" autocomplete="off" spellcheck="false">
         <button type="button" class="borrar-cita" id="borrarCita" title="Borrar para escribir otra cita (Esc)" aria-label="Borrar la cita">×</button>
       </div>
-      <div class="voz-fila"><button type="button" class="btn mini" id="btnVoz" title="Escucha al que predica y te ofrece el versículo que acaba de decir">🎤 Escuchar la prédica</button><span class="voz-nivel" id="vozNivel" hidden><i></i></span><span class="voz-texto" id="vozTexto"></span></div>
+      <div class="voz-fila"><button type="button" class="btn mini" id="btnVoz" title="Escucha al que predica y te ofrece el versículo que acaba de decir">🎤 Escuchar la prédica</button><button type="button" class="btn mini" id="btnVersFav" aria-pressed="false" title="Tus versículos guardados. Guarda uno con la ☆ de su diapositiva">★ Versículos favoritos</button><span class="voz-nivel" id="vozNivel" hidden><i></i></span><span class="voz-texto" id="vozTexto"></span></div>
       <div class="pista" id="pistaCita">Escribe <b>ef</b> y se completa <b>Efesios</b> · espacio · capítulo · espacio · versículo · <b>Enter</b> al aire · <b>↓ ↑</b> otro versículo · después de proyectar, <b>escribe la siguiente cita encima</b>, o <b>Esc</b> para volver a la canción</div>
       <div class="selector-biblia" id="selectorBiblia"></div>
+      <div class="vers-fav" id="versFav" hidden></div>
       <details class="por-palabra"><summary>Buscar por palabra</summary>
         <input id="buscarPalabra" type="search" placeholder="amor paciente">
         <ul class="lista resultados" id="resultadosBiblia"></ul>
@@ -855,6 +857,8 @@
 <script src="/qr.js"></script>
 <script src="/panel.js"></script>
 <script src="/favoritos.js"></script>
+<script src="/versiculos.js"></script>
+<script src="/servicios.js"></script>
 <script src="/iglesia.js"></script>
 <script src="/editor.js"></script>
 <script src="/herramientas.js"></script>
