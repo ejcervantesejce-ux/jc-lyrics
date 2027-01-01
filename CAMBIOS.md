@@ -1,5 +1,18 @@
 # Novedades de J.C. Lyrics
 
+## 0.18.0
+- **Programar a una hora exacta**: clic derecho en un video, imagen, canción, versículo, diseño, fondo, tema o favorito → «Programar a una hora…». Eliges hora (con segundos) y día, y sale solo.
+  - Con el botón **⏰ Programar**, o con clic derecho en un espacio vacío, eliges ahí mismo qué presentar. También cuenta regresiva, un aviso escrito, pantalla negra o limpiar todo.
+  - Medio minuto antes aparece un aviso arriba, con «Lanzar ya» y «Cancelar».
+  - La lista muestra lo que falta, lo que ya salió y lo que no pudo salir, con el motivo. J.C. Lyrics tiene que estar abierta a esa hora.
+
+## 0.17.0
+- **Versículos favoritos** (Biblia → ★ Versículos favoritos): cada versículo tiene una ☆ para guardarlo. Después lo encuentras por cita, por una palabra o por etiqueta (Ofrenda, Consuelo…), y lo pones al aire o lo agregas al servicio. También se guardan pasajes, como Juan 3:16-18, y se ven en el celular.
+- **Servicios preparados** (botón «Servicios», arriba a la izquierda): arma con días de anticipación el servicio de cada fecha, desde cero o copiando otro. Empezar uno nuevo ya no borra el anterior.
+  - **Revisar** avisa si falta una canción, un video o una versión de la Biblia.
+  - El día del servicio aparece «Hoy toca…» para abrirlo con un clic. Abrir otro servicio no cambia lo que está al aire.
+- El respaldo lleva también los versículos favoritos y los servicios preparados.
+
 ## 0.16.0
 - **Versículo por voz** (Biblia → 🎤 Escuchar la prédica): cuando el que predica dice «Juan tres dieciséis», aparece el versículo listo para ponerlo al aire, con el botón o con la tecla Y. También entiende «Juan capítulo 3, versículo 16», «primera de Corintios 13, del 4 al 7» y, después de una cita, solo «versículo 17».
   - La primera vez descarga el reconocedor de voz (unos 500 MB). Después funciona sin internet y el sonido no sale de la computadora.

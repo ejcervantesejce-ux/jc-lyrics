@@ -81,6 +81,7 @@
   .item .n { flex: 1; min-width: 0; }
   .item .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .s { font-size: 12px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #versFav summary { cursor: pointer; font-weight: 700; padding: 10px 2px; } #versFav input { width: 100%; margin-bottom: 8px; }
   .item .play { flex: none; background: var(--vivo); color: #fff; border: 0; border-radius: 8px; padding: 10px 13px; font-weight: 800; }
   .chip-tipo { flex: none; font-size: 9px; font-weight: 800; background: #2d343c; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
   .fila { display: flex; gap: 6px; }
@@ -202,6 +203,7 @@
     <div class="fila"><input id="cita" class="crece" type="search" placeholder="ef 2 8 · jn 3 16 · sal 23" autocomplete="off" enterkeyhint="go"><button class="btn vivo" id="bCitaAire">Al aire</button></div>
     <div class="sugerencias" id="sugerencias"></div>
     <div class="chips" id="recientes"></div>
+    <details id="versFav" hidden><summary>★ Versículos favoritos</summary><input id="qVers" type="search" placeholder="Buscar: amor, ofrenda, salmos…"><div class="lista" id="listaVers"></div></details>
     <div class="migas" id="migas"></div>
     <div id="selector"></div>
   </section>
@@ -343,7 +345,7 @@ function irA(t) {
   guardarLS('jc:cel-tab', t);
   $('salida').classList.toggle('otra', t !== 'diapos');
   if (t === 'diapos') { claveVista = ''; pintarVista(); }
-  if (t === 'biblia') pintarSelector();
+  if (t === 'biblia') { pintarSelector(); cargarVersiculos(); }
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => irA(b.dataset.t));
 document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => control(b.dataset.c));
@@ -588,6 +590,19 @@ $('cita').oninput = () => {
 };
 const citaAire = () => { const c = $('cita').value.trim(); if (!c) return; aire(c); $('cita').select(); };
 $('bCitaAire').onclick = citaAire;
+// Versículos favoritos (se guardan en la computadora, con la ☆ de cada versículo)
+let versiculos = [];
+async function cargarVersiculos() {
+  try { versiculos = (await (await fetch('/api/versiculos')).json()).versiculos || []; } catch { return; }
+  $('versFav').hidden = !versiculos.length; pintarVersiculos();
+}
+function pintarVersiculos() {
+  const q = normal($('qVers').value.trim()).split(/\s+/).filter(Boolean);
+  const l = versiculos.filter(v => { const t = normal([v.cita, v.etiqueta, v.texto].join(' ')); return q.every(x => t.includes(x)); });
+  $('listaVers').replaceChildren(...(l.length ? l.map(v => el('div', { class: 'item', onclick: () => { control('versiculo', { cita: v.cita, version: v.version }); toast('Al aire: ' + v.cita); } },
+    el('div', { class: 'n' }, el('div', { class: 't', text: v.cita }), el('div', { class: 's', text: (v.etiqueta ? v.etiqueta + ' · ' : '') + v.texto })))) : [el('div', { class: 'vacio', text: 'Ninguno coincide.' })]));
+}
+$('qVers').oninput = pintarVersiculos;
 $('cita').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); citaAire(); } };
 pintarRecientes();
 

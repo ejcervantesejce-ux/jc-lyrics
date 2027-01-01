@@ -287,7 +287,8 @@ function pintarPres() {
       d.pagina ? miniatura(d.pagina) :
       d.medio ? (d.medio.tipo === 'video' ? el('video', { src: d.medio.src, muted: true, preload: 'metadata' }) : el('img', { src: d.medio.tipo === 'youtube' ? d.medio.miniatura : d.medio.src, loading: 'lazy' }))
         : el('div', {}, el('div', { class: 'tx' }, textoConAcentos(d.texto)), d.texto2 ? el('div', { class: 'tx2', text: d.texto2 }) : null),
-      el('span', { class: 'num', text: i + 1 }));
+      el('span', { class: 'num', text: i + 1 }),
+      pres.tipo === 'biblia' && d.num && window.estrellaVersiculo ? estrellaVersiculo(pres, d) : null);
     arrastrable(tarjeta, () => {
       const it = itemDePres(pres); if (!it) return null;
       if (pres.tipo === 'biblia' && d.num) { it.verso = d.num; if (!/:/.test(pres.cita)) it.titulo = pres.titulo + ` · v. ${d.num}`; }
@@ -303,8 +304,10 @@ function pintarPres() {
 let guardarServicioT = null;
 function guardarServicio() {
   clearTimeout(guardarServicioT);
-  guardarServicioT = setTimeout(() => postJSON('/api/servicio', D.servicio).catch(e => avisar(e.message, true)), 300);
+  guardarServicioT = setTimeout(() => guardarServicioYa().catch(e => avisar(e.message, true)), 300);
 }
+// Guarda sin esperar (antes de abrir otro servicio, para no perder el último cambio)
+function guardarServicioYa() { clearTimeout(guardarServicioT); return postJSON('/api/servicio', D.servicio); }
 
 const ICONOS = { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncios', texto: 'Texto', diseno: 'Diseño' };
 let arrastre = -1;
@@ -462,11 +465,6 @@ $('btnAgregarServicio').onclick = () => {
   agregarAlServicio(itemDePres(pres), D.servicio.items.length, true);
 };
 $('tituloServicio').onchange = e => { D.servicio.titulo = e.target.value.trim() || 'Servicio'; guardarServicio(); };
-$('btnNuevoServicio').onclick = () => {
-  if (D.servicio.items.length && !confirm('¿Empezar un servicio nuevo? Se borrará la lista actual.')) return;
-  D.servicio = { titulo: 'Servicio ' + new Date().toLocaleDateString('es-GT'), items: [] };
-  idxServicioSel = -1; guardarServicio(); pintarServicio();
-};
 
 // ------------------------------------------------------------------ canciones
 function pintarCanciones() {
@@ -1658,6 +1656,7 @@ async function manejarControl(o) {
       }
       case 'volver': return volver();
       case 'favorito': return usarFavorito((D.ajustes.favoritos || [])[Number(o.i)]);
+      case 'versiculo': return usarVersiculo(o, true);
       case 'agregarServicio': return $('btnAgregarServicio').click();
       // Desde el celular: cualquier acción de los atajos (fondo, servicio siguiente, etc.)
       case 'atajo': { const a = ACCIONES.find(x => x.id === o.id); return a && a.fn(); }
@@ -1685,7 +1684,7 @@ async function iniciar() {
   pintarSelectsEstilo(); pintarSelectsFondo();
   if (typeof pintarDisenos === 'function') pintarDisenos();
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
-  pintarAtajos(); pintarIglesia(); pintarFavoritos();
+  pintarAtajos(); pintarIglesia(); pintarFavoritos(); pintarVersiculos(); avisoServicioDeHoy();
   if (!(D.ajustes.iglesia && D.ajustes.iglesia.lista)) abrirIglesia(true); // iglesia nueva: bienvenida
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };

@@ -92,7 +92,8 @@ let canciones = [];
 let temasUsuario = [];   // temas creados o importados por el usuario
 const todosTemas = () => [...TEMAS_INCLUIDOS, ...temasUsuario];
 const buscarTema = id => todosTemas().find(t => t.id === id);
-let servicio = { titulo: 'Servicio', items: [] };
+let servicio = { titulo: 'Servicio', items: [] }; // el que está abierto en el panel
+let servicios = []; // los demás servicios preparados: [{ id, titulo, fecha, items }]
 let ajustes = {};
 let biblias = []; // [{abrev, nombre, archivo}]
 let youtube = []; // [{id, titulo}]
@@ -100,12 +101,20 @@ let disenos = []; // diapositivas diseñadas por capas
 let estudio = []; // fondos hechos en el Estudio de fondos
 const cacheBiblia = new Map();
 
+const limpiarServicio = s => ({ id: String((s && s.id) || crypto.randomUUID()), titulo: String((s && s.titulo) || 'Servicio').trim().slice(0, 80) || 'Servicio',
+  fecha: /^\d{4}-\d{2}-\d{2}$/.test((s && s.fecha) || '') ? s.fecha : '', items: s && Array.isArray(s.items) ? s.items : [] });
+// Primero la lista de los demás: si algo falla a la mitad, un servicio queda repetido pero nunca perdido
+function guardarServicios() { guardarJSON('servicios.json', servicios); guardarJSON('servicio.json', servicio); }
+
 function cargarTodo() {
   const instalacionNueva = !fs.existsSync(path.join(DATOS, 'ajustes.json'));
   canciones = leerJSON('canciones.json', [CANCION_EJEMPLO]);
   // Instalaciones nuevas: solo los temas incluidos. Las anteriores conservan sus temas como «Mis temas».
   temasUsuario = leerJSON('temas.json', []).filter(t => !TEMAS_INCLUIDOS.some(i => i.id === t.id));
+  servicios = leerJSON('servicios.json', []).map(limpiarServicio);
   servicio = leerJSON('servicio.json', { titulo: 'Servicio', items: [] });
+  if (!servicio.id) { servicio = limpiarServicio(servicio); guardarJSON('servicio.json', servicio); } // las versiones de antes tenían una sola lista
+  servicios = servicios.filter(s => s.id !== servicio.id);
   youtube = leerJSON('youtube.json', []);
   disenos = leerJSON('disenos.json', []);
   estudio = leerJSON('estudio.json', []);
@@ -119,6 +128,7 @@ function cargarTodo() {
   }
   vivo.iglesia = ajustes.iglesia;
   if (!Array.isArray(ajustes.favoritos)) ajustes.favoritos = [];
+  if (!Array.isArray(ajustes.versiculos)) ajustes.versiculos = [];
   if (EN_ELECTRON && global.jcElectron) global.jcElectron.pruebas = ramaAct() === 'prueba';
   ajustes.perfiles ||= [];
   ajustes.ia ||= { motor: 'gratis', clave: '', modeloTexto: 'gemini-flash-latest', modeloImagen: 'gemini-3.1-flash-image' };
@@ -1111,7 +1121,7 @@ async function api(req, res, url) {
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } }, logos: [] };
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, servicios, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } }, logos: [] };
     let peso = 0;
     for (const l of listaLogos()) { const b = fs.readFileSync(path.join(LOGOS, l.nombre)); if ((peso += b.length) > 15 * 1024 * 1024) break; datos.logos.push({ nombre: l.nombre, datos: b.toString('base64') }); }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
@@ -1132,9 +1142,13 @@ async function api(req, res, url) {
       const nombre = nombreSeguro(String((l && l.nombre) || '')); if (!nombre || !esImagen(nombre) || fs.existsSync(path.join(LOGOS, nombre))) continue;
       try { fs.writeFileSync(path.join(LOGOS, nombre), Buffer.from(String(l.datos || ''), 'base64')); } catch {}
     }
-    if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
+    // Los servicios del respaldo se agregan a los preparados; el que está abierto solo cambia si está vacío
+    const traidos = [r.servicio, ...(Array.isArray(r.servicios) ? r.servicios : [])].filter(s => s && Array.isArray(s.items) && s.items.length).map(limpiarServicio);
+    if (traidos.length && !servicio.items.length) { servicio = traidos.shift(); servicios = servicios.filter(s => s.id !== servicio.id); }
+    for (const s of traidos) if (s.id !== servicio.id && !servicios.some(x => x.id === s.id)) servicios.push(s);
+    guardarServicios();
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'versiculos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1157,7 +1171,7 @@ async function api(req, res, url) {
   }
   if (p === '/api/inicio' && m === 'GET') {
     const local = esLocal(req);
-    return json(res, { canciones, temas: todosTemas(), servicio, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
+    return json(res, { canciones, temas: todosTemas(), servicio, servicios, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
       drive: local ? { raices: raicesDrive() } : null, alias: ALIAS, version: VERSION,
       biblias, medios: listaMedios(), logos: listaLogos(), fuentesPropias: listaFuentes(), disenos, estudio, libros: LIBROS, ips: ipsLocales(), puerto: PUERTO, nombreApp: NOMBRE_APP });
   }
@@ -1253,8 +1267,41 @@ async function api(req, res, url) {
     return json(res, { ok: true });
   }
   if (p === '/api/servicio' && m === 'POST') {
-    servicio = await cuerpoJSON(req);
-    guardarJSON('servicio.json', servicio);
+    const b = await cuerpoJSON(req), s = limpiarServicio({ ...b, id: b.id || servicio.id });
+    if (s.id === servicio.id) { servicio = s; guardarJSON('servicio.json', servicio); return json(res, { ok: true }); }
+    // Otra ventana del panel todavía tenía abierto otro servicio: se guarda en el suyo, sin tocar el actual
+    const i = servicios.findIndex(x => x.id === s.id);
+    if (i < 0) return json(res, { error: 'Ese servicio ya no existe. Vuelve a abrir la app.' }, 409);
+    servicios[i] = s; guardarJSON('servicios.json', servicios);
+    return json(res, { ok: true });
+  }
+  // Servicios preparados: crear, abrir, cambiar nombre y fecha, borrar
+  if (p === '/api/servicios' && m === 'POST') {
+    const b = await cuerpoJSON(req), todos = [servicio, ...servicios], s = todos.find(x => x.id === b.id);
+    if (b.accion !== 'nuevo' && !s) return json(res, { error: 'Ese servicio ya no existe.' }, 404);
+    // La lista sin nombre ni contenido con la que empieza la app no hace falta guardarla
+    const guardarActual = () => { if (servicio.items.length || servicio.fecha) servicios.push(servicio); };
+    if (b.accion === 'nuevo') {
+      const base = b.copiarDe && todos.find(x => x.id === b.copiarDe);
+      guardarActual();
+      servicio = limpiarServicio({ titulo: b.titulo, fecha: b.fecha, items: base ? JSON.parse(JSON.stringify(base.items)) : [] });
+    } else if (b.accion === 'abrir') {
+      if (s !== servicio) { guardarActual(); servicios = servicios.filter(x => x !== s); servicio = s; }
+    } else if (b.accion === 'editar') {
+      Object.assign(s, limpiarServicio({ ...s, titulo: b.titulo, fecha: b.fecha }));
+    } else if (b.accion === 'borrar') {
+      if (s === servicio) servicio = limpiarServicio({}); else servicios = servicios.filter(x => x !== s);
+    } else return json(res, { error: 'No entendí esa orden.' }, 400);
+    guardarServicios();
+    return json(res, { servicio, servicios });
+  }
+  // Versículos favoritos
+  if (p === '/api/versiculos' && m === 'GET') return json(res, { versiculos: ajustes.versiculos });
+  if (p === '/api/versiculos' && m === 'POST') {
+    const b = await cuerpoJSON(req), txt = (v, n) => String(v || '').trim().slice(0, n);
+    ajustes.versiculos = (Array.isArray(b.versiculos) ? b.versiculos : []).filter(v => v && v.cita).slice(0, 500)
+      .map(v => ({ cita: txt(v.cita, 60), version: txt(v.version, 40), texto: txt(v.texto, 600), etiqueta: txt(v.etiqueta, 30) }));
+    guardarJSON('ajustes.json', ajustes);
     return json(res, { ok: true });
   }
   // Tareas programadas: presentar algo a una hora exacta
