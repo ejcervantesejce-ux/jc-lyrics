@@ -32,11 +32,10 @@ async function guardarDiseno(d) {
 function disenoAlAire(d) { const p = presDiseno(d); abrirPres(p); alAire(p, 0); }
 
 // ------------------------------------------------------------------ menú «Crear»
-$('btnCrear').onclick = e => { e.stopPropagation(); $('menuCrear').hidden = !$('menuCrear').hidden; };
+$('btnCrear').onclick = () => $('dlgCrear').showModal();
 document.addEventListener('click', e => {
-  if (!e.target.closest('.menu-crear')) $('menuCrear').hidden = true;
   const b = e.target.closest('[data-crear]'); if (!b) return;
-  $('menuCrear').hidden = true;
+  if ($('dlgCrear').open) $('dlgCrear').close();
   ({ ia: abrirFondos, anuncio: abrirAnuncio, qr: abrirQR, drive: abrirDrive, estudio: () => window.abrirEstudio && abrirEstudio() })[b.dataset.crear]();
 });
 
@@ -807,7 +806,6 @@ for (const [id, k] of VEL_CTL) {
 $('erTema').onclick = () => { abrirGaleria(vivo.tema && vivo.tema.id); };
 $('erFondo').onclick = () => {
   const b = document.querySelector('#pestanas [data-p=medios]'); if (b) b.click();
-  const pr = document.querySelector('.principal'); if (pr && pr.classList.contains('cajon-plegado')) $('cajonPlegar').click();
   const c = document.querySelector('#mediosCats [data-c=anim]'); if (c) c.click(); // directo a los fondos animados
 };
 $('erVelNormal').onclick = async () => { for (const k in velLocal) delete velLocal[k]; await enviar({ forzar: { ...(vivo.forzar || {}), velFondo: 1, velLetras: 1, velTrans: 1 } }); VEL_CTL.forEach(([id]) => { $(id).value = 3; etiquetaVel(id); }); avisar('Velocidad normal'); };
@@ -842,7 +840,8 @@ function buscarTodo() {
   const res = [];
   if (q) {
     const c = leerCita(q);
-    if (c && c.libro && c.cap != null && D.biblias.length) res.push({ tipo: 'Biblia', t: `${libros()[c.libro - 1]} ${c.cap}${c.v1 ? ':' + c.v1 : ''}${c.v2 ? '-' + c.v2 : ''}`, sub: $('selVersion').value, cita: true });
+    if (c && c.libro && c.cap != null && D.biblias.length) res.push({ tipo: 'Biblia', t: `${libros()[c.libro - 1]} ${c.cap}${c.v1 ? ':' + c.v1 : ''}${c.v2 ? '-' + c.v2 : ''}`, sub: $('selVersion').value, cita: true, verso: c.v1 });
+    if (c && c.libro && c.cap != null && c.v1 && D.biblias.length) textoDeCita(q, res[0]);
     for (const s of D.canciones) {
       const enTitulo = normal(s.titulo).includes(n), enLetra = !enTitulo && normal(s.letra || '').includes(n);
       if (enTitulo || enLetra) res.push({ tipo: 'Canción', t: s.titulo, sub: enLetra ? '…' + sinAst((s.letra || '').split('\n').find(l => normal(l).includes(n)) || '') : (s.autor || ''), cancion: s, peso: enTitulo ? 0 : 1 });
@@ -855,19 +854,27 @@ function buscarTodo() {
   BR.res = res.slice(0, 40); BR.sel = 0;
   pintarBuscar();
 }
+// El versículo escrito, para leerlo antes de ponerlo al aire
+async function textoDeCita(q, r) {
+  try { const a = await pedir(`/api/biblia?version=${encodeURIComponent($('selVersion').value)}&cita=${encodeURIComponent(r.t)}`); if ($('brTexto').value.trim() !== q) return; r.sub = a.versos.map(v => v.texto).join(' '); pintarBuscar(); } catch {}
+}
 function pintarBuscar() {
   $('brLista').replaceChildren(...(BR.res.length ? BR.res.map((r, i) => el('li', { class: i === BR.sel ? 'sel' : '', onclick: e => usarResultado(r, e.shiftKey) },
-    el('div', { class: 'tipo-r', text: r.tipo }), el('div', { class: 't', text: r.t }), r.sub ? el('div', { class: 'sub', text: r.sub }) : null))
+    el('div', { class: 'tipo-r', text: r.tipo + (r.cita && r.verso && !preparando ? ' · Enter: al aire' : '') }), el('div', { class: 't', text: r.t }), r.sub ? el('div', { class: 'sub', text: r.sub }) : null))
     : [el('li', { class: 'vacia', text: 'No encontré nada con eso.' })]));
   const s = $('brLista').children[BR.sel]; if (s) s.scrollIntoView({ block: 'nearest' });
 }
 async function usarResultado(r, alAireYa) {
   $('dlgBuscar').close();
   const pestana = p => document.querySelector(`#pestanas button[data-p="${p}"]`).click();
-  if (r.cita) { pestana('biblia'); ponerCita(r.t); if (alAireYa) alAireCita(); else abrirLoEscrito(true); }
-  else if (r.cancion) { pestana('canciones'); const p = presCancion(r.cancion); abrirPres(p); if (alAireYa) alAire(p, 0); }
-  else if (r.medio) { pestana('medios'); if (alAireYa) alAireMedio(r.medio.nombre); else { const d = diapoMedio(r.medio.nombre); if (d) abrirPres({ tipo: 'anuncios', titulo: r.t, medios: [r.medio.nombre], diapos: [d] }); } }
-  else if (r.diseno) { pestana('disenos'); const p = presDiseno(r.diseno); abrirPres(p); if (alAireYa) alAire(p, 0); }
+  // Una cita con versículo sale al aire de una vez (Shift + Enter solo la abre). En Preparar solo se ve en el Previo.
+  if (r.cita) {
+    if (preparando || !r.verso || alAireYa) { pestana('biblia'); ponerCita(r.t); return abrirLoEscrito(true); }
+    await abrirCita(r.t); if (pres && pres.tipo === 'biblia') alAire(pres, pres.objetivo || 0);
+  }
+  else if (r.cancion) { const p = presCancion(r.cancion); abrirPres(p); if (alAireYa) alAire(p, 0); }
+  else if (r.medio) { if (alAireYa) alAireMedio(r.medio.nombre); else { const d = diapoMedio(r.medio.nombre); if (d) abrirPres({ tipo: 'anuncios', titulo: r.t, medios: [r.medio.nombre], diapos: [d] }); } }
+  else if (r.diseno) { const p = presDiseno(r.diseno); abrirPres(p); if (alAireYa) alAire(p, 0); }
   else if (r.tema) abrirGaleria(r.tema.id);
 }
 $('brTexto').addEventListener('input', buscarTodo);

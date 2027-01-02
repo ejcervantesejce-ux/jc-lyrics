@@ -26,7 +26,7 @@
     if (c.reemplaza) quitarTarjeta(c.reemplaza);
     if (c.segura && leer('jc-voz-solo', '0') === '1') { lanzar(c, true); return avisar(`Se oyó ${c.cita}: al aire`); }
     const tecla = typeof teclaDe === 'function' ? teclaDe('vozAire') : '';
-    const caja = el('div', { class: 'voz-cita', role: 'status' }, el('b', { text: c.cita }), el('p', { text: c.texto }),
+    const caja = el('div', { class: 'voz-cita', role: 'status' }, el('small', { text: 'Se oyó en la prédica' }), el('b', { text: c.cita }), el('p', { text: c.texto }),
       el('div', { class: 'botones' },
         el('button', { type: 'button', class: 'btn vivo', title: tecla ? `Tecla ${tecla} (la cita de arriba)` : '', onclick: () => lanzar(c, true) }, 'Al aire'),
         el('button', { type: 'button', class: 'btn', text: 'Solo abrir', onclick: () => lanzar(c, false) }),
@@ -60,7 +60,7 @@
     pintar(''); if (aviso) avisar(aviso, true);
   }
   function pintar(texto) {
-    btn.classList.toggle('on', !!escucha); btn.textContent = escucha ? '🎤 Escuchando · Detener' : '🎤 Escuchar la prédica';
+    btn.classList.toggle('on', !!escucha); $('btnVozTxt').textContent = escucha ? 'Detener' : 'Escuchar la prédica';
     $('vozNivel').hidden = !escucha;
     $('vozTexto').textContent = texto ? '\u200e' + texto : ''; $('vozTexto').title = texto;
   }

@@ -1,7 +1,7 @@
 /* J.C. Lyrics como programa de escritorio (Electron).
    Arranca el mismo servidor de siempre dentro del programa y muestra el panel en su propia ventana.
    Las salidas (proyector, TV) se abren a pantalla completa en la pantalla elegida, sin clic. */
-const { app, BrowserWindow, screen, shell, Menu, session, dialog, desktopCapturer } = require('electron');
+const { app, BrowserWindow, screen, shell, Menu, session, dialog, desktopCapturer, powerSaveBlocker } = require('electron');
 const path = require('path');
 const http = require('http');
 
@@ -31,9 +31,15 @@ function cargarActualizador() {
 
 // Pantalla del teléfono: la ventana (o pantalla) que se eligió en el panel para mostrar en el proyector
 let capturaElegida = '';
+let bloqueo = null;
 global.jcElectron = {
   pruebas: false,   // true = también recibe las versiones de prueba
   listo(p) { puerto = p; if (!ventana) crearVentana(); },
+  // Con tareas programadas pendientes, la computadora no se suspende sola (la pantalla sí se puede apagar)
+  despierta(si) {
+    if (si && bloqueo === null) bloqueo = powerSaveBlocker.start('prevent-app-suspension');
+    else if (!si && bloqueo !== null) { powerSaveBlocker.stop(bloqueo); bloqueo = null; }
+  },
   // Ventanas abiertas en la computadora (con miniatura) para elegir la del teléfono
   async ventanas() {
     const fuentes = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false });

@@ -3,12 +3,12 @@
 App de proyección para los servicios de la iglesia: letras de canciones, Biblia, anuncios, cuenta regresiva y logos. Se puede controlar desde el celular. Lo nuevo de cada versión está en `CAMBIOS.md`.
 
 - **Primera vez:** la bienvenida te pide el nombre de tu iglesia, el logo, los nombres de los pastores y un color. Se cambian en Ajustes → **Mi iglesia**. Todo se guarda solo en esa computadora.
-- **Pantalla de prueba:** el botón «Prueba», debajo de la Salida, simula el proyector. Sirve para practicar sin otra pantalla conectada.
-- **Actualizaciones:** el botón ↻ (arriba a la derecha) busca e instala las versiones nuevas sin volver a descargar nada.
+- **Pantalla de prueba:** Más → «Pantalla de prueba» simula el proyector. Sirve para practicar sin otra pantalla conectada.
+- **Actualizaciones:** Más → «Buscar actualizaciones» busca e instala las versiones nuevas sin volver a descargar nada.
 
 ### Temas
-- **Tira de temas** (a la derecha de las diapositivas): un clic muestra el tema en el Previo; doble clic lo usa en la canción abierta. «Usar en todas las canciones» lo pone en todas, y «Guardar tema para el texto» hace que esa canción salga siempre con ese tema.
-- **Temas** (botón de arriba): la galería completa, para ver, editar, importar y exportar. «Usar para todo», «Usar solo en canciones» o «Usar solo en la Biblia».
+- **Tira de temas** (⋮ → Temas, arriba de las diapositivas): un clic muestra el tema en el Previo; doble clic lo usa en la canción abierta. «Usar en todas las canciones» lo pone en todas, y «Guardar tema para el texto» hace que esa canción salga siempre con ese tema.
+- **Temas** (menú Más): la galería completa, para ver, editar, importar y exportar. «Usar para todo», «Usar solo en canciones» o «Usar solo en la Biblia».
 - Elegir un tema cambia la letra **y** el fondo. Las canciones que tienen un tema guardado se quedan con el suyo.
 - **Duplicar y editar** crea tu propia versión: fondo, colores, letra, posición, animación y cita. Los temas incluidos no se pierden.
 - **Exportar / Importar tema** (.jctema) sirve para pasarlo a otra computadora, con su imagen de fondo.
@@ -16,18 +16,24 @@ App de proyección para los servicios de la iglesia: letras de canciones, Biblia
 ### Biblia rápida (como Holyrics)
 - Escribe **ef** y se completa **Efesios**. Espacio, capítulo, espacio, versículo: **ef 2 8**.
 - **jn**, **sal**, **1co**, **ap** también funcionan. Con ↓ ↑ eliges otro libro mientras escribes.
-- Se abre el capítulo completo con el versículo marcado. **Enter** lo pone al aire; **↓ ↑** pasan al siguiente o anterior (si estaba al aire, cambia en pantalla). **Ctrl + Enter** lo agrega al servicio.
+- Se abre el capítulo completo con el versículo marcado. **Enter** lo pone al aire, y el siguiente se escribe encima; **↓ ↑** pasan al siguiente o anterior (si estaba al aire, cambia en pantalla). Un clic en cualquier versículo también lo pone al aire. **Ctrl + Enter** lo agrega al servicio.
+- ¿No recuerdas la cita? Escribe palabras del versículo: **amor paciente**.
+- **Ctrl + K** busca canciones y citas desde cualquier parte del panel.
 - Sin escribir nada, tienes la cuadrícula de los 66 libros; luego la de capítulos y la de versículos para hacer clic.
 
+### Versículos favoritos
+- Pulsa la **☆** de un versículo para guardarlo. Para un pasaje (`jn 3 16-18`), ábrelo y pulsa **☆ Guardar** en la lista de favoritos.
+- **☆ Favoritos**, dentro de la Biblia, los muestra todos: busca por cita, palabra o etiqueta. Los primeros están siempre a la vista en la barra de abajo.
+
 ### Versículo por voz
-- En la pestaña Biblia, pulsa **🎤 Escuchar la prédica** y elige por dónde entra la voz (la consola o un micrófono). La primera vez descarga el reconocedor (unos 500 MB); después no necesita internet.
+- En la pestaña Biblia, pulsa **Escuchar la prédica** y elige por dónde entra la voz (la consola o un micrófono). La primera vez descarga el reconocedor (unos 500 MB); después no necesita internet.
 - Cuando alguien dice una cita, aparece abajo a la derecha: **Al aire** (o la tecla **Y**), **Solo abrir** o **Quitar**.
 - Usa bastante procesador mientras escucha. Si la computadora va lenta, enciéndelo solo durante la prédica.
 
 ### Perfiles
-- Botón con tu nombre de perfil arriba a la derecha. Cada perfil recuerda tema, tema de la Biblia, logo, salidas, atajos y versiones de la Biblia. Lo que cambies mientras usas un perfil se guarda en ese perfil.
+- En el menú Más, con el nombre de tu perfil. Cada perfil recuerda tema, tema de la Biblia, logo, salidas, atajos y versiones de la Biblia. Lo que cambies mientras usas un perfil se guarda en ese perfil.
 
-### Crear (botón ✦ Crear)
+### Crear (menú Más → Crear…)
 - **Fondo con IA:** describe el fondo y la IA lo dibuja (gratis y sin cuenta, necesita internet; o con tu clave de Gemini de Google AI Studio en «Ajustes de IA»).
 - **Estudio de fondos:** sin internet, creas tus fondos en movimiento con tus colores y los usas de fondo, como tema o como video.
 - **Anuncio rápido:** título, subtítulo, fecha, hora, lugar y detalle, 6 diseños, con los colores y letras del tema que elijas y tu logo. La IA puede escribir el texto. Queda en Diseños para editarlo.
@@ -40,19 +46,23 @@ App de proyección para los servicios de la iglesia: letras de canciones, Biblia
 2. **Windows:** doble clic en `Crear icono en el escritorio (Windows).vbs` (solo una vez). Desde ahí, abre la app con el ícono **J.C. Lyrics** del escritorio. Se abre en su propia ventana, sin la ventana negra.
 3. **Mac:** mueve la carpeta `JC-Lyrics` a Documentos. Abre la app **Terminal**, escribe `bash ` (con un espacio), arrastra el archivo `instalar-mac.sh` dentro de la Terminal y pulsa Enter. El instalador crea **J.C. Lyrics** en tus Aplicaciones (con su ícono) y la abre. Solo se hace una vez; después la abres desde Launchpad, Spotlight o el Dock.
    - También puedes hacer clic derecho en `Instalar en Mac.command` → Abrir (si la Mac lo bloquea: Ajustes del Sistema → Privacidad y seguridad → Abrir de todos modos).
-4. Para cerrar la app por completo, usa el botón **Cerrar** arriba a la derecha del panel.
+4. Para cerrar la app por completo, usa Más → **Cerrar J.C. Lyrics**.
 5. Si algo falla, abre `Iniciar con ventana (Windows).bat` o `Iniciar con Terminal (Mac).command`: muestran los mensajes de error.
 
 La ventana sin barras usa Microsoft Edge o Google Chrome. Si no tienes ninguno de los dos, se abre en tu navegador normal.
 
 ## El panel
 
-- **Arriba a la izquierda:** el orden del servicio.
-- **Arriba en el centro:** las diapositivas de lo que abriste. Con un clic, una diapositiva sale al aire. A su lado, la tira de temas.
+- **Preparar y En vivo** (arriba a la izquierda): en Preparar armas el servicio y miras todo en el Previo sin que nada salga al aire; en En vivo un clic proyecta. El celular y lo programado a una hora funcionan en las dos.
+- **A la izquierda:** el orden del servicio. Con **Servicios** preparas los de otros días (nombre, fecha, copiar uno anterior) y **Revisar** comprueba que no falte nada.
+- **En el centro:** las diapositivas de lo que abriste. Con un clic, una diapositiva sale al aire.
+- **A la derecha:** la Salida (lo que se ve en el proyector), lo que sigue, dónde va la **Letra** de las canciones (del tema, arriba, centro o abajo) y los botones Fondo, Texto, Logo, Negro y Limpiar todo.
+- **Abajo:** la biblioteca: Canciones, Biblia, Imágenes y videos, Anuncios y textos, Cuenta regresiva. Se abre con un clic y se cierra con otro.
+- **Más** (arriba a la derecha): temas, crear, estilo, capas, pantallas, escenario, celular, programar, música, perfil y ajustes.
 - **Lanzar rápido:** doble clic en una canción la pone al aire. Después de un versículo, el botón verde **Volver** (tecla V, o Esc si estás escribiendo la cita) regresa a la diapositiva donde ibas.
-- **Favoritos:** la barra con la ★ guarda tus canciones, versículos, fondos y temas de siempre. Se agregan arrastrando o con clic derecho.
-- **Arriba a la derecha:** la Salida (lo que se ve en el proyector) y los botones Capas, Estilo, Celular y Escenario.
-- **Abajo:** la biblioteca, con canciones, Biblia, imágenes y videos, diseños, textos y avisos, y reloj.
+- **Favoritos:** la barra de abajo guarda tus versículos, canciones, fondos y temas de siempre. Se agregan arrastrando o con clic derecho.
+- **Programar:** clic derecho en lo que quieras → «Programar a una hora…», o Más → «Programar a una hora». Sale solo a esa hora exacta, si la app está abierta.
+- **Cuenta regresiva:** mientras corre, debajo de la Salida cambias el color de los números, sumas o quitas un minuto y la pausas. No se reinicia.
 - **Capas:** logo, reloj, texto, imagen o video y fondo. Cada una tiene un interruptor. Al apagar una capa se guarda lo que tenía, y al encenderla vuelve igual.
 - **Logos:** en Capas → Logo → «Elegir…». Ahí está la galería fija de logos, donde puedes subir los tuyos y elegir la esquina y el tamaño.
 - **Atajos:** en Ajustes → General → «Atajos de teclado…» puedes cambiar la tecla de cada acción y crear atajos propios. Por ejemplo, F5 muestra una imagen, F6 abre una canción y Ctrl+1 inicia una cuenta de 5 minutos.
@@ -68,7 +78,7 @@ La ventana sin barras usa Microsoft Edge o Google Chrome. Si no tienes ninguno d
 
 ## Diseños por capas
 
-En la pestaña **Diseños** creas diapositivas con textos, imágenes y formas, a partir de una plantilla:
+En **Anuncios y textos → Diseños** creas diapositivas con textos, imágenes y formas, a partir de una plantilla:
 
 - Arrastras los elementos para moverlos y usas los cuadritos para cambiar el tamaño. El imán los centra (Shift lo desactiva).
 - La lista de capas permite subir, bajar, ocultar o bloquear cada elemento.
@@ -85,11 +95,11 @@ En la pestaña **Diseños** creas diapositivas con textos, imágenes y formas, a
 
 ## Pantallas
 
-En **Pantallas** (arriba) ves las pantallas conectadas y las salidas. Para cada salida eliges el formato, el margen y las capas que muestra, y puedes agregar más.
+En **Pantallas** (menú Más) ves las pantallas conectadas y las salidas. Para cada salida eliges el formato, el margen y las capas que muestra, y puedes agregar más.
 
 ## Desde el celular (Android o iPhone)
 
-1. Conecta el teléfono al mismo wifi y **escanea el código QR** que aparece en el botón **📱 Celular**, a la derecha del panel, o abre la dirección `http://…:4000/c`.
+1. Conecta el teléfono al mismo wifi y **escanea el código QR** que aparece en Más → **Celular**, o abre la dirección `http://…:4000/c`.
 2. Escribe el PIN de 4 dígitos (solo la primera vez).
 3. Para tenerla como app, en el navegador del teléfono usa «Agregar a pantalla de inicio».
 
@@ -115,7 +125,8 @@ Todo se guarda en la carpeta `datos/`: canciones, estilos, diseños, servicio, t
 
 - No necesita internet ni instalar paquetes extra (solo Versículo por voz hace una descarga, la primera vez).
 - El código es propio. Se inspira en las ideas de ProPresenter, Holyrics y FreeShow, pero no copia código de ninguno.
-- Fuentes incluidas: Montserrat, Lora, Poppins y Anton, todas con licencia libre OFL.
+- Fuentes incluidas: Montserrat, Lora, Poppins y Anton, y las de la interfaz, Commissioner, Hubot Sans y Reddit Mono, todas con licencia libre OFL.
+- Los íconos son Material Symbols de Google (licencia Apache 2.0, en `public/fuentes/LICENCIA-material-symbols.txt`).
 - Para leer PDF se incluye pdf.js de Mozilla (licencia Apache 2.0, en public/vendor/pdfjs).
 
 ## Licencia

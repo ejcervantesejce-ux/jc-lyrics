@@ -32,3 +32,11 @@
 @font-face { font-family: 'Smooch Sans'; src: url('/fuentes/SmoochSans-Medium.ttf') format('truetype'); font-weight: 400 900; }
 @font-face { font-family: 'Inter'; src: url('/fuentes/Inter-Light.otf') format('opentype'); font-weight: 100 400; }
 @font-face { font-family: 'Inter'; src: url('/fuentes/Inter-SemiBold.otf') format('opentype'); font-weight: 500 900; }
+
+/* Letras de la interfaz del panel y del celular (no salen en el proyector) */
+@font-face { font-family: 'Commissioner'; src: url('/fuentes/Commissioner-Regular.woff2') format('woff2'); font-weight: 400 500; }
+@font-face { font-family: 'Commissioner'; src: url('/fuentes/Commissioner-SemiBold.woff2') format('woff2'); font-weight: 600 800; }
+@font-face { font-family: 'Hubot Sans'; src: url('/fuentes/HubotSans-SemiBold.woff2') format('woff2'); font-weight: 600 800; }
+@font-face { font-family: 'Reddit Mono'; src: url('/fuentes/RedditMono-Medium.woff2') format('woff2'); font-weight: 500 600; }
+.ic { display: inline-flex; flex: none; width: 20px; height: 20px; font-style: normal; }
+.ic svg { width: 100%; height: 100%; display: block; }
