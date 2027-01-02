@@ -4,12 +4,13 @@
 // · Las diapositivas del centro se ven con el fondo y la letra del tema, para ver al instante cómo queda.
 (() => {
   const TT = { items: new Map(), obs: null, clave: '' };
-  let visible = true; try { visible = localStorage.getItem('jc:tira-temas') !== '0'; } catch {}
+  let visible = true; try { visible = localStorage.getItem('jc:tira-temas2') === '1'; } catch {} // escondida de fábrica: se abre en ⋮ → Temas
   const mostrar = v => {
     visible = v; $('tiraTemas').hidden = !v; $('ttAbrir').hidden = v;
-    try { localStorage.setItem('jc:tira-temas', v ? '1' : '0'); } catch {}
+    try { localStorage.setItem('jc:tira-temas2', v ? '1' : '0'); } catch {}
     if (v) pintarLista();
   };
+  window.verTiraTemas = v => mostrar(v == null ? !visible : v);
   $('ttCerrar').onclick = () => mostrar(false);
   $('ttAbrir').onclick = () => mostrar(true);
 
@@ -29,13 +30,13 @@
     const c = cancionDe(pres);
     if (c) {
       // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (así sale como en el Previo)
-      if (vivo.fondo || vivo.fondoCanciones) await enviar({ fondo: null, fondoCanciones: null, usarFondoTema: true });
+      if (!preparando && (vivo.fondo || vivo.fondoCanciones)) await enviar({ fondo: null, fondoCanciones: null, usarFondoTema: true });
       // Solo esta canción (como Holyrics)
       temasTemporales[c.id] = t.id; pres.temaId = t.id;
       if ($('ttGuardar').checked) {
         try { const g = await postJSON('/api/canciones', { ...c, tema: t.id }); Object.assign(c, g); } catch (e) { avisar(e.message, true); }
       }
-      if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = t.id; alAire(presVivo, idxVivo); }
+      if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = t.id; if (!preparando) alAire(presVivo, idxVivo); }
       avisar(`«${c.titulo}»: tema ${t.nombre}` + ($('ttGuardar').checked ? ' (guardado)' : ''));
     } else {
       const a = alcanceDe(pres), nota = await usarTema(t.id, a);
@@ -52,7 +53,7 @@
     if (!window.previo) return elegir(t);
     const c = cancionDe(pres);
     const para = c ? `«${c.titulo}»` : ({ biblia: 'la Biblia', general: 'textos y avisos', todo: 'todo' })[alcanceDe(pres)];
-    previo.mostrar({ nombre: t.nombre, tema: t, botones: [['✓ Usar en ' + para, 'primario', () => elegir(t)], ...(c ? [['Todas las canciones', '', () => todasLasCanciones(t)]] : [])] });
+    previo.mostrar({ nombre: t.nombre, tema: t, botones: [['Usar en ' + para, 'primario', () => elegir(t)], ...(c ? [['Todas las canciones', '', () => todasLasCanciones(t)]] : [])] });
     document.querySelectorAll('.tt-item.en-previo').forEach(n => n.classList.remove('en-previo'));
     const it = TT.items.get(t.id); if (it) it.nodo.classList.add('en-previo');
   }
@@ -67,7 +68,7 @@
       } else {
         const g = await postJSON('/api/canciones', { ...c, tema: '' }); Object.assign(c, g); delete c.tema;
         delete temasTemporales[c.id]; pres.temaId = '';
-        if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = ''; alAire(presVivo, idxVivo); }
+        if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { presVivo.temaId = ''; if (!preparando) alAire(presVivo, idxVivo); }
         avisar(`«${c.titulo}» vuelve al tema de las canciones`);
       }
     } catch (err) { avisar(err.message, true); }
@@ -158,6 +159,7 @@
   let ultimoTema = '';
   window.pintarTemaDiapos = () => {
     const cont = $('diapos');
+    const pres = presCentro();
     const textos = pres && ['cancion', 'biblia', 'texto'].includes(pres.tipo);
     cont.classList.toggle('tematica', !!textos);
     if (!textos) return;

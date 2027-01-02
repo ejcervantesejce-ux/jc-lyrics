@@ -44,11 +44,11 @@
   $('previoCerrar').onclick = cerrar;
   window.previo = { mostrar, cerrar };
 
-  // Fondos animados y del Estudio: botón 👁 de cada uno
-  window.verFondoEnPrevio = (f, nombre) => mostrar({ nombre, fondo: f, botones: [['▣ Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['♪ Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
-  // Imágenes y videos: botón «👁 Previo» de cada medio
+  // Fondos animados y del Estudio: botón de cada uno
+  window.verFondoEnPrevio = (f, nombre) => mostrar({ nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
+  // Imágenes y videos: botón «Previo» de cada medio
   window.verMedioEnPrevio = m => {
     const f = { tipo: m.tipo, src: m.src };
-    mostrar({ nombre: m.titulo || m.nombre, fondo: f, botones: [['▣ Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['♪ Solo en canciones', '', () => usarFondo(f, 'canciones')], ['▶ Al aire', '', () => proyectarMedio(m.nombre, m.titulo || m.nombre)]] });
+    mostrar({ nombre: m.titulo || m.nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')], ['Al aire', '', () => proyectarMedio(m.nombre, m.titulo || m.nombre)]] });
   };
 })();

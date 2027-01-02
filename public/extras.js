@@ -4,20 +4,18 @@
   const leerLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
 
   // ------------------------------------------------ paneles plegables
-  const botones = [...document.querySelectorAll('#barraDer .btn-der')];
+  const botones = [...document.querySelectorAll('.btn-der')];
   const paneles = Object.fromEntries([...document.querySelectorAll('.panel-der')].map(p => [p.dataset.p, p]));
-  let abierto = leerLS('jc-panel-der', '');
+  let abierto = ''; // empieza cerrado: la columna queda libre para la Salida
   function mostrar(cual) {
     abierto = abierto === cual ? '' : cual;
     for (const [k, p] of Object.entries(paneles)) p.hidden = k !== abierto;
     botones.forEach(b => b.classList.toggle('activo', b.dataset.panel === abierto));
-    guardarLS('jc-panel-der', abierto);
     if (abierto === 'celular') pintarCelular();
     // En pantallas bajas la columna se desplaza: que se vea el panel que se abrió
     if (abierto && paneles[abierto]) requestAnimationFrame(() => paneles[abierto].scrollIntoView({ block: 'nearest' }));
   }
   botones.forEach(b => b.onclick = () => mostrar(b.dataset.panel));
-  { const a = abierto; abierto = ''; if (a && paneles[a]) mostrar(a); }
   // Atajo: C abre/cierra Capas
   addEventListener('keydown', e => {
     if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open], .editor-disenos:not([hidden])') || e.ctrlKey || e.metaKey || e.altKey) return;

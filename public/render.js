@@ -395,7 +395,8 @@
     }
     cont.appendChild(decoracion(tema.deco, coloresTema(tema), W, H));
     if (muestra) {
-      const est = estiloDe(tema, null, muestra.tipo);
+      const est = estiloDe(tema, opts.estilo || null, muestra.tipo);
+      if (opts.posicion) est.posicion = opts.posicion;
       const caja = cajaTexto(muestra, est);
       ponerZona(caja, zona(est.posicion, { vertical: opts.vertical, margenX: est.margenX }), H);
       cont.appendChild(caja);

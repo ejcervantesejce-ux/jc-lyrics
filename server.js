@@ -1206,7 +1206,7 @@ async function api(req, res, url) {
       ajustes.marco = mz; guardarJSON('ajustes.json', ajustes);
     }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
-    if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), posicion: ['arriba', 'centro', 'abajo'].includes(fz.posicion) ? fz.posicion : '', velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
     // Audio: volumen y altavoz de cada pantalla ({ idSalida: { vol: 0..1, disp: 'nombre del altavoz' } })
     if (cambio.audio && typeof cambio.audio === 'object') {
       const a = {};

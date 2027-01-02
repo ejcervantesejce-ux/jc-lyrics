@@ -1,5 +1,21 @@
 # Novedades de J.C. Lyrics
 
+## 0.19.0
+**Interfaz nueva, más despejada**
+- **Dos vistas**, arriba a la izquierda. En **Preparar** buscas, armas el servicio y ves todo en el Previo, y nada de lo que toques sale al aire. En **En vivo** un clic en la diapositiva la proyecta. El celular y lo programado a una hora siguen saliendo en las dos.
+- La biblioteca (Canciones, Biblia, Imágenes y videos, Anuncios y textos, Cuenta regresiva) son cinco botones abajo, y se abre solo cuando la necesitas. Lo que usas menos está en el menú **Más**.
+- El rojo se usa solo para lo que está al aire. El celular tiene los mismos colores.
+
+**Versículos más rápido**
+- En la Biblia escribe `ef 2 8` y Enter: sale al aire. El siguiente se escribe encima, sin borrar. Con ↑ ↓ pasas de versículo y con un clic pones cualquiera del capítulo.
+- Si no recuerdas la cita, escribe palabras del versículo: `amor paciente`.
+- Desde cualquier parte, **Ctrl + K** también acepta la cita.
+- Con la Biblia abierta, la canción sigue a la vista a un lado para volver a ella.
+
+**Cuenta regresiva:** el color de los números se cambia con un clic mientras corre, sin que se reinicie. También el estilo y el título, y el color desde el celular.
+
+**Letra arriba:** debajo de la Salida eliges dónde va la letra de las canciones: del tema, **arriba**, centro o abajo. También en el celular (Más → Estilo).
+
 ## 0.18.0
 - **Programar a una hora exacta**: clic derecho en un video, imagen, canción, versículo, diseño, fondo, tema o favorito → «Programar a una hora…». Eliges hora (con segundos) y día, y sale solo.
   - Con el botón **⏰ Programar**, o con clic derecho en un espacio vacío, eliges ahí mismo qué presentar. También cuenta regresiva, un aviso escrito, pantalla negra o limpiar todo.

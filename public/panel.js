@@ -21,6 +21,7 @@ async function pedir(url, opciones = {}) {
 }
 const postJSON = (url, cuerpo) => pedir(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
 function avisar(msg, error = false) {
+  if (!error && sinAire() && Date.now() - frenado < 300) return;
   const a = el('div', { class: 'aviso' + (error ? ' error' : ''), text: msg });
   $('avisos').append(a);
   setTimeout(() => a.remove(), error ? 5000 : 2600);
@@ -46,6 +47,14 @@ let idxVivo = -1;              // diapositiva al aire dentro de presVivo
 let idxServicioSel = -1;       // punto del servicio abierto en el centro
 let medioSel = new Set();
 let carrusel = null;
+// En «Preparar» nada de lo que se toque en el panel sale al aire. Lo que viene del celular, de una tarea programada
+// o de «pasar solas» sí sale: pasa por conPermiso.
+let preparando = false, permisoAire = 0;
+const CONTENIDO = ['texto', 'anuncio', 'diseno', 'cuenta', 'negro', 'fondo', 'fondoCanciones', 'sinFondo', 'logo', 'cinta', 'medioCtl'];
+const sinAire = () => preparando && !permisoAire;
+let frenado = 0; // cuándo se frenó algo por estar en Preparar: el botón que lo pidió no debe decir después que salió
+const avisarPreparar = () => { const t = Date.now(); if (t - frenado > 2000) { frenado = 0; avisar('Estás en Preparar: nada sale al aire. Pasa a «En vivo» para proyectar.'); } frenado = t; };
+async function conPermiso(fn) { permisoAire++; try { return await fn(); } finally { permisoAire--; } }
 
 // ------------------------------------------------------------------ presentaciones
 // diapositiva = { etiqueta, texto, texto2, ref, medio:{src,tipo} }
@@ -144,11 +153,18 @@ function itemDePres(p) {
   if (p.tipo === 'diseno') return { tipo: 'diseno', id: p.id, titulo: p.titulo };
 }
 
+// Con la Biblia abierta al lado, el centro conserva la canción: así se lee un versículo y se sigue cantando donde iba
+let presFija = null;
+const bibliaAlLado = () => document.body.dataset.bib === 'biblia' && !preparando;
+const presCentro = () => (pres && pres.tipo === 'biblia' && bibliaAlLado() && presFija) ? presFija.p : pres;
+
 function abrirPres(p, idxServicio = -1) {
   pres = p;
   idxServicioSel = idxServicio;
+  if (p && p.tipo !== 'biblia') presFija = { p, idx: idxServicio };
   pintarPres();
   pintarServicio();
+  if (window.alAbrirPres) alAbrirPres(p);
 }
 
 // ------------------------------------------------------------------ al aire
@@ -164,6 +180,7 @@ let fondoPropio = false;   // la canción al aire puso su propio fondo
 let revelados = null;      // modo «con cada toque»: palabras visibles
 
 async function enviar(cambio) {
+  if (sinAire() && CONTENIDO.some(k => k in cambio)) return avisarPreparar();
   try { await postJSON('/api/vivo', cambio); } catch (e) { avisar('No se pudo enviar a la pantalla: ' + e.message, true); }
 }
 
@@ -176,13 +193,14 @@ function recordarVuelta(p) {
   if (u && ['cancion', 'texto', 'diseno'].includes(u.p.tipo) && u.p.tipo !== p.tipo) volverA = { ...u };
 }
 function volver() {
+  if (sinAire()) return avisarPreparar();
   if (!volverA) return avisar('Todavía no hay a dónde volver');
   let { p, i } = volverA;
   // Si la canción se editó mientras tanto, se usa como está ahora
   if (p.tipo === 'cancion') { const c = D.canciones.find(x => x.id === p.id); if (c) p = presCancion(c); }
   i = Math.min(i, p.diapos.length - 1);
   volverA = null;
-  if (p.tipo === 'cancion') { const b = document.querySelector('#pestanas [data-p=canciones]'); if (b && !b.classList.contains('activa')) b.click(); }
+  if (window.cerrarBiblioteca) cerrarBiblioteca();
   abrirPres(p, D.servicio.items.findIndex(it => mismoItem(it, itemDePres(p))));
   alAire(p, i); pintarCanciones();
   // El cursor sale de las casillas de texto, para que las flechas pasen las diapositivas de una vez
@@ -196,6 +214,7 @@ function pintarVolver() {
 
 function alAire(p, i) {
   if (!p || i < 0 || i >= p.diapos.length) return;
+  if (sinAire()) return avisarPreparar();
   recordarVuelta(p); ultimoVivo = { p, i }; pintarVolver();
   presVivo = p; idxVivo = i;
   const d = p.diapos[i];
@@ -229,6 +248,7 @@ function alAire(p, i) {
 async function avanzar(paso) {
   const p = presVivo || pres;
   if (!p) return;
+  if (sinAire()) return avisarPreparar();
   // modo «con cada toque»: primero aparecen las palabras una por una
   if (paso > 0 && revelados != null && vivo.texto && presVivo) {
     const total = JC.contarPalabras(vivo.texto.texto);
@@ -251,32 +271,35 @@ const mismoItem = (a, b) => !!(a && b && claveItem(a) === claveItem(b));
 
 function reiniciarCarrusel() {
   clearInterval(carrusel); carrusel = null;
-  if ($('chkCarrusel').checked && presVivo) carrusel = setInterval(() => avanzar(1), Number($('selCarrusel').value) * 1000);
+  if ($('chkCarrusel').checked && presVivo) carrusel = setInterval(() => conPermiso(() => avanzar(1)), Number($('selCarrusel').value) * 1000);
 }
 
 function marcarVivo() {
   document.querySelectorAll('.diapo').forEach(d => {
     const i = Number(d.dataset.i);
-    const esta = pres && presVivo && (pres === presVivo || mismoItem(itemDePres(pres), itemDePres(presVivo)));
+    const c = presCentro(), esta = c && presVivo && (c === presVivo || mismoItem(itemDePres(c), itemDePres(presVivo)));
     d.classList.toggle('vivo', !!esta && i === idxVivo);
     d.classList.toggle('siguiente', !!esta && i === idxVivo + 1);
   });
   const vivoEl = document.querySelector('.diapo.vivo');
   if (vivoEl) vivoEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (window.marcarVistas) marcarVistas();
   pintarServicio();
 }
 
 // ------------------------------------------------------------------ pintar centro
+const ayudaInicio = $('diapos').querySelector('.vacio'); // los primeros pasos: se ven siempre que no hay nada abierto
 function pintarPres() {
+  const pres = presCentro(); // lo que se ve en el centro
   const cont = $('diapos');
   cont.innerHTML = '';
   $('btnEditarCancion').hidden = !(pres && (pres.tipo === 'cancion' || pres.tipo === 'diseno'));
   $('btnAgregarServicio').disabled = !pres;
-  $('tituloPres').textContent = pres ? pres.titulo : 'Elige una canción, un versículo o un medio';
-  if (!pres) return;
+  $('tituloPres').textContent = pres ? pres.titulo : 'Nada abierto';
+  if (!pres) return cont.append(ayudaInicio);
   if (!pres.diapos.length) {
     cont.append(el('div', { class: 'vacio' }, el('h2', { text: 'Sin diapositivas' }),
-      el('p', { text: pres.tipo === 'cancion' ? 'Esta canción no tiene letra todavía. Pulsa «Editar» para escribirla.' : 'No hay nada que mostrar.' })));
+      el('p', { text: pres.tipo === 'cancion' ? 'Esta canción no tiene letra todavía. Ábrela con «Editar» para escribirla.' : 'No hay nada que mostrar.' })));
     return;
   }
   pres.diapos.forEach((d, i) => {
@@ -309,6 +332,7 @@ function guardarServicio() {
 // Guarda sin esperar (antes de abrir otro servicio, para no perder el último cambio)
 function guardarServicioYa() { clearTimeout(guardarServicioT); return postJSON('/api/servicio', D.servicio); }
 
+const ICO_TIPO = { cancion: 'cancion', biblia: 'biblia', anuncios: 'medios', texto: 'anuncio', diseno: 'diseno' };
 const ICONOS = { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncios', texto: 'Texto', diseno: 'Diseño' };
 let arrastre = -1;
 // ---------- Arrastrar y clic derecho (agregar al servicio desde cualquier lista) ----------
@@ -352,13 +376,15 @@ function arrastrable(nodo, dameItem, extras = {}) {
     ]);
   });
 }
+const ICO_MENU = { '＋': 'agregar', '⤒': 'alservicio', '▶': 'jugar', '●': 'proyectar', '⏰': 'reloj', '★': 'estrella', '✎': 'editar', '▣': 'fondo', '♪': 'cancion', '♫': 'musica', '👁': 'prueba', '✦': 'tema', '×': 'cerrar', '←': 'izquierda', '→': 'derecha', '↑': 'subir', '☰': 'servicios' };
+const icoMenu = i => ICO_MENU[i] ? icono(ICO_MENU[i]) : el('span', { class: 'ic', text: i });
 function menuCtx(x, y, opciones) {
   document.querySelectorAll('.menu-ctx').forEach(m => m.remove());
   const m = el('div', { class: 'menu-ctx', role: 'menu' });
   for (const o of opciones) {
     if (!o) { m.append(el('hr')); continue; }
     const [ico, txt, fn, clase] = o;
-    m.append(el('button', { type: 'button', class: clase || '', onclick: () => { m.remove(); fn(); } }, el('span', { text: ico }), el('span', { text: txt })));
+    m.append(el('button', { type: 'button', class: clase || '', onclick: () => { m.remove(); fn(); } }, icoMenu(ico), el('span', { text: txt })));
   }
   document.body.append(m);
   const r = m.getBoundingClientRect();
@@ -414,6 +440,7 @@ function pintarServicio() {
     return;
   }
   const itemVivo = presVivo && itemDePres(presVivo);
+  const enAire = itemVivo ? D.servicio.items.findIndex(it => mismoItem(it, itemVivo)) : -1, sigue = enAire >= 0 ? enAire + 1 : -1;
   const quitar = i => {
     D.servicio.items.splice(i, 1);
     if (idxServicioSel === i) idxServicioSel = -1; else if (idxServicioSel > i) idxServicioSel--;
@@ -450,19 +477,20 @@ function pintarServicio() {
         ]);
       },
     },
-    el('span', { class: 'ico', text: ICONOS[it.tipo] || it.tipo }),
-    el('span', { class: 'n', text: it.titulo }),
-    el('button', { class: 'x', title: 'Quitar del servicio', text: '×', onclick: e => { e.stopPropagation(); quitar(i); } }));
+    el('span', { class: 'ico' }, icono(ICO_TIPO[it.tipo] || 'cancion')),
+    el('span', { class: 'n' }, el('b', { text: it.titulo }), el('small', { text: ICONOS[it.tipo] || it.tipo })),
+    mismoItem(it, itemVivo) ? el('span', { class: 'eti-aire', text: 'Al aire' }) : i === sigue ? el('span', { class: 'eti-sigue', text: 'Sigue' }) : null,
+    el('button', { class: 'x', title: 'Quitar del servicio', 'aria-label': 'Quitar del servicio', onclick: e => { e.stopPropagation(); quitar(i); } }, icono('cerrar')));
     ol.append(li);
   });
   publicarPanel();
 }
 
-arrastrable($('tituloPres'), () => pres ? itemDePres(pres) : null);
+arrastrable($('tituloPres'), () => presCentro() ? itemDePres(presCentro()) : null);
 $('tituloPres').title = 'Arrastra este título al servicio para agregarlo';
 $('btnAgregarServicio').onclick = () => {
-  if (!pres) return;
-  agregarAlServicio(itemDePres(pres), D.servicio.items.length, true);
+  const p = presCentro(); if (!p) return;
+  agregarAlServicio(itemDePres(p), D.servicio.items.length, true);
 };
 $('tituloServicio').onchange = e => { D.servicio.titulo = e.target.value.trim() || 'Servicio'; guardarServicio(); };
 
@@ -472,14 +500,15 @@ function pintarCanciones() {
   const ul = $('listaCanciones');
   ul.innerHTML = '';
   const lista = D.canciones.filter(c => !q || normal(c.titulo + ' ' + c.autor + ' ' + c.letra).includes(q));
-  if (!lista.length) ul.append(el('li', { class: 'vacia', text: q ? 'No hay canciones con esa búsqueda.' : 'Todavía no hay canciones. Pulsa «+ Nueva».' }));
+  if (!lista.length) ul.append(el('li', { class: 'vacia', text: q ? 'No hay canciones con esa búsqueda.' : 'Todavía no hay canciones. Pulsa «+ Nueva» o «Subir…».' }));
   for (const c of lista) {
     const primera = sinAst((diaposDeCancion(c)[0] || {}).texto || '');
     const li = el('li', { class: pres && pres.tipo === 'cancion' && pres.id === c.id ? 'sel' : '',
       title: 'Clic para abrir · doble clic para lanzarla · clic derecho para editar y más · arrastra al servicio o a favoritos',
       onclick: () => { abrirPres(presCancion(c)); pintarCanciones(); },
       ondblclick: () => { const p = presCancion(c); abrirPres(p); alAire(p, 0); } },
-      el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] }));
+      el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] }),
+      el('div', { class: 'acc' }, preparando ? null : el('button', { type: 'button', class: 'btn mini vivo', title: 'Poner al aire', 'aria-label': 'Poner al aire ' + c.titulo, onclick: e => { e.stopPropagation(); const p = presCancion(c); abrirPres(p); alAire(p, 0); } }, icono('jugar')), el('button', { type: 'button', class: 'btn mini', title: 'Editar', 'aria-label': 'Editar ' + c.titulo, onclick: e => { e.stopPropagation(); abrirEditorCancion(c); } }, icono('editar'))));
     arrastrable(li, () => ({ tipo: 'cancion', id: c.id, titulo: c.titulo }), { opciones: () => [['✎', 'Editar canción', () => abrirEditorCancion(c)]] });
     ul.append(li);
   }
@@ -708,7 +737,7 @@ function pintarAnim() {
     return el('div', { class: 'medio-item anim-item', title: 'Clic: ponerlo de fondo (la letra sigue igual) · 👁: verlo en el Previo · clic derecho: solo en canciones', onclick: () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo'),
       oncontextmenu: e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [['▣', 'Usar de fondo para todo', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'todo')], ['♪', 'Usar de fondo solo en canciones', () => usarFondo({ tipo: 'anim', src: a.id, nombre: a.nombre }, 'canciones')], ['⏰', 'Programar a una hora…', () => programarTarea({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })], ['★', 'Agregar a favoritos', () => agregarFavorito({ nombre: a.nombre, tipo: 'fondo', fondo: { tipo: 'anim', src: a.id, nombre: a.nombre } })]]); } },
       c, el('span', { class: 'nombre', text: a.nombre }),
-      el('button', { type: 'button', class: 'btn mini ver-previo', text: '👁', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'anim', src: a.id, nombre: a.nombre }, a.nombre); } }));
+      el('button', { type: 'button', class: 'btn mini ver-previo', text: 'Previo', title: 'Ver en el Previo, con su movimiento', onclick: e => { e.stopPropagation(); window.verFondoEnPrevio && verFondoEnPrevio({ tipo: 'anim', src: a.id, nombre: a.nombre }, a.nombre); } }));
   }));
 }
 // Controles del video al aire (o del video de fondo si no hay otro)
@@ -788,14 +817,14 @@ function pintarVersiones() {
   $('selVersion').replaceChildren(...(opts.length ? opts : [el('option', { value: '', text: 'Sin Biblias' })]));
   if (v1 && D.biblias.some(b => b.abrev === v1)) $('selVersion').value = v1;
   const v2 = $('selVersion2').value || D.ajustes.version2 || '';
-  $('selVersion2').replaceChildren(el('option', { value: '', text: '+ otra versión: ninguna' }), ...D.biblias.map(b => el('option', { value: b.abrev, text: `+ ${b.abrev}` })));
+  $('selVersion2').replaceChildren(el('option', { value: '', text: 'Sin 2.ª versión' }), ...D.biblias.map(b => el('option', { value: b.abrev, text: `+ ${b.abrev}` })));
   $('selVersion2').value = D.biblias.some(b => b.abrev === v2) ? v2 : '';
   $('listaVersiones').replaceChildren(...D.biblias.map(b => el('span', { class: 'chip' }, `${b.abrev} · ${b.libros} libros`,
     el('button', { title: 'Quitar esta versión', text: '×', onclick: async () => {
       if (!confirm(`¿Quitar la versión ${b.abrev}?`)) return;
       D.biblias = (await pedir('/api/biblias/' + encodeURIComponent(b.abrev), { method: 'DELETE' })).biblias; pintarVersiones();
     } }))));
-  if (!D.biblias.length) $('pistaCita').innerHTML = 'Todavía no hay Biblias. Pulsa <b>Importar Biblia…</b> o <b>arrastra aquí</b> el ZIP o los archivos XML/JSON.';
+  if (!D.biblias.length) $('pistaCita').innerHTML = 'Todavía no hay Biblias. Pulsa <b>⋮</b> abajo y luego <b>Importar Biblia…</b>, o <b>arrastra aquí</b> el ZIP o los archivos XML/JSON.'; else pintarPistaCita();
   cargarEstructura();
 }
 async function cargarEstructura() {
@@ -833,29 +862,121 @@ function pintarSelector() {
   const inp = $('citaBiblia'), comp = hayCompletado() && document.activeElement === inp;
   const cont = $('selectorBiblia'), c = leerCita(comp ? inp.value.slice(0, inp.selectionStart) : inp.value);
   const L = libros();
+  const escrito = (comp ? inp.value.slice(0, inp.selectionStart) : inp.value).trim();
+  if (escrito && (!c || (!c.libro && !comp))) { candidatos = []; return buscarPalabras(escrito); } // no es un libro: se buscan las palabras
   if (!c || !c.txt) { // sin nada escrito: todos los libros
     const grupo = (ini, fin, titulo) => el('div', { class: 'grupo-libros' }, el('div', { class: 'tit', text: titulo }),
       el('div', { class: 'rejilla-libros' }, ...ABREV.slice(ini, fin).map((a, i) => el('button', { type: 'button', title: L[ini + i], text: a, onclick: () => ponerCita(L[ini + i] + ' ') }))));
+    areaBiblia('selector');
     return cont.replaceChildren(grupo(0, 39, 'Antiguo Testamento'), grupo(39, 66, 'Nuevo Testamento'));
   }
   if (comp || (!c.exacto && c.cap == null && !c.espacio)) { // escribiendo el libro: opciones
     candidatos = librosQueEmpiezan(c.txt).slice(0, 8);
     if (candIdx >= candidatos.length) candIdx = 0;
+    areaBiblia('selector');
     return cont.replaceChildren(el('div', { class: 'cands' }, ...(candidatos.length ? candidatos.map((l, i) => el('button', { type: 'button', class: i === candIdx ? 'activo' : '', onclick: () => ponerCita(L[l - 1] + ' ') },
-      el('b', { text: L[l - 1] }), el('span', { text: `${capsDe(l)} cap.` }))) : [el('span', { class: 'pista', text: 'No conozco ese libro.' })])));
+      el('b', { text: L[l - 1] }), el('span', { text: `${capsDe(l)} cap.` }))) : []), escrito.length >= 3 ? el('button', { type: 'button', class: 'buscar-pal', onclick: () => { candidatos = []; $('citaBiblia').value = escrito; $('citaBiblia').focus(); buscarPalabras(escrito); } }, el('span', { text: `Buscar «${escrito}» en los versículos` })) : null));
   }
   candidatos = [];
-  if (!c.libro) return cont.replaceChildren();
   const nombre = L[c.libro - 1];
   if (c.cap == null) { // libro listo: capítulos
+    areaBiblia('selector');
     return cont.replaceChildren(el('div', { class: 'tit', text: `${nombre} · capítulo` }),
       el('div', { class: 'rejilla-num' }, ...Array.from({ length: capsDe(c.libro) }, (_, i) => botonNum(i + 1, false, () => ponerCita(`${nombre} ${i + 1} `)))));
   }
-  const nv = versosDe(c.libro, c.cap);
-  cont.replaceChildren(el('div', { class: 'tit' }, `${nombre} ${c.cap} · versículo `, el('button', { type: 'button', class: 'btn mini', text: '← capítulos', onclick: () => ponerCita(nombre + ' ') })),
-    nv ? el('div', { class: 'rejilla-num' }, ...Array.from({ length: nv }, (_, i) => botonNum(i + 1, (c.v1 || 0) === i + 1, () => ponerCita(`${nombre} ${c.cap}:${i + 1}`), () => { ponerCita(`${nombre} ${c.cap}:${i + 1}`); alAireCita(); })))
-      : el('p', { class: 'pista', text: D.biblias.length ? 'Ese capítulo no está en esta versión.' : 'Importa una Biblia para ver los versículos.' }));
+  // libro y capítulo: la lista de versículos (la llena abrirLoEscrito al abrir el capítulo)
+  if (!D.biblias.length || (estructura.libros[c.libro] && !versosDe(c.libro, c.cap))) { areaBiblia('selector'); return cont.replaceChildren(el('p', { class: 'pista', text: D.biblias.length ? 'Ese capítulo no está en esta versión.' : 'Importa una Biblia para ver los versículos.' })); }
+  areaBiblia('cap');
 }
+
+// ---------- lo que se ve debajo de la casilla: libros, resultados, el capítulo o los favoritos
+function areaBiblia(cual) {
+  $('selectorBiblia').hidden = cual !== 'selector'; $('resultadosBiblia').hidden = cual !== 'resultados';
+  $('bibCap').hidden = cual !== 'cap'; $('versFav').hidden = cual !== 'favs';
+  if (cual !== 'favs' && window.versFavCerrado) versFavCerrado();
+}
+window.pintarPistaCita = () => {
+  if (!D.biblias.length) return;
+  $('pistaCita').innerHTML = preparando ? '<b>Enter</b> lo muestra en el Previo · <b>Ctrl + Enter</b> lo agrega al servicio' : '<b>Enter</b> o un clic lo pone al aire · <b>↑ ↓</b> otro versículo · escribe el siguiente encima';
+};
+// ---------- buscar por palabras, en la misma casilla
+const BP = { q: '', res: [], sel: 0 };
+let buscarT = null;
+function buscarPalabras(q) {
+  areaBiblia('resultados'); clearTimeout(buscarT);
+  if (q === BP.q) return pintarPalabras();
+  BP.q = ''; BP.res = []; BP.sel = 0;
+  const ul = $('resultadosBiblia'), v = $('selVersion').value;
+  if (!v || q.length < 3) return ul.replaceChildren(el('li', { class: 'vacia', text: v ? 'Escribe una cita (ef 2 8) o al menos tres letras.' : 'Importa una Biblia para buscar.' }));
+  ul.replaceChildren(el('li', { class: 'vacia', text: 'Buscando…' }));
+  return new Promise(ok => { buscarT = setTimeout(async () => {
+    try {
+      const { resultados } = await pedir(`/api/biblia/buscar?version=${encodeURIComponent(v)}&q=${encodeURIComponent(q)}`);
+      if ($('citaBiblia').value.trim() !== q) return;
+      Object.assign(BP, { q, res: resultados, sel: 0 }); pintarPalabras();
+    } catch (e) { avisar(e.message, true); } finally { ok(); }
+  }, 180); });
+}
+function pintarPalabras() {
+  $('resultadosBiblia').replaceChildren(...(BP.res.length ? BP.res.map((r, i) => el('li', { class: i === BP.sel ? 'sel' : '', title: preparando ? 'Clic para verlo en el Previo' : 'Clic para ponerlo al aire', onclick: () => usarPalabra(r) },
+    el('div', { class: 't', text: r.cita }), el('div', { class: 'sub', text: r.texto }))) : [el('li', { class: 'vacia', text: 'Ningún versículo tiene esas palabras.' })]));
+  const s = $('resultadosBiblia').children[BP.sel]; if (s && BP.sel) s.scrollIntoView({ block: 'nearest' });
+}
+async function usarPalabra(r) {
+  await abrirCita(r.cita);
+  if (!preparando && pres && pres.tipo === 'biblia') { alAire(pres, pres.objetivo || 0); marcarCitaProyectada(true); }
+}
+// ---------- el capítulo abierto: un clic en un versículo lo pone al aire
+let capAbierto = null;
+window.alAbrirCapitulo = p => {
+  capAbierto = p; const i = $('citaBiblia');
+  if (document.activeElement !== i || !i.value || citaProyectada) { if (document.activeElement !== i) { i.value = p.cita + (p.verso && !/:/.test(p.cita) ? ':' + p.verso : ''); $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); } areaBiblia('cap'); }
+  pintarVersos();
+};
+function pintarVersos() {
+  const p = capAbierto; if (!p) return;
+  const c = leerCita(p.cita);
+  $('capTit').textContent = p.titulo.replace(/ \([^)]*\)$/, '');
+  $('capAnt').disabled = !c || !c.libro || (c.libro === 1 && c.cap === 1); $('capSig').disabled = !c || !c.libro || (c.libro === 66 && c.cap >= capsDe(66));
+  $('bibVersos').replaceChildren(...p.diapos.map((d, i) => {
+    const li = el('li', { 'data-i': i, title: preparando ? 'Clic para verlo en el Previo' : 'Clic para ponerlo al aire', onclick: () => tocarVerso(i) },
+      el('b', { text: d.num || '' }), el('div', {}, el('span', { text: sinAst(d.texto) }), d.texto2 ? el('small', { text: sinAst(d.texto2) }) : null, el('div', { class: 'v-acc' })),
+      d.num && window.estrellaVersiculo ? estrellaVersiculo(p, d) : el('span'));
+    arrastrable(li, () => itemVerso(p, d));
+    return li;
+  }));
+  marcarVersos(true);
+}
+function itemVerso(p, d) { const it = itemDePres({ ...p, verso: d.num || p.verso }); return it; }
+function tocarVerso(i) {
+  const p = capAbierto; if (!p) return;
+  if (pres !== p) abrirPres(p);
+  marcarObjetivo(i);
+  const d = p.diapos[i], c = leerCita(p.cita);
+  if (d.num && c && c.libro) { $('citaBiblia').value = `${libros()[c.libro - 1]} ${c.cap}:${d.num}`; $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); }
+  if (!preparando) alAire(p, i);
+}
+window.marcarVersos = saltar => {
+  const p = capAbierto; if (!p || $('bibCap').hidden) return;
+  const enAire = presVivo && (presVivo === p || mismoItem({ ...itemDePres(p), verso: 0 }, { ...itemDePres(presVivo), verso: 0 })) ? idxVivo : -1;
+  for (const li of $('bibVersos').children) {
+    const i = Number(li.dataset.i), obj = pres === p && i === (p.objetivo ?? -1), aire = i === enAire, antes = li.className;
+    li.className = (obj ? 'objetivo ' : '') + (aire ? 'vivo' : '');
+    if (li.className === antes && !saltar) continue;
+    li.querySelector('.v-acc').replaceChildren(...(aire ? [el('span', { class: 'eti-aire', text: 'Al aire' })] : obj && !preparando ? [el('button', { type: 'button', class: 'btn mini vivo', text: 'Poner al aire' })] : []),
+      ...(obj || aire ? [el('button', { type: 'button', class: 'btn mini', text: 'Agregar al servicio', onclick: e => { e.stopPropagation(); agregarAlServicio(itemVerso(p, p.diapos[i])); } })] : []));
+    if (obj || (aire && pres !== p)) li.scrollIntoView({ block: 'nearest', behavior: saltar ? 'auto' : 'smooth' });
+  }
+};
+function pasarCapitulo(d) {
+  const c = capAbierto && leerCita(capAbierto.cita); if (!c || !c.libro) return;
+  let l = c.libro, n = c.cap + d;
+  if (n < 1) { l--; n = capsDe(l); } else if (n > capsDe(l)) { l++; n = 1; }
+  if (l < 1 || l > 66) return;
+  ponerCita(`${libros()[l - 1]} ${n}`);
+}
+$('capAnt').onclick = () => pasarCapitulo(-1); $('capSig').onclick = () => pasarCapitulo(1);
+$('capTit').onclick = () => { const c = capAbierto && leerCita(capAbierto.cita); if (c && c.libro) ponerCita(libros()[c.libro - 1] + ' '); };
 function ponerCita(v) { const i = $('citaBiblia'); i.value = v; try { marcarCitaProyectada(false); } catch {} $('campoCita').classList.toggle('vacia', !v); i.focus(); i.setSelectionRange(v.length, v.length); candIdx = 0; pintarSelector(); programarVista(); }
 
 // Autocompletar el libro dentro del campo (lo que falta queda seleccionado)
@@ -870,11 +991,14 @@ function completar() {
   if (!nb(nombre).startsWith(nb(v))) return; // es una abreviatura (jn → Juan): se acepta con espacio
   i.value = nombre; i.setSelectionRange(k, nombre.length);
 }
-const hayCompletado = () => { const i = $('citaBiblia'); return i.selectionStart < i.selectionEnd && i.selectionEnd === i.value.length; };
+const hayCompletado = () => { const i = $('citaBiblia'); return i.selectionStart > 0 && i.selectionStart < i.selectionEnd && i.selectionEnd === i.value.length; };
+// «la» + espacio se completa como Lamentaciones; si lo que sigue es otra palabra («la paz»), vuelve a lo escrito y se busca
+let porEspacio = null;
 function aceptarLibro(extra = ' ') {
   const c = leerCita($('citaBiblia').value.slice(0, $('citaBiblia').selectionStart) || $('citaBiblia').value);
   const l = candidatos[candIdx] || (c && c.libro);
   if (!l) return false;
+  const i = $('citaBiblia'); porEspacio = extra === ' ' && hayCompletado() ? { crudo: i.value.slice(0, i.selectionStart), libro: libros()[l - 1] + ' ' } : null;
   ponerCita(libros()[l - 1] + extra);
   return true;
 }
@@ -893,7 +1017,7 @@ async function abrirLoEscrito(forzar) {
   if (forzar || clave !== vistaClave || !pres || pres.tipo !== 'biblia') {
     const p = await presDeBiblia(cita, v, $('selVersion2').value);
     vistaClave = clave;
-    abrirPres(p);
+    p.verso = c.v1 || undefined; abrirPres(p);
   }
   marcarObjetivo(rango ? 0 : Math.max(0, pres.diapos.findIndex(d => d.num === (c.v1 || 1))));
   return pres;
@@ -903,15 +1027,18 @@ function marcarObjetivo(i) {
   pres.objetivo = Math.max(0, Math.min(i, pres.diapos.length - 1));
   const d = pres.diapos[pres.objetivo];
   if (d && d.num) pres.verso = d.num;
-  document.querySelectorAll('.diapo').forEach(x => x.classList.toggle('objetivo', Number(x.dataset.i) === pres.objetivo));
-  const t = document.querySelector('.diapo.objetivo'); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (presCentro() === pres) {
+    document.querySelectorAll('.diapo').forEach(x => x.classList.toggle('objetivo', Number(x.dataset.i) === pres.objetivo));
+    const t = document.querySelector('.diapo.objetivo'); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  if (window.marcarVistas) marcarVistas();
 }
 async function alAireCita() {
   try {
     clearTimeout(vistaT);
     const p = await abrirLoEscrito();
     if (!p) return avisar('Escribe libro, capítulo y versículo. Ejemplo: ef 2 8', true);
-    alAire(p, p.objetivo || 0);
+    if (!preparando) alAire(p, p.objetivo || 0);
   } catch (e) { avisar(e.message, true); }
 }
 async function abrirCita(cita) { // usado por atajos, celular y búsqueda por palabra
@@ -925,7 +1052,9 @@ async function abrirCita(cita) { // usado por atajos, celular y búsqueda por pa
 }
 
 $('citaBiblia').addEventListener('input', e => {
-  if (e.inputType && e.inputType.startsWith('insert') && e.inputType !== 'insertFromPaste') completar();
+  const pe = porEspacio, i = e.target; porEspacio = null;
+  if (pe && i.value.startsWith(pe.libro) && /^[^\d\s]$/.test(i.value.slice(pe.libro.length))) i.value = pe.crudo + ' ' + i.value.slice(pe.libro.length);
+  else if (e.inputType && e.inputType.startsWith('insert') && e.inputType !== 'insertFromPaste') completar();
   pintarSelector(); programarVista();
 });
 $('citaBiblia').addEventListener('focus', pintarSelector);
@@ -950,6 +1079,7 @@ $('citaBiblia').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const paso = e.key === 'ArrowDown' ? 1 : -1;
+    if (!$('resultadosBiblia').hidden) { BP.sel = Math.max(0, Math.min(BP.res.length - 1, BP.sel + paso)); return pintarPalabras(); }
     if (candidatos.length > 1) { candIdx = (candIdx + paso + candidatos.length) % candidatos.length; const v = e.target.value.slice(0, e.target.selectionStart); e.target.value = v; completar(); pintarSelector(); return; }
     if (pres && pres.tipo === 'biblia' && pres.objetivo != null) {
       const estabaAlAire = presVivo === pres && idxVivo === pres.objetivo;
@@ -963,23 +1093,12 @@ $('citaBiblia').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
     if (comp) { aceptarLibro(); return; }
-    if (e.ctrlKey || e.metaKey) { abrirLoEscrito().then(p => { if (p) $('btnAgregarServicio').click(); }); return; }
+    if (e.ctrlKey || e.metaKey) { abrirLoEscrito().then(p => { if (p) agregarAlServicio(itemDePres(p)); }); return; }
+    if (!$('resultadosBiblia').hidden) { const r = BP.q === e.target.value.trim() && BP.res[BP.sel]; if (r) usarPalabra(r); return; }
     alAireCita();
     marcarCitaProyectada(true);
   }
 });
-let buscarT = null;
-$('buscarPalabra').oninput = e => {
-  clearTimeout(buscarT);
-  buscarT = setTimeout(async () => {
-    const ul = $('resultadosBiblia');
-    const q = e.target.value.trim();
-    if (q.length < 3 || !$('selVersion').value) { ul.innerHTML = ''; return; }
-    const { resultados } = await pedir(`/api/biblia/buscar?version=${encodeURIComponent($('selVersion').value)}&q=${encodeURIComponent(q)}`);
-    ul.replaceChildren(...(resultados.length ? resultados.map(r => el('li', { onclick: () => abrirCita(r.cita) },
-      el('div', { class: 't', text: r.cita }), el('div', { class: 'sub', text: r.texto }))) : [el('li', { class: 'vacia', text: 'Sin resultados.' })]));
-  }, 300);
-};
 $('selVersion').onchange = $('selVersion2').onchange = () => {
   enviar({ versiones: { version: $('selVersion').value, version2: $('selVersion2').value } });
   D.ajustes.version = $('selVersion').value; D.ajustes.version2 = $('selVersion2').value;
@@ -1062,7 +1181,7 @@ function pintarMedios() {
   const cuenta = t => D.medios.filter(m => m.tipo === t).length;
   $('nMedTodo').textContent = D.medios.length; $('nMedImagen').textContent = cuenta('imagen'); $('nMedVideo').textContent = cuenta('video'); $('nMedLinea').textContent = cuenta('youtube');
   const lista = D.medios.filter(m => catMedios === 'todo' || (catMedios === 'linea' ? m.tipo === 'youtube' : m.tipo === catMedios));
-  if (!lista.length) g.append(el('p', { class: 'pista', text: catMedios === 'linea' ? 'Aún no hay videos de YouTube. Toca «＋ Añadir» y pega el link.' : 'Aún no hay medios. Sube imágenes de anuncios o fondos en video.' }));
+  if (!lista.length) g.append(el('p', { class: 'pista', text: catMedios === 'linea' ? 'Aún no hay videos de YouTube. Toca «Añadir» y pega el link.' : 'Aún no hay medios. Sube imágenes de anuncios o fondos en video.' }));
   if (obsVideos) obsVideos.disconnect();
   obsVideos = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.target.dataset.src) { e.target.src = e.target.dataset.src; delete e.target.dataset.src; obsVideos.unobserve(e.target); } }), { rootMargin: '200px' }) : null;
   for (const m of lista) {
@@ -1080,7 +1199,7 @@ function pintarMedios() {
       el('div', { class: 'menu-medio' },
         el('button', { class: 'btn vivo', text: m.tipo === 'youtube' ? 'Al aire' : 'Pantalla completa', title: 'Taparlo todo con este video o imagen (para anuncios)', onclick: () => { const p = { tipo: 'anuncios', titulo: m.nombre, medios: [m.nombre], diapos: [diapoMedio(m.nombre)] }; abrirPres(p); alAire(p, 0); } }),
         m.tipo === 'youtube' ? el('button', { class: 'btn', text: 'Escuchar', title: 'Música de fondo (solo suena en la computadora)', onclick: () => escucharYouTube(m) })
-          : el('button', { class: 'btn', text: '👁', title: 'Previo: ver cómo queda de fondo, con su movimiento, antes de ponerlo', onclick: e => { e.stopPropagation(); window.verMedioEnPrevio && verMedioEnPrevio(m); } })));
+          : el('button', { class: 'btn', 'aria-label': 'Ver en el Previo', title: 'Previo: ver cómo queda de fondo, con su movimiento, antes de ponerlo', onclick: e => { e.stopPropagation(); window.verMedioEnPrevio && verMedioEnPrevio(m); } }, icono('prueba'))));
     item.dataset.nombre = m.nombre;
     arrastrable(item, () => {
       const nombres = medioSel.has(m.nombre) && medioSel.size > 1 ? D.medios.map(x => x.nombre).filter(n => medioSel.has(n)) : [m.nombre];
@@ -1103,7 +1222,7 @@ function marcarFondoMedios() {
     const m = (D.medios || []).find(x => x.nombre === it.dataset.nombre); if (!m) return;
     const es = m.src === fondo, esC = m.src === fc;
     it.classList.toggle('es-fondo', es || esC);
-    const b = it.querySelector('.marca-fondo'); if (b) b.textContent = es ? 'FONDO' : esC ? 'FONDO ♪' : '';
+    const b = it.querySelector('.marca-fondo'); if (b) b.textContent = es ? 'FONDO' : esC ? 'FONDO (canciones)' : '';
   });
 }
 window.marcarFondoMedios = marcarFondoMedios;
@@ -1154,14 +1273,19 @@ $('btnTextoVivo').onclick = () => { const p = presTexto(); if (p) { abrirPres(p)
 $('btnTextoServicio').onclick = () => { const p = presTexto(); if (p) { abrirPres(p); $('btnAgregarServicio').click(); } };
 
 // ------------------------------------------------------------------ cuenta regresiva
-// Cómo se ve la cuenta, según lo elegido en la pestaña Reloj
-const opcionesCuenta = () => ({ titulo: $('cuentaTitulo').value.trim(), estilo: (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande', gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim() });
+// Cómo se ve la cuenta, según lo elegido en Cuenta regresiva
+const opcionesCuenta = () => ({ titulo: $('cuentaTitulo').value.trim(), estilo: (document.querySelector('#cuentaEstilos .activo') || {}).dataset?.e || 'grande', gigante: $('cuentaGigante').checked, logoGrande: $('cuentaLogo').checked, final: $('cuentaFinal').value.trim(), color: window.colorCuenta ? colorCuenta() : '' });
 function iniciarCuenta(hasta, opciones = opcionesCuenta()) {
+  if (sinAire()) return avisarPreparar();
   // La cuenta regresiva va sola sobre el fondo: quita letra y anuncios
   enviar({ cuenta: { hasta, desde: Date.now(), total: hasta - Date.now(), ...opciones }, negro: false, texto: null, anuncio: null, siguiente: '' });
   clearInterval(carrusel); carrusel = null;
   presVivo = null; idxVivo = -1; marcarVivo();
 }
+// Lo que se cambie mientras corre se ve al momento y el tiempo sigue igual
+const cuentaCorre = () => !!(vivo.cuenta && (vivo.cuenta.pausa != null || vivo.cuenta.hasta > Date.now()));
+function cambiarCuenta(c) { if (cuentaCorre()) return enviar({ cuenta: { ...vivo.cuenta, ...c } }); }
+for (const [id, k] of [['cuentaTitulo', 'titulo'], ['cuentaFinal', 'final'], ['cuentaGigante', 'gigante'], ['cuentaLogo', 'logoGrande']]) $(id).addEventListener('change', () => cambiarCuenta({ [k]: opcionesCuenta()[k] }));
 $('btnCuentaIniciar').onclick = () => {
   const h = $('cuentaHora').value;
   if (h) {
@@ -1192,16 +1316,16 @@ $('btnCuentaDetener').onclick = () => enviar({ cuenta: null });
 document.querySelectorAll('#cuentaEstilos button').forEach(b => b.onclick = () => {
   document.querySelectorAll('#cuentaEstilos button').forEach(x => x.classList.toggle('activo', x === b));
   // si ya está contando, cambia el estilo en vivo
-  if (vivo.cuenta && vivo.cuenta.hasta > Date.now()) enviar({ cuenta: { ...vivo.cuenta, estilo: b.dataset.e } });
+  cambiarCuenta({ estilo: b.dataset.e });
 });
 const mmss = ms => { const s = Math.ceil(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 setInterval(() => {
   $('reloj').textContent = new Date().toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' });
   const c = vivo.cuenta;
   const ms = c ? (c.pausa != null ? c.pausa : c.hasta - Date.now()) : 0;
-  $('cuentaRestante').textContent = ms > 0 ? mmss(ms) + (c.pausa != null ? ' ⏸' : '') : '';
+  $('cuentaRestante').textContent = ms > 0 ? mmss(ms) + (c.pausa != null ? ' · en pausa' : '') : '';
   $('cuentaAjuste').hidden = !(ms > 0);
-  $('btnCuentaPausa').textContent = c && c.pausa != null ? '▶ Seguir' : '⏸ Pausa';
+  $('btnCuentaPausa').textContent = c && c.pausa != null ? 'Seguir' : 'Pausa';
   $('capaRelojD').textContent = ms > 0 ? `${c.titulo ? c.titulo + ' ' : ''}${mmss(ms)}` : (memoria.cuenta && memoria.cuenta.hasta > Date.now() ? 'Apagado · sigue contando' : '—');
   $('capaReloj').classList.toggle('on', ms > 0);
 }, 500);
@@ -1224,6 +1348,7 @@ function alternarCapa(capa) {
 }
 const limpiarTexto = () => alternarCapa('texto');
 const limpiarTodo = () => {
+  if (sinAire()) return avisarPreparar();
   if (vivo.texto || vivo.diseno) memoria.texto = { texto: vivo.texto, diseno: vivo.diseno, siguiente: vivo.siguiente };
   if (vivo.anuncio) memoria.anuncio = vivo.anuncio;
   revelados = null;
@@ -1258,7 +1383,7 @@ function pintarBotonesCapas() {
   const descTexto = m => m.texto ? corto(sinAst(m.texto.texto)) : m.diseno ? 'Diseño' : '';
   $('capaTextoD').textContent = vivo.texto || vivo.diseno ? descTexto(vivo) : memoria.texto ? 'Apagado: ' + descTexto(memoria.texto) : '—';
   $('capaMedio').classList.toggle('on', !!vivo.anuncio);
-  const nombreMedio = a => a.tipo === 'pantalla' ? '📱 ' + (a.titulo || 'Pantalla del teléfono') : a.tipo === 'estudio' ? 'Estudio: ' + (a.nombre || 'fondo') : a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
+  const nombreMedio = a => a.tipo === 'pantalla' ? (a.titulo || 'Pantalla del teléfono') : a.tipo === 'estudio' ? 'Estudio: ' + (a.nombre || 'fondo') : a.tipo === 'youtube' ? 'YouTube: ' + ((D.medios.find(m => m.src === a.src) || {}).titulo || a.src) : a.tipo === 'anim' ? 'Animado: ' + ((JC.FONDOS_ANIM.find(x => x.id === a.src) || {}).nombre || a.src) : decodeURIComponent(String(a.src).split('/').pop());
   $('capaMedioD').textContent = vivo.anuncio ? nombreMedio(vivo.anuncio) : memoria.anuncio ? 'Apagado: ' + nombreMedio(memoria.anuncio) : '—';
   $('capaFondo').classList.toggle('on', hayFondo);
   const tema = vivo.tema || {};
@@ -1324,6 +1449,11 @@ function opcionesTemas(sel, primera) {
 // Todos los caminos (tira, galería, celular, atajos, Estudio) pasan por aquí, para que el resultado sea siempre el mismo.
 // Con id vacío se quita el tema aparte de las canciones o de la Biblia.
 async function usarTema(id, alcance = 'todo') {
+  // En Preparar: un tema para todo cambia también lo que ya se ve en el proyector, así que se pregunta
+  if (sinAire()) {
+    if (!confirm('Este tema también cambia lo que se ve en el proyector ahora mismo. ¿Cambiarlo?')) return new Promise(() => {}); // no se sigue
+    return conPermiso(() => usarTema(id, alcance));
+  }
   const cambio = alcance === 'canciones' ? { temaCanciones: id } : alcance === 'biblia' ? { temaBiblia: id } : alcance === 'general' ? { tema: id } : { tema: id, temaCanciones: '', temaBiblia: '' };
   // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (si no, cambiaría la letra y no el fondo)
   if (id) { Object.assign(cambio, { fondo: null, usarFondoTema: true }, alcance === 'biblia' || alcance === 'general' ? {} : { fondoCanciones: null }); fondoPropio = false; }
@@ -1436,8 +1566,9 @@ document.querySelectorAll('#pestanas button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.pestana').forEach(p => p.classList.toggle('activa', p.id === 'p-' + b.dataset.p));
   if (b.dataset.p === 'medios') pintarCatMedios();
   if (b.dataset.p === 'disenos') pintarDisenos();
+  if (window.alAbrirBiblioteca) alAbrirBiblioteca(b.dataset.p);
   const foco = { canciones: 'buscarCancion', biblia: 'citaBiblia', texto: 'textoRapido' }[b.dataset.p];
-  if (foco) $(foco).focus();
+  if (foco) { $(foco).focus(); if (foco !== 'textoRapido') $(foco).select(); }
 });
 $('chkCarrusel').onchange = $('selCarrusel').onchange = reiniciarCarrusel;
 
@@ -1584,6 +1715,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { document.activeElement.blur(); return; }
   if (escribiendo) return;
   const t = nombreTecla(e); if (!t) return;
+  if (preparando && !['N', 'P'].includes(t)) { // aquí las flechas pasan el Previo y los atajos de «En vivo» no hacen nada
+    const paso = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (paso) { e.preventDefault(); if (window.pasarPrevio) pasarPrevio(paso); }
+    else if (ACCIONES.some(a => teclaDe(a.id) === t) || atajos.propios.some(a => a.tecla === t)) { e.preventDefault(); if (t !== 'Escape') avisarPreparar(); }
+    return;
+  }
   const propio = atajos.propios.find(a => a.tecla === t);
   if (propio) { e.preventDefault(); return ejecutarPropio(propio); }
   const acc = ACCIONES.find(a => teclaDe(a.id) === t);
@@ -1591,7 +1728,7 @@ document.addEventListener('keydown', e => {
   const k = e.key;
   if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown') { e.preventDefault(); avanzar(1); }
   else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); avanzar(-1); }
-  else if (/^[1-9]$/.test(t) && pres) alAire(pres, Number(t) - 1);
+  else if (/^[1-9]$/.test(t) && presCentro()) alAire(presCentro(), Number(t) - 1);
 });
 
 // ------------------------------------------------------------------ control desde el celular
@@ -1612,7 +1749,8 @@ function publicarPanel() {
   }, 120);
 }
 
-async function manejarControl(o) {
+const manejarControl = o => conPermiso(() => hacerControl(o));
+async function hacerControl(o) {
   try {
     switch (o.accion) {
       case 'siguiente': return avanzar(1);
@@ -1687,7 +1825,7 @@ async function iniciar() {
   pintarAtajos(); pintarIglesia(); pintarFavoritos(); pintarVersiculos(); avisoServicioDeHoy();
   if (!(D.ajustes.iglesia && D.ajustes.iglesia.lista)) abrirIglesia(true); // iglesia nueva: bienvenida
   const es = new EventSource('/api/eventos?rol=panel');
-  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };
+  es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.pintarRapidos) pintarRapidos(); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('programadas', ev => recibirProgramadas(JSON.parse(ev.data)));
   es.addEventListener('lanzar', ev => lanzarProgramada(JSON.parse(ev.data).id));

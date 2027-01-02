@@ -40,7 +40,7 @@
   window.lanzarProgramada = id => {
     cola = cola.then(async () => {
       const { tarea: t } = await postJSON('/api/programadas/tomar', { id }); if (!t) return; // ya la tomó otra ventana
-      try { await presentar(t); avisar(`⏰ ${t.tarea.nombre}`); }
+      try { await conPermiso(() => presentar(t)); avisar(`${t.tarea.nombre}`); }
       catch (e) { avisar(`No salió «${t.tarea.nombre}»: ${e.message}`, true); await postJSON('/api/programadas/fallo', { id, error: e.message }); }
     }).catch(() => {});
   };
@@ -60,7 +60,7 @@
       return el('li', { class: 'prog-' + t.estado },
         el('div', { class: 'prog-hora' }, el('b', { text: horaTxt(t.hora) }), el('small', { text: diaTxt(t.hora) })),
         el('div', { class: 'prog-que' }, el('b', { text: t.tarea.nombre }),
-          el('small', { text: pend ? faltaTxt(t.hora) : t.estado === 'hecha' ? '✓ Ya salió' : 'No salió: ' + t.error, 'data-falta': pend ? t.hora : null })),
+          el('small', { text: pend ? faltaTxt(t.hora) : t.estado === 'hecha' ? 'Ya salió' : 'No salió: ' + t.error, 'data-falta': pend ? t.hora : null })),
         el('button', { type: 'button', class: 'btn mini', text: t.estado === 'hecha' ? 'Repetir ya' : 'Lanzar ya', onclick: yaMismo(t) }),
         el('button', { type: 'button', class: 'btn mini', text: pend ? 'Editar' : 'Otra hora', onclick: () => { dlg.close(); formulario(t.tarea, pend ? t : null); } }),
         el('button', { type: 'button', class: 'btn mini peligro', text: '×', title: 'Quitar', 'aria-label': 'Quitar ' + t.tarea.nombre, onclick: quitar(t) }));
@@ -70,7 +70,7 @@
       pendientes().length ? el('ul', { class: 'prog-lista' }, pendientes().map(fila)) : el('p', { class: 'pista', text: 'No hay nada programado. También puedes hacer clic derecho en un video, una imagen, una canción o lo que quieras y elegir «Programar a una hora…».' }),
       ...(pasadas.length ? [el('h4', { text: 'Ya pasaron' }), el('ul', { class: 'prog-lista' }, pasadas.map(fila))] : []),
       el('p', { class: 'pista', text: 'J.C. Lyrics tiene que estar abierta a esa hora.' }),
-      el('div', { class: 'botones' }, el('button', { type: 'button', class: 'btn primario', text: '＋ Programar tarea', onclick: () => { dlg.close(); formulario(); } }), el('span', { class: 'flex' }), el('button', { type: 'button', class: 'btn', text: 'Cerrar', onclick: () => dlg.close() })));
+      el('div', { class: 'botones' }, el('button', { type: 'button', class: 'btn primario', text: 'Programar tarea', onclick: () => { dlg.close(); formulario(); } }), el('span', { class: 'flex' }), el('button', { type: 'button', class: 'btn', text: 'Cerrar', onclick: () => dlg.close() })));
   }
 
   // ---------------- ventana para programar
@@ -125,7 +125,7 @@
       const v = clase.value;
       if (v === 'elegida') campos.replaceChildren();
       else if (v === 'cuenta') campos.replaceChildren(el('div', { class: 'prog-fila' }, el('label', {}, 'Minutos', min), el('label', {}, 'Segundos', seg)), el('label', {}, 'Título', tit),
-        el('p', { class: 'pista', text: 'El estilo y el mensaje final son los que tienes elegidos en la pestaña Reloj.' }));
+        el('p', { class: 'pista', text: 'El estilo y el mensaje final son los que tienes elegidos en Cuenta regresiva.' }));
       else if (v === 'cita') campos.replaceChildren(el('label', {}, 'Cita', cita));
       else if (v === 'texto') campos.replaceChildren(el('label', {}, 'Texto', texto));
       else {
@@ -157,7 +157,7 @@
         const t = await tarea(), h = cuando();
         if (!(h > Date.now())) { pintarResumen(); throw new Error('Esa hora ya pasó.'); }
         await mandar('', { id: editar ? editar.id : undefined, hora: h, tarea: t });
-        d.close(); avisar(`⏰ ${t.nombre}: ${diaTxt(h).toLowerCase()} a las ${horaTxt(h)}`);
+        d.close(); avisar(`${t.nombre}: ${diaTxt(h).toLowerCase()} a las ${horaTxt(h)}`);
       } catch (er) { resumen.classList.add('mal'); resumen.textContent = er.message; }
     } }, el('h3', { text: editar ? 'Cambiar la tarea' : 'Programar tarea' }),
       el('label', {}, 'Qué se presenta', clase), campos,

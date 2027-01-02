@@ -13,7 +13,7 @@
     const l = lista();
     if (l.some(x => mismo(x, v))) { guardar(l.filter(x => !mismo(x, v))); return avisar(`${v.cita} ya no está en favoritos`); }
     if (l.length >= 500) return avisar('Ya tienes 500 versículos favoritos. Quita alguno primero.', true);
-    guardar([v, ...l]); avisar(`★ ${v.cita} está en tus versículos favoritos`);
+    guardar([v, ...l]); avisar(`${v.cita} está en tus versículos favoritos`);
   }
   const citaDe = d => String(d.ref || '').split('  ·  ')[0];
   // El texto completo de un versículo, aunque ocupe varias diapositivas
@@ -27,11 +27,11 @@
   };
   function marcar(b) {
     const si = lista().some(v => v.cita === b.dataset.cita && v.version === b.dataset.version);
-    b.classList.toggle('si', si); b.textContent = si ? '★' : '☆';
+    b.classList.toggle('si', si); b.replaceChildren(icono(si ? 'estrellaLlena' : 'estrella'));
     b.title = si ? 'Quitar de los versículos favoritos' : 'Guardar en los versículos favoritos';
     b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', si);
   }
-  const marcarEstrellas = () => document.querySelectorAll('.diapo .estrella').forEach(marcar);
+  const marcarEstrellas = () => document.querySelectorAll('.estrella').forEach(marcar);
 
   // ---------------- usar uno: abre su capítulo con el versículo marcado, para poder seguir leyendo
   window.usarVersiculo = async (v, aire) => {
@@ -59,7 +59,7 @@
   }
   function pintarAbierto() {
     const v = abierto(), ya = v && lista().some(x => mismo(x, v));
-    guardarAbierto.hidden = !v || ya; if (v) guardarAbierto.textContent = `☆ Guardar ${v.cita}`;
+    guardarAbierto.hidden = !v || ya; if (v) guardarAbierto.textContent = `Guardar ${v.cita}`;
   }
   const item = v => ({ tipo: 'biblia', cita: v.cita, version: v.version, version2: '', titulo: `${v.cita} (${v.version})` });
   async function etiquetar(v) {
@@ -69,22 +69,24 @@
   window.pintarVersiculos = () => {
     const l = lista(), etiquetas = [...new Set(l.map(v => v.etiqueta).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     if (!etiquetas.includes(filtro)) filtro = '';
-    boton.textContent = '★ Versículos favoritos' + (l.length ? ` (${l.length})` : '');
+    $('versFavTxt').textContent = 'Favoritos' + (l.length ? ` (${l.length})` : '');
+    pintarFavoritos();
     pintarAbierto();
     chips.hidden = !etiquetas.length;
     chips.replaceChildren(...['', ...etiquetas].map(t => el('button', { type: 'button', class: t === filtro ? 'activo' : '', text: t || 'Todos', onclick: () => { filtro = t; pintarVersiculos(); } })));
     const q = normal(buscar.value.trim()).split(/\s+/).filter(Boolean);
     const ver = l.filter(v => (!filtro || v.etiqueta === filtro) && (t => q.every(x => t.includes(x)))(normal([v.cita, v.etiqueta, v.texto].join(' '))));
     ul.replaceChildren(...(ver.length ? ver.map(v => {
-      const li = el('li', { title: 'Clic para abrir · doble clic al aire · arrástralo al servicio', onclick: () => usarVersiculo(v), ondblclick: () => usarVersiculo(v, true) },
+      const li = el('li', { title: 'Clic: al aire (en Preparar, al Previo) · arrástralo al servicio', onclick: () => usarVersiculo(v, !preparando) },
         el('div', { class: 'vers-t' }, el('div', { class: 't' }, v.cita, el('span', { class: 'vers-v', text: v.version }), v.etiqueta ? el('span', { class: 'vers-e', text: v.etiqueta }) : null), el('div', { class: 'sub', text: v.texto })),
-        ...[['Al aire', 'btn mini vivo', () => usarVersiculo(v, true)], ['Etiqueta', 'btn mini', () => etiquetar(v)], ['Quitar', 'btn mini sutil', () => alternar(v)]]
+        ...[['Etiqueta', 'btn mini', () => etiquetar(v)], ['Quitar', 'btn mini sutil', () => alternar(v)]]
           .map(([text, clase, fn]) => el('button', { type: 'button', class: clase, text, onclick: e => { e.stopPropagation(); fn(); }, ondblclick: e => e.stopPropagation() })));
       arrastrable(li, () => item(v), { opciones: () => v.etiqueta ? [['×', 'Quitar la etiqueta', () => guardar(lista().map(x => mismo(x, v) ? { ...x, etiqueta: '' } : x))]] : [] });
       return li;
-    }) : [el('li', { class: 'vacia', text: l.length ? 'Ninguno coincide con la búsqueda.' : 'Todavía no tienes versículos favoritos. Abre un capítulo y pulsa la ☆ del versículo que quieras guardar.' })]));
+    }) : [el('li', { class: 'vacia', text: l.length ? 'Ninguno coincide con la búsqueda.' : 'Todavía no tienes versículos favoritos. Abre un capítulo y pulsa la estrella del versículo que quieras guardar.' })]));
   };
-  function mostrar(si) { caja.hidden = !si; $('selectorBiblia').hidden = si; boton.classList.toggle('activo', si); boton.setAttribute('aria-pressed', si); if (si) pintarVersiculos(); }
+  window.versFavCerrado = () => { boton.classList.remove('activo'); boton.setAttribute('aria-pressed', false); };
+  function mostrar(si) { if (si) areaBiblia('favs'); else if (!caja.hidden) { caja.hidden = true; pintarSelector(); } boton.classList.toggle('activo', si); boton.setAttribute('aria-pressed', si); if (si) pintarVersiculos(); }
   boton.onclick = () => { mostrar(caja.hidden); if (!caja.hidden) buscar.focus(); };
   // Al escribir una cita vuelven los libros y versículos
   $('citaBiblia').addEventListener('input', () => mostrar(false));
