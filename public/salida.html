@@ -338,8 +338,11 @@
     const fz = e.forzar || {}; // «Estilo rápido» del panel: manda sobre el tema y la canción
     if (fz.animacion) est.animacion = fz.animacion;
     if (fz.transicion) est.transicion = fz.transicion;
+    // «Letra arriba / centro / abajo»: solo para canciones, y manda también sobre lo acomodado a mano
+    const posLetra = (tx && tx.tipo === 'cancion' && fz.posicion) || '';
+    if (posLetra) est.posicion = posLetra;
     const manual = tx && tx.revelados != null;
-    const mt = !camara && !vertical && e.marco && e.marco.texto;
+    const mt = !camara && !vertical && !posLetra && e.marco && e.marco.texto;
     const clave = JSON.stringify([tx && { ...tx, revelados: manual }, est, camara, mt]);
     if (clave === claveTexto) {
       // misma diapositiva en modo «con cada toque»: solo mostrar las palabras nuevas
@@ -562,7 +565,9 @@
     $('capa-texto').style.visibility = activa ? 'hidden' : 'visible';
     if (!activa) { capa.style.opacity = 0; claveCuenta = ''; return; }
     const tema = (estado && estado.tema) || {};
-    const color = tema.color || '#fff', acento = tema.colorRef || '#d6b26a';
+    // El color de los números se puede cambiar mientras corre: solo se vuelve a dibujar, el tiempo sigue igual
+    const propio = /^#[0-9a-f]{6}$/i.test(c.color || '') ? c.color : '';
+    const color = propio || tema.color || '#fff', acento = tema.colorRef || '#d6b26a';
     const s = Math.max(0, Math.ceil((c.hasta - ahora) / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = s % 60;
     const txt = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(ss).padStart(2, '0');
     const estilo = camara ? 'minimal' : (c.estilo || 'grande');
@@ -586,7 +591,7 @@
       if (modo === 'final') cont.querySelector('.final').textContent = c.final;
     }
     const total = Math.max(1, (c.hasta - (c.desde || c.hasta - 60000)) / 1000), resto = Math.max(0, (c.hasta - ahora) / 1000);
-    if (modo === 'gigante') { if (s !== segAnterior) { const g = cont.querySelector('.gigante'); g.textContent = s; g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; g.style.color = s <= 3 ? acento : color; } }
+    if (modo === 'gigante') { if (s !== segAnterior) { const g = cont.querySelector('.gigante'); g.textContent = s; g.style.animation = 'none'; void g.offsetWidth; g.style.animation = ''; g.style.color = s <= 3 && !propio ? acento : color; } }
     else if (modo === 'tarjetas') {
       const partes = txt.split(':'), tj = cont.querySelector('.tarjetas');
       if (tj.children.length !== partes.length * 2 - 1) tj.innerHTML = partes.map(() => '<span class="tj"></span>').join('<span class="dos-p">:</span>');

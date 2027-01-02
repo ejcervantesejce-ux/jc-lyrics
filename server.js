@@ -92,7 +92,8 @@ let canciones = [];
 let temasUsuario = [];   // temas creados o importados por el usuario
 const todosTemas = () => [...TEMAS_INCLUIDOS, ...temasUsuario];
 const buscarTema = id => todosTemas().find(t => t.id === id);
-let servicio = { titulo: 'Servicio', items: [] };
+let servicio = { titulo: 'Servicio', items: [] }; // el que está abierto en el panel
+let servicios = []; // los demás servicios preparados: [{ id, titulo, fecha, items }]
 let ajustes = {};
 let biblias = []; // [{abrev, nombre, archivo}]
 let youtube = []; // [{id, titulo}]
@@ -100,12 +101,20 @@ let disenos = []; // diapositivas diseñadas por capas
 let estudio = []; // fondos hechos en el Estudio de fondos
 const cacheBiblia = new Map();
 
+const limpiarServicio = s => ({ id: String((s && s.id) || crypto.randomUUID()), titulo: String((s && s.titulo) || 'Servicio').trim().slice(0, 80) || 'Servicio',
+  fecha: /^\d{4}-\d{2}-\d{2}$/.test((s && s.fecha) || '') ? s.fecha : '', items: s && Array.isArray(s.items) ? s.items : [] });
+// Primero la lista de los demás: si algo falla a la mitad, un servicio queda repetido pero nunca perdido
+function guardarServicios() { guardarJSON('servicios.json', servicios); guardarJSON('servicio.json', servicio); }
+
 function cargarTodo() {
   const instalacionNueva = !fs.existsSync(path.join(DATOS, 'ajustes.json'));
   canciones = leerJSON('canciones.json', [CANCION_EJEMPLO]);
   // Instalaciones nuevas: solo los temas incluidos. Las anteriores conservan sus temas como «Mis temas».
   temasUsuario = leerJSON('temas.json', []).filter(t => !TEMAS_INCLUIDOS.some(i => i.id === t.id));
+  servicios = leerJSON('servicios.json', []).map(limpiarServicio);
   servicio = leerJSON('servicio.json', { titulo: 'Servicio', items: [] });
+  if (!servicio.id) { servicio = limpiarServicio(servicio); guardarJSON('servicio.json', servicio); } // las versiones de antes tenían una sola lista
+  servicios = servicios.filter(s => s.id !== servicio.id);
   youtube = leerJSON('youtube.json', []);
   disenos = leerJSON('disenos.json', []);
   estudio = leerJSON('estudio.json', []);
@@ -119,6 +128,7 @@ function cargarTodo() {
   }
   vivo.iglesia = ajustes.iglesia;
   if (!Array.isArray(ajustes.favoritos)) ajustes.favoritos = [];
+  if (!Array.isArray(ajustes.versiculos)) ajustes.versiculos = [];
   if (EN_ELECTRON && global.jcElectron) global.jcElectron.pruebas = ramaAct() === 'prueba';
   ajustes.perfiles ||= [];
   ajustes.ia ||= { motor: 'gratis', clave: '', modeloTexto: 'gemini-flash-latest', modeloImagen: 'gemini-3.1-flash-image' };
@@ -158,6 +168,12 @@ let vivo = {
 
 const clientesSSE = new Set();
 let panelesAbiertos = 0;
+const panelesSSE = new Set();
+function avisarPaneles(evento, datos) {
+  const msg = `event: ${evento}\ndata: ${JSON.stringify(datos)}\n\n`;
+  for (const res of panelesSSE) { try { res.write(msg); } catch { panelesSSE.delete(res); } }
+}
+let programadas = null; // tareas a una hora exacta (programadas.js); empieza en arrancarProgramadas()
 let estadoPanel = {};
 function difundirPanel() {
   const msg = `event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`;
@@ -1031,7 +1047,7 @@ async function instalarActualizacion() {
   // respaldo de la versión actual (por si algo sale mal)
   const respaldo = path.join(DATOS, 'respaldo-' + VERSION);
   fs.rmSync(respaldo, { recursive: true, force: true });
-  for (const n of ['server.js', 'package.json', 'public']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
+  for (const n of ['server.js', 'programadas.js', 'package.json', 'public', 'voz']) if (fs.existsSync(path.join(RAIZ, n))) fs.cpSync(path.join(RAIZ, n), path.join(respaldo, n), { recursive: true });
   for (const a of archivos) {
     const rel = a.nombre.slice(prefijo.length);
     if (!rel || rel.startsWith('datos/') || rel.split('/').includes('..')) continue; // tus canciones, Biblias, temas y medios nunca se tocan
@@ -1059,6 +1075,9 @@ function reiniciar() {
 function ipsLocales() {
   return Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
 }
+
+let vozBiblia = '';
+const voz = require('./voz/voz.js')(path.join(DATOS, 'voz'), { libros: LIBROS, biblia: () => cargarBiblia(vozBiblia), registrar: e => registrarError('voz', e) });
 
 async function api(req, res, url) {
   const p = url.pathname, m = req.method;
@@ -1102,7 +1121,7 @@ async function api(req, res, url) {
   if (p === '/api/respaldo' && m === 'GET') {
     if (!esLocal(req)) return json(res, { error: 'El respaldo solo se descarga desde la computadora.' }, 403);
     const fecha = new Date().toISOString().slice(0, 10);
-    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } }, logos: [] };
+    const datos = { app: NOMBRE_APP, version: VERSION, fecha: new Date().toISOString(), canciones, servicio, servicios, disenos, estudio, temas: temasUsuario, ajustes: { ...ajustes, ia: { ...ajustes.ia, clave: undefined } }, logos: [] };
     let peso = 0;
     for (const l of listaLogos()) { const b = fs.readFileSync(path.join(LOGOS, l.nombre)); if ((peso += b.length) > 15 * 1024 * 1024) break; datos.logos.push({ nombre: l.nombre, datos: b.toString('base64') }); }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="JC Lyrics respaldo ${fecha}.json"` });
@@ -1123,9 +1142,13 @@ async function api(req, res, url) {
       const nombre = nombreSeguro(String((l && l.nombre) || '')); if (!nombre || !esImagen(nombre) || fs.existsSync(path.join(LOGOS, nombre))) continue;
       try { fs.writeFileSync(path.join(LOGOS, nombre), Buffer.from(String(l.datos || ''), 'base64')); } catch {}
     }
-    if (r.servicio && Array.isArray(r.servicio.items) && !servicio.items.length) { servicio = r.servicio; guardarJSON('servicio.json', servicio); }
+    // Los servicios del respaldo se agregan a los preparados; el que está abierto solo cambia si está vacío
+    const traidos = [r.servicio, ...(Array.isArray(r.servicios) ? r.servicios : [])].filter(s => s && Array.isArray(s.items) && s.items.length).map(limpiarServicio);
+    if (traidos.length && !servicio.items.length) { servicio = traidos.shift(); servicios = servicios.filter(s => s.id !== servicio.id); }
+    for (const s of traidos) if (s.id !== servicio.id && !servicios.some(x => x.id === s.id)) servicios.push(s);
+    guardarServicios();
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'versiculos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1136,19 +1159,19 @@ async function api(req, res, url) {
     res.write(`data: ${JSON.stringify({ ...vivo, tema: buscarTema(ajustes.tema) || TEMAS_INCLUIDOS[0], temaBiblia: ajustes.temaBiblia ? buscarTema(ajustes.temaBiblia) || null : null, temaCanciones: ajustes.temaCanciones ? buscarTema(ajustes.temaCanciones) || null : null, logo: !!ajustes.logo, logoCfg: ajustes.logoCfg, iglesia: ajustes.iglesia, marco: ajustes.marco || {}, salidas: ajustes.salidas, ajusteMedios: ajustes.ajusteMedios || 'difuminado', forzar: ajustes.forzar || {}, audio: ajustes.audio || {} })}\n\n`);
     const esPanel = url.searchParams.get('rol') === 'panel';
     clientesSSE.add(res);
-    if (esPanel) panelesAbiertos++;
+    if (esPanel) { panelesAbiertos++; panelesSSE.add(res); res.write(`event: programadas\ndata: ${JSON.stringify(programadas.lista())}\n\n`); }
     res.write(`event: panel\ndata: ${JSON.stringify({ ...estadoPanel, panelAbierto: panelesAbiertos > 0 })}\n\n`);
     if (esPanel) difundirPanel();
     const latido = setInterval(() => res.write(': latido\n\n'), 20000);
     req.on('close', () => {
       clearInterval(latido); clientesSSE.delete(res);
-      if (esPanel) { panelesAbiertos--; difundirPanel(); }
+      if (esPanel) { panelesAbiertos--; panelesSSE.delete(res); difundirPanel(); }
     });
     return;
   }
   if (p === '/api/inicio' && m === 'GET') {
     const local = esLocal(req);
-    return json(res, { canciones, temas: todosTemas(), servicio, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
+    return json(res, { canciones, temas: todosTemas(), servicio, servicios, ajustes: { ...ajustes, pin: local ? ajustes.pin : undefined, ia: { ...ajustes.ia, clave: undefined, configurada: !!ajustes.ia.clave } },
       drive: local ? { raices: raicesDrive() } : null, alias: ALIAS, version: VERSION,
       biblias, medios: listaMedios(), logos: listaLogos(), fuentesPropias: listaFuentes(), disenos, estudio, libros: LIBROS, ips: ipsLocales(), puerto: PUERTO, nombreApp: NOMBRE_APP });
   }
@@ -1183,7 +1206,7 @@ async function api(req, res, url) {
       ajustes.marco = mz; guardarJSON('ajustes.json', ajustes);
     }
     if (Array.isArray(cambio.salidas)) { ajustes.salidas = cambio.salidas; guardarJSON('ajustes.json', ajustes); }
-    if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
+    if (cambio.forzar && typeof cambio.forzar === 'object') { const vel = v => { v = Number(v); return Number.isFinite(v) && v >= 0 && v <= 3 ? v : 1; }; const fz = cambio.forzar; ajustes.forzar = { animacion: String(fz.animacion || ''), transicion: String(fz.transicion || ''), posicion: ['arriba', 'centro', 'abajo'].includes(fz.posicion) ? fz.posicion : '', velFondo: vel(fz.velFondo ?? 1), velLetras: vel(fz.velLetras ?? 1) || 1, velTrans: vel(fz.velTrans ?? 1) || 1 }; guardarJSON('ajustes.json', ajustes); }
     // Audio: volumen y altavoz de cada pantalla ({ idSalida: { vol: 0..1, disp: 'nombre del altavoz' } })
     if (cambio.audio && typeof cambio.audio === 'object') {
       const a = {};
@@ -1244,9 +1267,58 @@ async function api(req, res, url) {
     return json(res, { ok: true });
   }
   if (p === '/api/servicio' && m === 'POST') {
-    servicio = await cuerpoJSON(req);
-    guardarJSON('servicio.json', servicio);
+    const b = await cuerpoJSON(req), s = limpiarServicio({ ...b, id: b.id || servicio.id });
+    if (s.id === servicio.id) { servicio = s; guardarJSON('servicio.json', servicio); return json(res, { ok: true }); }
+    // Otra ventana del panel todavía tenía abierto otro servicio: se guarda en el suyo, sin tocar el actual
+    const i = servicios.findIndex(x => x.id === s.id);
+    if (i < 0) return json(res, { error: 'Ese servicio ya no existe. Vuelve a abrir la app.' }, 409);
+    servicios[i] = s; guardarJSON('servicios.json', servicios);
     return json(res, { ok: true });
+  }
+  // Servicios preparados: crear, abrir, cambiar nombre y fecha, borrar
+  if (p === '/api/servicios' && m === 'POST') {
+    const b = await cuerpoJSON(req), todos = [servicio, ...servicios], s = todos.find(x => x.id === b.id);
+    if (b.accion !== 'nuevo' && !s) return json(res, { error: 'Ese servicio ya no existe.' }, 404);
+    // La lista sin nombre ni contenido con la que empieza la app no hace falta guardarla
+    const guardarActual = () => { if (servicio.items.length || servicio.fecha) servicios.push(servicio); };
+    if (b.accion === 'nuevo') {
+      const base = b.copiarDe && todos.find(x => x.id === b.copiarDe);
+      guardarActual();
+      servicio = limpiarServicio({ titulo: b.titulo, fecha: b.fecha, items: base ? JSON.parse(JSON.stringify(base.items)) : [] });
+    } else if (b.accion === 'abrir') {
+      if (s !== servicio) { guardarActual(); servicios = servicios.filter(x => x !== s); servicio = s; }
+    } else if (b.accion === 'editar') {
+      Object.assign(s, limpiarServicio({ ...s, titulo: b.titulo, fecha: b.fecha }));
+    } else if (b.accion === 'borrar') {
+      if (s === servicio) servicio = limpiarServicio({}); else servicios = servicios.filter(x => x !== s);
+    } else return json(res, { error: 'No entendí esa orden.' }, 400);
+    guardarServicios();
+    return json(res, { servicio, servicios });
+  }
+  // Versículos favoritos
+  if (p === '/api/versiculos' && m === 'GET') return json(res, { versiculos: ajustes.versiculos });
+  if (p === '/api/versiculos' && m === 'POST') {
+    const b = await cuerpoJSON(req), txt = (v, n) => String(v || '').trim().slice(0, n);
+    ajustes.versiculos = (Array.isArray(b.versiculos) ? b.versiculos : []).filter(v => v && v.cita).slice(0, 500)
+      .map(v => ({ cita: txt(v.cita, 60), version: txt(v.version, 40), texto: txt(v.texto, 600), etiqueta: txt(v.etiqueta, 30) }));
+    guardarJSON('ajustes.json', ajustes);
+    return json(res, { ok: true });
+  }
+  // Tareas programadas: presentar algo a una hora exacta
+  if (p === '/api/programadas' || p.startsWith('/api/programadas/')) {
+    try {
+      const que = p.slice('/api/programadas/'.length);
+      if (m === 'DELETE') programadas.quitar(que);
+      else if (m === 'POST') {
+        const b = await cuerpoJSON(req);
+        if (!que) programadas.poner(b);
+        else if (que === 'ya') programadas.ya(b.id);
+        else if (que === 'tomar') return json(res, { tarea: programadas.tomar(b.id) });
+        else if (que === 'fallo') programadas.fallo(b.id, b.error);
+        else return json(res, { error: 'Ruta desconocida' }, 404);
+      }
+      return json(res, { lista: programadas.lista() });
+    } catch (e) { if (!e.codigo) throw e; return json(res, { error: e.message }, e.codigo); }
   }
   if (p === '/api/temas' && m === 'POST') {
     const t = await cuerpoJSON(req);
@@ -1567,6 +1639,18 @@ async function api(req, res, url) {
     }
     return json(res, { libros });
   }
+  // ---- Versículo por voz: el micrófono es el de esta computadora, así que solo se maneja desde aquí
+  if (p.startsWith('/api/voz')) {
+    if (!esLocal(req)) return json(res, { error: 'El micrófono se maneja desde la computadora.' }, 403);
+    if (p === '/api/voz' && m === 'GET') return json(res, voz.estado());
+    if (p === '/api/voz/sonido' && m === 'POST') { voz.sonido(await leerCuerpo(req, 1024 * 1024)); return json(res, voz.novedades(Number(url.searchParams.get('desde')) || 0)); }
+    if (p === '/api/voz/instalar' && m === 'POST') voz.instalar();
+    else if (p === '/api/voz/iniciar' && m === 'POST') { vozBiblia = String((await cuerpoJSON(req)).version || ''); voz.iniciar(); }
+    else if (p === '/api/voz/parar' && m === 'POST') voz.parar();
+    else if (p === '/api/voz/quitar' && m === 'POST') voz.quitar();
+    else return json(res, { error: 'Ruta desconocida' }, 404);
+    return json(res, voz.estado());
+  }
   if (p === '/api/biblia' && m === 'GET') {
     return json(res, textoCita(url.searchParams.get('version'), url.searchParams.get('cita') || ''));
   }
@@ -1612,6 +1696,17 @@ const servidor = http.createServer(async (req, res) => {
 
 asegurarCarpetas();
 cargarTodo();
+programadas = require('./programadas.js')({
+  lista: leerJSON('programadas.json', []),
+  guardar: l => guardarJSON('programadas.json', l),
+  lanzar: t => avisarPaneles('lanzar', { id: t.id }),
+  nuevoId: () => crypto.randomUUID(),
+  alCambiar: l => {
+    avisarPaneles('programadas', l);
+    // En el programa instalado: que la computadora no se duerma si falta poco para una tarea
+    if (EN_ELECTRON && global.jcElectron && global.jcElectron.despierta) global.jcElectron.despierta(l.some(t => t.estado === 'pendiente'));
+  },
+});
 // Abre el panel. Con --app, como ventana propia (sin barra del navegador) usando Edge o Chrome si están instalados.
 function abrirVentana(url) {
   const app = process.argv.includes('--app');

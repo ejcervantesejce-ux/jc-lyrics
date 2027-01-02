@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#171a21">
+<meta name="theme-color" content="#1e1b16">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="J.C. Lyrics">
@@ -13,9 +13,9 @@
 <link rel="stylesheet" href="/comun.css">
 <style>
   /* Mismos colores y formas que el panel de la computadora */
-  :root { --fondo: #101217; --panel: #171a21; --panel2: #1f232c; --borde: #2a2f3a; --texto: #eef0f4; --suave: #8f97a6; --azul: #2f7cf6; --vivo: #ef3b45; --oro: #e7c36a; --verde: #3ccf7a; }
+  :root { --fondo: #16130e; --panel: #1e1b16; --panel2: #2a2620; --borde: #38332a; --texto: #e9e1d9; --suave: #b9ad9c; --azul: #d6b26a; --vivo: #dc2626; --oro: #d6b26a; --verde: #3ccf7a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 14px/1.4 'Montserrat', system-ui, sans-serif; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--texto); font: 14px/1.4 'Commissioner', system-ui, sans-serif; overscroll-behavior: none; }
   body { display: flex; flex-direction: column; height: 100dvh; }
   button, input, select, textarea { font: inherit; color: inherit; }
   input, select, textarea { width: 100%; background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 11px 12px; font-size: 16px; }
@@ -23,7 +23,7 @@
   [hidden] { display: none !important; }
   .btn { background: var(--panel2); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 8px; font-weight: 700; min-height: 44px; touch-action: manipulation; }
   .btn:active { filter: brightness(1.25); transform: scale(.98); }
-  .btn.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .btn.primario { background: var(--azul); border-color: var(--azul); color: #1e1b16; }
   .btn.vivo { background: var(--vivo); border-color: var(--vivo); color: #fff; }
   .btn.on { background: var(--oro); border-color: var(--oro); color: #111; }
   .pista { color: var(--suave); font-size: 12px; }
@@ -60,7 +60,7 @@
   .video-ctl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .video-ctl .btn { min-height: 38px; font-size: 12px; }
   .video-ctl .vt { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
-  .video-ctl .vt input { flex: 1; accent-color: #2f7cf6; height: 30px; }
+  .video-ctl .vt input { flex: 1; accent-color: #d6b26a; height: 30px; }
   main { flex: 1; overflow: auto; padding: 10px; -webkit-overflow-scrolling: touch; }
   .vista-tab { display: none; flex-direction: column; gap: 10px; }
   .vista-tab.activa { display: flex; }
@@ -68,7 +68,7 @@
   .cab-pres .titulo { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .diapos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .diapo { position: relative; aspect-ratio: 16 / 9; background: #0b0c10; border: 2px solid var(--borde); border-radius: 8px; display: grid; place-items: center; text-align: center; padding: 18px 8px 8px; font-size: 11px; line-height: 1.25; white-space: pre-line; overflow: hidden; }
-  .diapo .eti { position: absolute; left: 5px; top: 5px; font-size: 9px; font-weight: 800; background: #2a3550; color: #9fb8ff; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
+  .diapo .eti { position: absolute; left: 5px; top: 5px; font-size: 9px; font-weight: 800; background: #38342e; color: #e9e1d9; padding: 1px 5px; border-radius: 4px; text-transform: uppercase; }
   .diapo.coro .eti { background: #4a3a14; color: var(--oro); }
   .diapo.vivo { border-color: var(--vivo); box-shadow: 0 0 0 1px var(--vivo); }
   .diapo.vivo::after { content: 'AL AIRE'; position: absolute; right: 5px; top: 5px; font-size: 9px; font-weight: 800; background: var(--vivo); color: #fff; padding: 1px 5px; border-radius: 4px; }
@@ -77,12 +77,13 @@
   .vacio { color: var(--suave); text-align: center; padding: 22px 10px; font-size: 13px; }
   .lista { display: flex; flex-direction: column; gap: 5px; }
   .item { display: flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 8px 8px 10px; min-height: 52px; }
-  .item.sel { border-color: var(--azul); background: #16233a; }
+  .item.sel { border-color: var(--azul); background: #2e281b; }
   .item .n { flex: 1; min-width: 0; }
   .item .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .s { font-size: 12px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #versFav summary { cursor: pointer; font-weight: 700; padding: 10px 2px; } #versFav input { width: 100%; margin-bottom: 8px; }
   .item .play { flex: none; background: var(--vivo); color: #fff; border: 0; border-radius: 8px; padding: 10px 13px; font-weight: 800; }
-  .chip-tipo { flex: none; font-size: 9px; font-weight: 800; background: #2d343c; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
+  .chip-tipo { flex: none; font-size: 9px; font-weight: 800; background: #38342e; color: var(--suave); padding: 3px 6px; border-radius: 5px; text-transform: uppercase; }
   .fila { display: flex; gap: 6px; }
   .fila > * { min-width: 0; }
   .crece { flex: 1; }
@@ -96,8 +97,8 @@
   .libros button { font-size: 12px; padding: 10px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nums { grid-template-columns: repeat(6, 1fr); }
   .rejilla-b button { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 2px; font-weight: 700; font-size: 13px; min-height: 42px; }
-  .rejilla-b button.nt { background: #18202e; }
-  .rejilla-b button:active { background: var(--azul); }
+  .rejilla-b button.nt { background: #28231a; }
+  .rejilla-b button:active { background: var(--azul); color: #1e1b16; }
   h4 { margin: 4px 0 0; font-size: 11px; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
   .galeria { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .gal { background: #000; border-radius: 8px; overflow: hidden; border: 1px solid var(--borde); position: relative; }
@@ -113,7 +114,7 @@
   .tarjeta > .cab .pista { margin-left: auto; font-weight: 600; }
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--panel2); border-radius: 10px; padding: 3px; gap: 2px; }
   .seg button { background: none; border: 0; padding: 9px 2px; border-radius: 8px; font-weight: 700; font-size: 12px; color: var(--suave); }
-  .seg button.activa { background: var(--azul); color: #fff; }
+  .seg button.activa { background: var(--azul); color: #1e1b16; }
   .campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--suave); font-weight: 600; }
   .r2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .r5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
@@ -125,7 +126,11 @@
   .mando .btn { min-height: 52px; font-size: 16px; }
   nav { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
   nav button { background: none; border: 0; border-top: 2px solid transparent; padding: 7px 0 6px; font-size: 11px; color: var(--suave); font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  nav button .ic { font-size: 17px; line-height: 1; }
+  nav button .ic { width: 22px; height: 22px; }
+  nav button.activa .ic { color: var(--oro); }
+  .cab > .ic { color: var(--oro); }
+  .colores { display: flex; flex-wrap: wrap; gap: 8px; } .colores button { width: 40px; height: 40px; border: 0; border-radius: 50%; padding: 0; } .colores button[data-color=''] { width: auto; padding: 0 14px; border-radius: 99px; background: var(--panel2); font-weight: 700; font-size: 12px; }
+  .colores .on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--oro); }
   nav button.activa { color: var(--texto); border-top-color: var(--azul); }
   .hoja-fondo { position: fixed; inset: 0; background: #0009; z-index: 30; display: none; }
   .hoja-fondo.on { display: block; }
@@ -136,7 +141,7 @@
   .hoja .cuerpo { overflow: auto; padding: 10px; }
   .pin { position: fixed; inset: 0; background: var(--fondo); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 30px; z-index: 40; text-align: center; }
   .pin input { font-size: 30px; text-align: center; letter-spacing: .3em; max-width: 220px; }
-  .toast { position: fixed; left: 50%; bottom: calc(130px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #263040; padding: 9px 14px; border-radius: 10px; font-size: 13px; display: none; z-index: 50; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px #0008; }
+  .toast { position: fixed; left: 50%; bottom: calc(130px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #38342e; padding: 9px 14px; border-radius: 10px; font-size: 13px; display: none; z-index: 50; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px #0008; }
   .toast.error { background: #5a2226; }
   @media (orientation: landscape) and (min-width: 640px) {
     body { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto auto; }
@@ -146,7 +151,7 @@
     .mando { grid-column: 2; grid-row: 5; }
     nav { grid-column: 2; grid-row: 6; }
   }
-.btn.volver { background: #1f6f4a; border-color: #2f9465; color: #fff; font-weight: 700; min-height: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.volver { background: #15803d; border-color: #15803d; color: #fff; font-weight: 700; min-height: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .favs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; } .favs .btn { flex: none; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .favs[hidden], .btn.volver[hidden] { display: none; }
 .pin-iglesia { font-size: 20px; font-weight: 700; } .pin-iglesia:empty { display: none; }
@@ -202,12 +207,13 @@
     <div class="fila"><input id="cita" class="crece" type="search" placeholder="ef 2 8 · jn 3 16 · sal 23" autocomplete="off" enterkeyhint="go"><button class="btn vivo" id="bCitaAire">Al aire</button></div>
     <div class="sugerencias" id="sugerencias"></div>
     <div class="chips" id="recientes"></div>
+    <details id="versFav" hidden><summary>★ Versículos favoritos</summary><input id="qVers" type="search" placeholder="Buscar: amor, ofrenda, salmos…"><div class="lista" id="listaVers"></div></details>
     <div class="migas" id="migas"></div>
     <div id="selector"></div>
   </section>
 
   <section class="vista-tab" id="t-medios">
-    <div class="r2"><button class="btn vivo" id="bSubirAire">📷 Subir y proyectar</button><button class="btn" id="bSubir">Solo subir</button></div>
+    <div class="r2"><button class="btn vivo" id="bSubirAire">Subir y proyectar</button><button class="btn" id="bSubir">Solo subir</button></div>
     <input type="file" id="archivo" accept="image/*,video/*" multiple hidden>
     <div class="pista" id="progresoTxt"></div>
     <div class="progreso" id="progreso"><div></div></div>
@@ -222,7 +228,9 @@
 
   <section class="vista-tab" id="t-mas">
     <div class="tarjeta">
-      <div class="cab">✨ Estilo <span class="pista">para todo lo que sale en pantalla</span></div>
+      <div class="cab"><i class="ic" data-ic="estilo"></i> Estilo <span class="pista">para todo lo que sale en pantalla</span></div>
+      <div class="campo">¿Dónde va la letra de las canciones?
+        <div class="seg" id="posLetra"><button data-pos="">Del tema</button><button data-pos="arriba">Arriba</button><button data-pos="centro">Centro</button><button data-pos="abajo">Abajo</button></div></div>
       <label class="campo">Animación de las letras <select id="animSel"></select></label>
       <div class="campo">Velocidad de la animación de las letras
         <div class="seg" id="velLetras"><button data-v=".5">Muy lenta</button><button data-v=".75">Lenta</button><button data-v="1">Normal</button><button data-v="1.5">Rápida</button><button data-v="2">Muy rápida</button></div></div>
@@ -234,7 +242,7 @@
       <div class="r2"><label class="campo">Canciones <select id="temaCanc"></select></label><label class="campo">Biblia <select id="temaBib"></select></label></div>
     </div>
     <div class="tarjeta">
-      <div class="cab">◎ Logo</div>
+      <div class="cab"><i class="ic" data-ic="ajustar"></i> Logo</div>
       <select id="logoSel"></select>
       <div class="pista">1. ¿Dónde va?</div>
       <div class="r2" id="logoEsq"><button class="btn" data-pos="arriba-izq">↖ Arriba izq.</button><button class="btn" data-pos="arriba-der">Arriba der. ↗</button><button class="btn" data-pos="centro" style="grid-column:1/-1">● En el centro, en grande</button><button class="btn" data-pos="abajo-izq">↙ Abajo izq.</button><button class="btn" data-pos="abajo-der">Abajo der. ↘</button></div>
@@ -243,9 +251,11 @@
       </div>
     </div>
     <div class="tarjeta">
-      <div class="cab">⏱ Cuenta regresiva <span class="pista" id="cuentaEstado"></span></div>
+      <div class="cab"><i class="ic" data-ic="cuenta"></i> Cuenta regresiva <span class="pista" id="cuentaEstado"></span></div>
       <div class="cuenta-viva" id="cuentaViva" hidden></div>
       <div class="r5" id="cuentaAjuste" hidden><button class="btn" data-aj="-60">−1 m</button><button class="btn" data-aj="-10">−10 s</button><button class="btn" id="bCuentaPausa">⏸</button><button class="btn" data-aj="10">+10 s</button><button class="btn" data-aj="60">+1 m</button></div>
+      <div class="campo" id="cuentaColor" hidden>Color de los números
+        <div class="colores"></div></div>
       <div id="cuentaNueva" style="display:flex;flex-direction:column;gap:8px">
         <input id="cuentaTitulo" value="Comenzamos en">
         <div class="contador"><button class="btn" id="cuentaMenos">−</button><b id="cuentaMin">5:00</b><button class="btn" id="cuentaMas">+</button></div>
@@ -255,22 +265,22 @@
       <button class="btn" id="bCuentaStop">Detener</button>
     </div>
     <div class="tarjeta">
-      <div class="cab">🎤 Escenario <span class="pista">mensaje a los músicos</span></div>
+      <div class="cab"><i class="ic" data-ic="escenario"></i> Escenario <span class="pista">mensaje a los músicos</span></div>
       <div class="fila"><input id="escMsg" class="crece" placeholder="Escribe un mensaje…" enterkeyhint="send"><button class="btn primario" id="bEscEnviar">Enviar</button></div>
       <div class="chips" id="escRapidos"><button>Repetir el coro</button><button>Una vez más</button><button>Último coro</button><button>Más lento</button><button>Terminamos</button></div>
       <button class="btn" id="bEscQuitar">Quitar mensaje</button>
     </div>
     <div class="tarjeta">
-      <div class="cab">♫ Música <span class="pista" id="musNombre">Nada sonando</span></div>
+      <div class="cab"><i class="ic" data-ic="musica"></i> Música <span class="pista" id="musNombre">Nada sonando</span></div>
       <button class="btn" id="bMusica">⏯ Reproducir / pausa</button>
     </div>
     <div class="tarjeta">
-      <div class="cab">✎ Texto rápido</div>
+      <div class="cab"><i class="ic" data-ic="anuncio"></i> Texto rápido</div>
       <textarea id="texto" rows="2" placeholder="¡Bienvenidos!"></textarea>
       <button class="btn vivo" id="bTextoAire">Al aire</button>
     </div>
     <div class="tarjeta">
-      <div class="cab">⚙ Este teléfono</div>
+      <div class="cab"><i class="ic" data-ic="celular"></i> Este teléfono</div>
       <label class="pista" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="chkDespierto" style="width:auto"> Mantener la pantalla encendida</label>
       <label class="pista" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="chkVibrar" style="width:auto" checked> Vibrar al tocar</label>
       <button class="btn" id="bSalir">Cerrar sesión (pedir PIN otra vez)</button>
@@ -280,11 +290,11 @@
 
 <div class="mando"><button class="btn" data-c="anterior">◀ Anterior</button><button class="btn primario" data-c="siguiente">Siguiente ▶</button></div>
 <nav id="nav">
-  <button data-t="diapos" class="activa"><span class="ic">▦</span>Diapositivas</button>
-  <button data-t="canciones"><span class="ic">♪</span>Canciones</button>
-  <button data-t="biblia"><span class="ic">✝</span>Biblia</button>
-  <button data-t="medios"><span class="ic">▣</span>Medios</button>
-  <button data-t="mas"><span class="ic">⋯</span>Más</button>
+  <button data-t="diapos" class="activa"><i class="ic" data-ic="diseno"></i>Diapositivas</button>
+  <button data-t="canciones"><i class="ic" data-ic="cancion"></i>Canciones</button>
+  <button data-t="biblia"><i class="ic" data-ic="biblia"></i>Biblia</button>
+  <button data-t="medios"><i class="ic" data-ic="medios"></i>Medios</button>
+  <button data-t="mas"><i class="ic" data-ic="puntos"></i>Más</button>
 </nav>
 
 <div class="hoja-fondo" id="hojaFondo"></div>
@@ -293,12 +303,13 @@
 <div class="pin" id="pin">
   <div class="jc" style="font-size:30px">J<i>.</i>C<i>.</i> Lyrics</div>
   <div class="pin-iglesia" id="pinIglesia"></div>
-  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(botón 📱 Celular, a la derecha del panel)</span></div>
+  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(en el panel: Más, Celular)</span></div>
   <input id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
   <button class="btn primario" id="pinOk" style="min-width:200px">Entrar</button>
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/iconos.js"></script>
 <script src="/render.js"></script>
 <script src="/estudio-motor.js"></script>
 <script>
@@ -343,7 +354,7 @@ function irA(t) {
   guardarLS('jc:cel-tab', t);
   $('salida').classList.toggle('otra', t !== 'diapos');
   if (t === 'diapos') { claveVista = ''; pintarVista(); }
-  if (t === 'biblia') pintarSelector();
+  if (t === 'biblia') { pintarSelector(); cargarVersiculos(); }
 }
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => irA(b.dataset.t));
 document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => control(b.dataset.c));
@@ -458,6 +469,7 @@ function pintarVivo() {
   $('vista').classList.toggle('al-aire', !!algo && !vivo.negro); $('vistaEtq').hidden = !(algo && !vivo.negro);
   $('sigue').textContent = ''; if (vivo.siguiente) $('sigue').append('Sigue: ', el('b', { text: String(vivo.siguiente).replace(/\s+/g, ' ').slice(0, 90) }));
   const fz = vivo.forzar || {};
+  document.querySelectorAll('#posLetra button').forEach(b => b.classList.toggle('activa', b.dataset.pos === (fz.posicion || '')));
   marcarSeg('velLetras', fz.velLetras ?? 1); marcarSeg('velFondo', fz.velFondo ?? 1); marcarSeg('velTrans', fz.velTrans ?? 1);
   if (document.activeElement !== $('animSel')) $('animSel').value = fz.animacion || '';
   if (vivo.tema && document.activeElement !== $('temaSel')) $('temaSel').value = vivo.tema.id;
@@ -474,6 +486,7 @@ const marcarSeg = (id, v) => { let mejor = null, d = 9; const bs = document.quer
 
 // ---------- estilo: animación y velocidades (lo mismo que ✨ Estilo en la computadora)
 const forzar = cambio => vivoSet({ forzar: { ...(vivo.forzar || {}), ...cambio } });
+document.querySelectorAll('#posLetra button').forEach(b => b.onclick = () => forzar({ posicion: b.dataset.pos }));
 document.querySelectorAll('#velLetras button').forEach(b => b.onclick = () => forzar({ velLetras: Number(b.dataset.v) }));
 document.querySelectorAll('#velFondo button').forEach(b => b.onclick = () => forzar({ velFondo: Number(b.dataset.v) }));
 document.querySelectorAll('#velTrans button').forEach(b => b.onclick = () => forzar({ velTrans: Number(b.dataset.v) }));
@@ -588,6 +601,19 @@ $('cita').oninput = () => {
 };
 const citaAire = () => { const c = $('cita').value.trim(); if (!c) return; aire(c); $('cita').select(); };
 $('bCitaAire').onclick = citaAire;
+// Versículos favoritos (se guardan en la computadora, con la ☆ de cada versículo)
+let versiculos = [];
+async function cargarVersiculos() {
+  try { versiculos = (await (await fetch('/api/versiculos')).json()).versiculos || []; } catch { return; }
+  $('versFav').hidden = !versiculos.length; pintarVersiculos();
+}
+function pintarVersiculos() {
+  const q = normal($('qVers').value.trim()).split(/\s+/).filter(Boolean);
+  const l = versiculos.filter(v => { const t = normal([v.cita, v.etiqueta, v.texto].join(' ')); return q.every(x => t.includes(x)); });
+  $('listaVers').replaceChildren(...(l.length ? l.map(v => el('div', { class: 'item', onclick: () => { control('versiculo', { cita: v.cita, version: v.version }); toast('Al aire: ' + v.cita); } },
+    el('div', { class: 'n' }, el('div', { class: 't', text: v.cita }), el('div', { class: 's', text: (v.etiqueta ? v.etiqueta + ' · ' : '') + v.texto })))) : [el('div', { class: 'vacio', text: 'Ninguno coincide.' })]));
+}
+$('qVers').oninput = pintarVersiculos;
 $('cita').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); citaAire(); } };
 pintarRecientes();
 
@@ -638,9 +664,13 @@ $('bCuentaIniciar').onclick = () => { control('cuenta', { seg: segCuenta, titulo
 $('bCuentaStop').onclick = () => vivoSet({ cuenta: null });
 document.querySelectorAll('#cuentaAjuste [data-aj]').forEach(b => b.onclick = () => control('cuentaAjuste', { seg: Number(b.dataset.aj) }));
 $('bCuentaPausa').onclick = () => control('cuentaPausa');
+// El color se cambia con la cuenta corriendo: se manda la misma cuenta, con la misma hora de llegada
+document.querySelector('#cuentaColor .colores').append(...[['', 'Del tema'], ['#ffffff', 'Blanco'], ['#d6b26a', 'Dorado'], ['#ffd400', 'Amarillo'], ['#ff8a3d', 'Naranja'], ['#ff4b4b', 'Rojo'], ['#4ade80', 'Verde'], ['#4db8ff', 'Celeste'], ['#c79bff', 'Lila']]
+  .map(([c, n]) => el('button', { 'data-color': c, 'aria-label': n, style: c ? 'background:' + c : '', text: c ? '' : 'Del tema', onclick: () => vivo.cuenta && vivoSet({ cuenta: { ...vivo.cuenta, color: c } }) })));
 function pintarCuenta() {
   const c = vivo.cuenta, ms = c ? (c.pausa != null ? c.pausa : c.hasta - Date.now()) : 0, corre = ms > 0;
-  $('cuentaViva').hidden = !corre; $('cuentaAjuste').hidden = !corre; $('bCuentaStop').hidden = !c; $('cuentaNueva').hidden = corre;
+  $('cuentaViva').hidden = $('cuentaColor').hidden = !corre; $('cuentaAjuste').hidden = !corre; $('bCuentaStop').hidden = !c; $('cuentaNueva').hidden = corre;
+  document.querySelectorAll('#cuentaColor button').forEach(b => b.classList.toggle('on', b.dataset.color === ((c && c.color) || '')));
   if (corre) $('cuentaViva').textContent = mmss(Math.ceil(ms / 1000)) + (c.pausa != null ? ' ⏸' : '');
   $('bCuentaPausa').textContent = c && c.pausa != null ? '▶' : '⏸';
   $('cuentaEstado').textContent = corre ? (c.pausa != null ? 'en pausa' : 'contando') : '';

@@ -1,5 +1,39 @@
 # Novedades de J.C. Lyrics
 
+## 0.19.0
+**Interfaz nueva, más despejada**
+- **Dos vistas**, arriba a la izquierda. En **Preparar** buscas, armas el servicio y ves todo en el Previo, y nada de lo que toques sale al aire. En **En vivo** un clic en la diapositiva la proyecta. El celular y lo programado a una hora siguen saliendo en las dos.
+- La biblioteca (Canciones, Biblia, Imágenes y videos, Anuncios y textos, Cuenta regresiva) son cinco botones abajo, y se abre solo cuando la necesitas. Lo que usas menos está en el menú **Más**.
+- El rojo se usa solo para lo que está al aire. El celular tiene los mismos colores.
+
+**Versículos más rápido**
+- En la Biblia escribe `ef 2 8` y Enter: sale al aire. El siguiente se escribe encima, sin borrar. Con ↑ ↓ pasas de versículo y con un clic pones cualquiera del capítulo.
+- Si no recuerdas la cita, escribe palabras del versículo: `amor paciente`.
+- Desde cualquier parte, **Ctrl + K** también acepta la cita.
+- Con la Biblia abierta, la canción sigue a la vista a un lado para volver a ella.
+
+**Cuenta regresiva:** el color de los números se cambia con un clic mientras corre, sin que se reinicie. También el estilo y el título, y el color desde el celular.
+
+**Letra arriba:** debajo de la Salida eliges dónde va la letra de las canciones: del tema, **arriba**, centro o abajo. También en el celular (Más → Estilo).
+
+## 0.18.0
+- **Programar a una hora exacta**: clic derecho en un video, imagen, canción, versículo, diseño, fondo, tema o favorito → «Programar a una hora…». Eliges hora (con segundos) y día, y sale solo.
+  - Con el botón **⏰ Programar**, o con clic derecho en un espacio vacío, eliges ahí mismo qué presentar. También cuenta regresiva, un aviso escrito, pantalla negra o limpiar todo.
+  - Medio minuto antes aparece un aviso arriba, con «Lanzar ya» y «Cancelar».
+  - La lista muestra lo que falta, lo que ya salió y lo que no pudo salir, con el motivo. J.C. Lyrics tiene que estar abierta a esa hora.
+
+## 0.17.0
+- **Versículos favoritos** (Biblia → ★ Versículos favoritos): cada versículo tiene una ☆ para guardarlo. Después lo encuentras por cita, por una palabra o por etiqueta (Ofrenda, Consuelo…), y lo pones al aire o lo agregas al servicio. También se guardan pasajes, como Juan 3:16-18, y se ven en el celular.
+- **Servicios preparados** (botón «Servicios», arriba a la izquierda): arma con días de anticipación el servicio de cada fecha, desde cero o copiando otro. Empezar uno nuevo ya no borra el anterior.
+  - **Revisar** avisa si falta una canción, un video o una versión de la Biblia.
+  - El día del servicio aparece «Hoy toca…» para abrirlo con un clic. Abrir otro servicio no cambia lo que está al aire.
+- El respaldo lleva también los versículos favoritos y los servicios preparados.
+
+## 0.16.0
+- **Versículo por voz** (Biblia → 🎤 Escuchar la prédica): cuando el que predica dice «Juan tres dieciséis», aparece el versículo listo para ponerlo al aire, con el botón o con la tecla Y. También entiende «Juan capítulo 3, versículo 16», «primera de Corintios 13, del 4 al 7» y, después de una cita, solo «versículo 17».
+  - La primera vez descarga el reconocedor de voz (unos 500 MB). Después funciona sin internet y el sonido no sale de la computadora.
+  - Hay una opción para que el versículo salga al aire solo. Viene apagada, porque a veces entiende otra cita.
+
 ## 0.15.2
 - J.C. Lyrics ya es de código abierto: licencia GNU GPL versión 2 o posterior, la misma de JC Stream. El enlace al código está en Ajustes, debajo del menú.
 
