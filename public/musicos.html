@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1b16"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Músicos · J.C. Lyrics</title>
+<link rel="apple-touch-icon" href="/img/icono-512.png"><link rel="stylesheet" href="/comun.css">
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #000; color: #ece6da; font-family: 'Montserrat', sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; } [hidden] { display: none !important; }
+  header { display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 14px 12px; background: #1e1b16; font-family: 'Commissioner', sans-serif; }
+  .t { flex: 1; min-width: 0; } .t b, .t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .t b { font-size: 17px; } .t small { color: #b5ab98; font-size: 14px; }
+  button { min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: #2a261e; color: #ece6da; font: 600 18px 'Commissioner', sans-serif; }
+  #tono { min-width: 46px; text-align: center; color: #d6b26a; font-weight: 700; font-size: 19px; }
+  main { flex: 1; overflow: auto; padding: 18px 16px 40px; font-size: calc(23px * var(--tam, 1)); line-height: 1.3; font-weight: 600; }
+  section { opacity: .5; margin-bottom: 26px; } section.vivo { opacity: 1; } section.libre { opacity: 1; }
+  h2 { margin: 0 0 6px; font: 600 15px 'Commissioner', sans-serif; color: #8fb0c9; } h2.coro { color: #d6b26a; } h2.puente { color: #8fbf95; }
+  .l { margin-bottom: 4px; } .p { display: inline-block; white-space: nowrap; } .s { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: pre; } .s i { font-style: normal; color: #d6b26a; font-weight: 700; font-size: .86em; height: 1.35em; padding-right: .35em; }
+  #aviso { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); background: #ffd400; color: #111; font-size: 23px; font-weight: 800; text-align: center; } #aviso.importante { background: #ff9d2e; } #aviso.urgente { background: #dc2626; color: #fff; }
+  .nada { color: #b5ab98; font: 400 17px/1.5 'Commissioner', sans-serif; text-align: center; margin-top: 30vh; }
+</style>
+</head>
+<body>
+<header><div class="t"><b id="titulo">Músicos</b><small id="sub">Esperando una canción</small></div><button id="letra" title="Tamaño de la letra" aria-label="Tamaño de la letra">A</button><button id="menos" aria-label="Medio tono abajo">−</button><div id="tono">—</div><button id="mas" aria-label="Medio tono arriba">+</button></header>
+<main id="cuerpo"></main>
+<div id="aviso" hidden></div>
+<script>
+  const $ = id => document.getElementById(id);
+  const leer = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const LAT = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'], LATb = ['Do', 'Reb', 'Re', 'Mib', 'Mi', 'Fa', 'Solb', 'Sol', 'Lab', 'La', 'Sib', 'Si'];
+  const ING = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], INGb = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const NOTA = /^(Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?/, VALE = /^(Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?(maj|min|m|M|sus|dim|aug|add|°|\+)?\d{0,2}((sus|add|maj|b|#)\d*)*(\/(Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?)?$/;
+  let datos = null, e = {}, sube = 0, clave = '', bemoles = false;
+  function mover(n) { return n.replace(NOTA, (m, a, alt = '') => { const lat = LAT.indexOf(a) >= 0, i = ((lat ? LAT : ING).indexOf(a) + (/[#♯]/.test(alt) ? 1 : alt ? -1 : 0) + sube + 120) % 12; return !sube ? m : (lat ? bemoles ? LATb : LAT : bemoles ? INGb : ING)[i]; }); }
+  const acorde = a => a.split('/').map(mover).join('/');
+  const nuevo = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  // «[Re]Santo, [La]santo»: cada acorde queda arriba de su sílaba y la palabra no se parte
+  function linea(t) {
+    const l = nuevo('div', 'l'), trozos = []; let ac = '';
+    const con = /\[/.test(t);
+    for (const p of t.split(/(\[[^\]]+\])/)) { const m = p.match(/^\[([^\]]+)\]$/); if (m && VALE.test(m[1].trim())) { if (ac) trozos.push([ac, '']); ac = m[1].trim(); } else if (p) { trozos.push([ac, p]); ac = ''; } }
+    if (ac) trozos.push([ac, '']);
+    if (!con) { l.textContent = t; return l; }
+    let pal = nuevo('span', 'p');
+    for (const [a, x] of trozos) { let acd = a; for (const y of (x.match(/\S+\s*|\s+/g) || [''])) { const s = nuevo('span', 's'); s.append(nuevo('i', '', acd ? acorde(acd) : ''), nuevo('span', '', y || ' ')); acd = ''; pal.append(s); if (/\s$/.test(y)) { l.append(pal); pal = nuevo('span', 'p'); } } }
+    l.append(pal); return l;
+  }
+  const clase = n => /^(pre)?-?coro/i.test(n) ? 'coro' : /^puente/i.test(n) ? 'puente' : '';
+  function pintar() {
+    const m = datos, k = JSON.stringify([m && m.titulo, m && m.diapos, sube]);
+    const d = (m && m.diapos) || [], i = m ? m.idx : -1;
+    $('titulo').textContent = m ? m.titulo : 'Músicos';
+    const sig = d.slice(i + 1).find(x => x.tramo !== (d[i] || {}).tramo);
+    $('sub').textContent = !m ? 'Esperando una canción' : i < 0 ? 'Todavía no está en pantalla' : [d[i].etiqueta || `${i + 1} de ${d.length}`, sig && sig.etiqueta ? 'sigue ' + sig.etiqueta : ''].filter(Boolean).join(' · ');
+    const primero = (d.map(x => (x.acordes.match(/\[([^\]]+)\]/g) || []).map(a => a.slice(1, -1)).find(a => VALE.test(a))).find(Boolean)) || '';
+    bemoles = /b/.test(d.map(x => (x.acordes.match(/\[(Do|Re|Mi|Fa|Sol|La|Si|[A-G])b/g) || []).join('')).join(''));
+    $('tono').textContent = primero ? mover((primero.match(NOTA) || [''])[0]) : '—'; $('menos').disabled = $('mas').disabled = !primero;
+    if (k !== clave) {
+      clave = k; let ant = null;
+      $('cuerpo').replaceChildren(...(d.length ? d.map(x => { const s = nuevo('section'); if (x.etiqueta && x.tramo !== ant) s.append(nuevo('h2', clase(x.etiqueta), x.etiqueta)); ant = x.tramo; (x.acordes || x.texto).split('\n').forEach(l => s.append(linea(l))); return s; }) : [nuevo('p', 'nada', 'Cuando abran una canción en la computadora, aquí sale la letra con sus acordes.')]));
+      pintar.i = null;
+    }
+    [...$('cuerpo').querySelectorAll('section')].forEach((s, j) => { s.classList.toggle('vivo', j === i); s.classList.toggle('libre', i < 0); });
+    if (i !== pintar.i) { pintar.i = i; const s = $('cuerpo').querySelectorAll('section')[Math.max(0, i)]; if (s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+  function aviso() { const a = e.escenario, hay = !!(a && a.mensaje && !(a.dura && Date.now() > a.n + a.dura * 1000)); $('aviso').hidden = !hay; if (hay) { $('aviso').textContent = a.mensaje; $('aviso').className = a.nivel || ''; } }
+  const tecla = () => 'jc-tono:' + (datos ? datos.titulo : '');
+  const tono = n => { sube = ((sube + n + 17) % 12) - 5; guardar(tecla(), sube); pintar(); };
+  $('mas').onclick = () => tono(1); $('menos').onclick = () => tono(-1);
+  let tam = Number(leer('jc-mus-tam', 1)); const ponerTam = () => document.documentElement.style.setProperty('--tam', tam); ponerTam();
+  $('letra').onclick = () => { tam = tam >= 1.6 ? .8 : +(tam + .2).toFixed(1); guardar('jc-mus-tam', tam); ponerTam(); };
+  const es = new EventSource('/api/eventos');
+  es.onmessage = ev => { e = JSON.parse(ev.data); aviso(); };
+  es.addEventListener('panel', ev => { const m = JSON.parse(ev.data).musicos || null, otra = (m && m.titulo) !== (datos && datos.titulo); datos = m; if (otra) sube = Number(leer(tecla(), 0)); pintar(); });
+  setInterval(aviso, 1000); pintar();
+  // Que no se apague la pantalla mientras tocan (donde el teléfono lo permite)
+  const despierta = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); despierta(); document.addEventListener('visibilitychange', () => document.hidden || despierta());
+</script>
+</body>
+</html>
