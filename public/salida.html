@@ -57,6 +57,11 @@
   #logoFondo::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,.025) 0 2px, transparent 2px 90px); }
   #aviso { position: fixed; left: 12px; bottom: 12px; font: 14px system-ui; color: #fff; background: rgba(180,30,30,.85);
            padding: 6px 10px; border-radius: 6px; display: none; }
+  .nombre-tercio { position: absolute; left: 110px; bottom: 120px; max-width: 1300px; padding: 24px 56px 26px 40px; color: #fff; background: rgba(10,12,16,.86); border-left: 12px solid var(--ac); border-radius: 6px 18px 18px 6px; font-family: var(--ff); animation: nom-e .6s cubic-bezier(.2,.8,.2,1) both; }
+  .nombre-tercio.sale { animation: nom-s .45s ease-in both; }
+  .nombre-tercio b { display: block; font-size: 70px; line-height: 1.12; font-weight: 800; } .nombre-tercio span { display: block; font-size: 38px; margin-top: 6px; color: var(--ac); font-weight: 600; }
+  .vertical .nombre-tercio { left: 60px; right: 60px; bottom: 380px; } .con-cinta-abajo .nombre-tercio { bottom: 190px; }
+  @keyframes nom-e { from { opacity: 0; transform: translateX(-90px); } } @keyframes nom-s { to { opacity: 0; transform: translateX(-60px); } }
   @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 </style>
 <script src="/render.js"></script>
@@ -69,6 +74,7 @@
   <div class="capa" id="capa-diseno"></div>
   <div class="capa" id="capa-anuncio"></div>
   <div class="capa" id="capa-texto"></div>
+  <div class="capa" id="capa-nombre"></div>
   <div class="capa" id="capa-cinta" style="opacity:0;transition:opacity .5s"></div>
   <div class="capa" id="capa-cuenta" style="opacity:0"><div id="cuenta"></div></div>
   <div class="capa" id="capa-logo" style="opacity:0"><div id="logoFondo" hidden></div><img id="logo" alt=""><div id="logoPie" hidden></div></div>
@@ -399,10 +405,11 @@
     claveCinta = k;
     const capa = $('capa-cinta');
     if (!c) { capa.style.opacity = 0; setTimeout(() => { if (!estado.cinta) capa.innerHTML = ''; }, 500); return; }
-    const alto = vertical ? 110 : 96;
+    const tam = Math.max(.6, Math.min(2, Number(c.tam) || 1)), arriba = c.lugar === 'arriba', acento = c.color || tema.colorRef || '#d6b26a';
+    const alto = Math.round((vertical ? 110 : 96) * tam);
     capa.innerHTML = '';
     const barra = document.createElement('div');
-    barra.style.cssText = `position:absolute;left:0;right:0;top:auto;bottom:0;height:${alto}px;background:${c.fondo || 'rgba(8,10,14,.88)'};border-top:4px solid ${c.color || tema.colorRef || '#d6b26a'};overflow:hidden;display:flex;align-items:center;`;
+    barra.style.cssText = `position:absolute;left:0;right:0;${arriba ? 'top:0;bottom:auto' : 'top:auto;bottom:0'};height:${alto}px;background:${c.fondo || 'rgba(8,10,14,.88)'};border-${arriba ? 'bottom' : 'top'}:4px solid ${acento};overflow:hidden;display:flex;align-items:center;`;
     const txt = document.createElement('div');
     txt.textContent = c.texto;
     const dur = Math.max(12, (c.texto.length + 40) * .17 * (c.velocidad || 1));
@@ -411,12 +418,29 @@
     capa.style.opacity = 1;
   }
 
+  // Nombre de quien habla o canta: entra abajo a la izquierda y se va solo
+  let claveNombre = '', salirNombre = 0;
+  function pintarNombre(e) {
+    const c = e.nombre && e.nombre.nombre && e.nombre.hasta > Date.now() ? e.nombre : null, k = c ? JSON.stringify(c) : '';
+    if (k === claveNombre) return;
+    claveNombre = k; clearTimeout(salirNombre);
+    const capa = $('capa-nombre'), tema = e.tema || {};
+    if (!c) { const n = capa.firstElementChild; if (n) { n.classList.add('sale'); setTimeout(() => n.remove(), 450); } return; }
+    const caja = document.createElement('div'), b = document.createElement('b'); caja.className = 'nombre-tercio';
+    caja.style.setProperty('--ac', tema.colorRef || '#d6b26a'); caja.style.setProperty('--ff', JC.familia(tema.fuente || 'Montserrat'));
+    b.textContent = c.nombre; caja.append(b);
+    if (c.cargo) { const s = document.createElement('span'); s.textContent = c.cargo; caja.append(s); }
+    capa.replaceChildren(caja);
+    salirNombre = setTimeout(() => pintarNombre({ ...estado, nombre: null }), c.hasta - Date.now());
+  }
+
   function pintar(e) {
     // Al abrir la pantalla no se repite la última orden de video (adelantar, volumen…) que ya pasó
     if (!estado && e.medioCtl) ctlVisto = e.medioCtl.n;
     estado = e;
     JC.velocidades(e.forzar, temaActual(e)); // velocidad del fondo, de las letras y de las transiciones (general × tema)
-    pintarCinta(e);
+    pintarCinta(e); pintarNombre(e);
+    escena.classList.toggle('con-cinta-abajo', !!(e.cinta && e.cinta.texto && e.cinta.lugar !== 'arriba')); escena.classList.toggle('vertical', vertical);
     const tema = temaActual(e);
     const c = (e.salidas || []).find(x => x.id === tipo);
     if (c && !vista) {
@@ -439,6 +463,7 @@
     let m = null;
     if (!camara && !e.sinFondo) {
       if (e.fondoCanciones && e.texto && e.texto.tipo === 'cancion') m = e.fondoCanciones; // fondo solo para las letras
+      else if (e.fondoBiblia && e.texto && e.texto.tipo === 'biblia') m = e.fondoBiblia; // fondo solo para los versículos
       else if (e.fondo) m = e.fondo;
       else if (e.usarFondoTema !== false) {
         const n = (vertical && tema.fondoVertical) || tema.fondo;

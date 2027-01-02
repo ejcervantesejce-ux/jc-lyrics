@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1b16"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Predicador · J.C. Lyrics</title>
+<link rel="apple-touch-icon" href="/img/icono-512.png"><link rel="stylesheet" href="/comun.css">
+<style>
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; background: #000; color: #ece6da; font-family: 'Commissioner', sans-serif; } [hidden] { display: none !important; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  header { padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: #1e1b16; text-align: center; } header small { color: #b5ab98; font-size: 15px; } header b { display: block; font: 500 72px/1.1 'Reddit Mono', monospace; color: #7fe3a1; } header b.medio { color: #e3a33f; } header b.rojo { color: #ff6b6b; }
+  main { flex: 1; overflow: auto; padding: 20px 18px; font: 600 24px/1.4 'Montserrat', sans-serif; white-space: pre-line; } #ref { color: #d6b26a; font: 600 17px 'Commissioner', sans-serif; margin-bottom: 10px; }
+  footer { padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 10px; } footer p { margin: 0; font-weight: 600; }
+  button { min-height: 54px; border: 0; border-radius: 12px; background: #2a261e; color: #ece6da; font: 600 17px 'Commissioner', sans-serif; } button.oro { background: #d6b26a; color: #1a1509; }
+  #aviso { width: 100%; border-radius: 0; background: #ffd400; color: #111; padding: 16px; font: 800 24px 'Montserrat', sans-serif; } #aviso small { display: block; font: 500 14px 'Commissioner', sans-serif; } #aviso.importante { background: #ff9d2e; } #aviso.urgente { background: #dc2626; color: #fff; }
+  #pin { position: fixed; inset: 0; background: #14110c; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 30px; text-align: center; } #pin input { width: 200px; height: 60px; font-size: 30px; text-align: center; letter-spacing: .3em; border: 2px solid #4a4335; border-radius: 12px; background: #000; color: #fff; } #pin button { width: 200px; }
+</style>
+</head>
+<body>
+<header><small id="tit">Hora</small><b id="tiempo">--:--</b></header>
+<main><div id="ref"></div><div id="texto"></div></main>
+<button id="aviso" hidden></button>
+<footer><p id="cab">Avisar a la cabina</p><button>Pongan el versículo</button><button>Ya voy a terminar</button><button>No se escucha</button></footer>
+<div id="pin" hidden><p>Escribe el PIN que sale en la computadora,<br>en <b>Celular y músicos</b>.</p><input id="pinN" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><button class="oro" id="pinOk">Entrar</button><button id="pinNo">Ahora no</button></div>
+<script>
+  const $ = id => document.getElementById(id);
+  let e = {}, pin = '', pendiente = '', visto = 0; try { pin = localStorage.getItem('jc:pin') || ''; } catch {}
+  const limpio = t => String(t || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
+  const mmss = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  function pintar() {
+    const c = e.cronometro, b = $('tiempo');
+    if (c) { const s = ((c.pausa || Date.now()) - c.desde) / 1000, q = (c.meta || 0) * 60 - s; $('tit').textContent = !c.meta ? 'Tiempo' : q >= 0 ? 'Tiempo que queda' : 'Se pasó'; b.textContent = !c.meta ? mmss(s) : q >= 0 ? mmss(Math.ceil(q)) : '+' + mmss(-q); b.className = !c.meta ? '' : q <= 120 ? 'rojo' : q <= 600 ? 'medio' : ''; }
+    else { $('tit').textContent = 'Hora'; b.textContent = new Date().toLocaleTimeString('es-GT', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[ap]\.?\s?m\.?/i, ''); b.className = ''; }
+    const t = e.negro || e.anuncio ? null : e.texto;
+    $('ref').textContent = t && t.ref ? String(t.ref).split('  ·  ')[0] : ''; $('texto').textContent = e.negro ? '(Pantalla negra)' : e.anuncio ? '(Imagen o video en pantalla)' : limpio(t && t.texto);
+    const a = e.escenario, hay = !!(a && a.mensaje && a.n !== visto && !(a.dura && Date.now() > a.n + a.dura * 1000));
+    $('aviso').hidden = !hay; if (hay) { $('aviso').className = a.nivel || ''; $('aviso').replaceChildren(a.mensaje, Object.assign(document.createElement('small'), { textContent: 'Toca para avisar que ya lo viste' })); }
+  }
+  $('aviso').onclick = () => { visto = e.escenario.n; fetch('/api/escenario/visto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: visto, como: 'visto' }) }).catch(() => {}); pintar(); };
+  const decir = t => { $('cab').textContent = t; clearTimeout(decir.t); decir.t = setTimeout(() => { $('cab').textContent = 'Avisar a la cabina'; }, 4000); };
+  async function mandar(texto) {
+    try {
+      const r = await fetch('/api/control', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-pin': pin }, body: JSON.stringify({ accion: 'avisoCabina', texto }) });
+      if (r.status === 401 || r.status === 403) { pendiente = texto; $('pin').hidden = false; $('pinN').value = ''; return $('pinN').focus(); }
+      const d = await r.json().catch(() => ({})); if (!r.ok || d.error) throw new Error(d.error || 'No se pudo enviar');
+      try { localStorage.setItem('jc:pin', pin); } catch {} decir('Enviado: ' + texto);
+    } catch (er) { decir(er.message === 'Failed to fetch' ? 'Sin conexión con la computadora' : er.message); }
+  }
+  document.querySelectorAll('footer button').forEach(b => b.onclick = () => mandar(b.textContent));
+  $('pinOk').onclick = () => { pin = $('pinN').value.trim(); $('pin').hidden = true; mandar(pendiente); }; $('pinNo').onclick = () => { $('pin').hidden = true; };
+  $('pinN').onkeydown = ev => { if (ev.key === 'Enter') $('pinOk').click(); };
+  const es = new EventSource('/api/eventos'); es.onmessage = ev => { e = JSON.parse(ev.data); pintar(); };
+  setInterval(pintar, 500); pintar();
+  const despierta = () => navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); despierta(); document.addEventListener('visibilitychange', () => document.hidden || despierta());
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
       const d = pres.diapos[pres.objetivo ?? 0] || pres.diapos[0];
       if (d && d.texto) return { texto: d.texto, ref: d.ref || '', tipo: pres.tipo };
     }
-    return { texto: 'Cuán grande es Él\nCuán grande es Él', ref: '', tipo: 'cancion' };
+    return { texto: 'Santo, santo, santo,\nSeñor omnipotente', ref: '', tipo: 'cancion' };
   }
   // Un fondo (de Medios, animado o del Estudio) sobre el tema de lo que está abierto
   function temaConFondo(base, f) {
@@ -25,7 +25,7 @@
   }
   function cerrar() {
     if (P.parar) { try { P.parar(); } catch {} P.parar = null; }
-    lienzo.replaceChildren();
+    lienzo.replaceChildren(); $('previoBotones').replaceChildren();
     $('previo').hidden = true;
     document.querySelectorAll('.en-previo').forEach(n => n.classList.remove('en-previo'));
   }
@@ -45,10 +45,10 @@
   window.previo = { mostrar, cerrar };
 
   // Fondos animados y del Estudio: botón de cada uno
-  window.verFondoEnPrevio = (f, nombre) => mostrar({ nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')]] });
-  // Imágenes y videos: botón «Previo» de cada medio
+  window.verFondoEnPrevio = (f, nombre) => mostrar({ nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')], ['Solo en la Biblia', '', () => usarFondo(f, 'biblia')]] });
+  // Multimedia: botón «Previo» de cada medio
   window.verMedioEnPrevio = m => {
     const f = { tipo: m.tipo, src: m.src };
-    mostrar({ nombre: m.titulo || m.nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')], ['Al aire', '', () => proyectarMedio(m.nombre, m.titulo || m.nombre)]] });
+    mostrar({ nombre: m.titulo || m.nombre, fondo: f, botones: [['Usar de fondo', 'primario', () => usarFondo(f, 'todo')], ['Solo en canciones', '', () => usarFondo(f, 'canciones')], ['Solo en la Biblia', '', () => usarFondo(f, 'biblia')], ['Al aire', '', () => proyectarMedio(m.nombre, m.titulo || m.nombre)]] });
   };
 })();

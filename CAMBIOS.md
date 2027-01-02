@@ -1,5 +1,25 @@
 # Novedades de J.C. Lyrics
 
+## 0.20.0
+**Todo a la vista, sin quitar nada de lo que ya había**
+- El menú va a la izquierda. **Previo** y **En vivo** quedan juntos, con **Enviar** (o Enter) en medio. Debajo, las diapositivas en tarjetas fáciles de leer, y a la derecha el fondo, la letra y la posición.
+- La **Biblia**, las canciones y los archivos se abren en su columna y las pantallas siguen a la vista. También puedes poner 1, 2 o 3 versículos por pantalla.
+- Clic en una tarjeta la pone al aire, como siempre. En **Preparar** solo la pone en el Previo.
+
+**Canciones**
+- **Orden de hoy:** botón «Orden…». Eliges verso, coro y repeticiones para ese servicio, y la letra guardada no cambia.
+- **Acordes:** escribe `[Re]Santo` en la letra, o pega la letra con los acordes arriba y pulsa «Acordes». Nunca salen en la pantalla de la iglesia; solo los ven los músicos.
+
+**Durante el culto**
+- **Acciones** (arriba): un toque hace varias cosas en orden, como bajar la música, dejar solo el fondo e iniciar el tiempo. Vienen cuatro listas y puedes crear las tuyas, con tecla y también desde el celular.
+- **Escenario:** ves lo que ve la plataforma, mandas avisos con un toque (normal, importante o urgente) y sabes si ya se vio. El tiempo de la prédica cuenta hacia atrás en verde, amarillo y rojo.
+- **Nombres:** muestra quién habla o canta, abajo, por 8 segundos. **Franja:** ahora eliges lugar, tamaño y color.
+- **Antes del culto:** tus anuncios salen solos entre la hora que elijas. Si pones otra cosa al aire, se detienen.
+- **Equipo:** quién sirve en cada servicio, y se copia para WhatsApp.
+
+**Celulares**
+- Tres códigos: **Operador**, **Músicos** (letra con acordes, cada uno sube o baja el tono en su teléfono) y **Predicador** (tiempo que queda, texto en pantalla y botones para avisar a la cabina).
+
 ## 0.19.0
 **Interfaz nueva, más despejada**
 - **Dos vistas**, arriba a la izquierda. En **Preparar** buscas, armas el servicio y ves todo en el Previo, y nada de lo que toques sale al aire. En **En vivo** un clic en la diapositiva la proyecta. El celular y lo programado a una hora siguen saliendo en las dos.

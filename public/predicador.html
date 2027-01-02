@@ -8,13 +8,14 @@
 <style>
   :root { --tam: 1; }
   html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: 'Montserrat', 'Outfit', sans-serif; overflow: hidden; }
-  body { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; height: 100vh; }
-  header { grid-row: 1; } #mensaje { grid-row: 2; } #mapa { grid-row: 3; } main { grid-row: 4; } footer { grid-row: 5; }
+  body { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: 100vh; }
+  header { grid-row: 1; } #mapa { grid-row: 2; } main { grid-row: 3; } footer { grid-row: 4; } #mensaje { grid-row: 5; }
   header { display: flex; align-items: center; gap: 3vw; padding: 1.4vh 2.5vw; background: #0b0b0b; border-bottom: 1px solid #222; }
   .dato { display: flex; flex-direction: column; }
   .dato small { font-size: 1.6vh; letter-spacing: .14em; text-transform: uppercase; color: #777; }
   .dato b { font-size: 5.4vh; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
-  #cuenta b { color: #ffd27a; } #crono b { color: #7fe3a1; } #crono.alerta b { color: #ff6b6b; }
+  #cuenta b { color: #ffd27a; } #crono b { color: #7fe3a1; } #crono.medio b { color: #ffc14d; } #crono.alerta b { color: #ff6b6b; }
+  body.predica #crono b { font-size: 11vh; } body.predica #mapa, body.predica footer { display: none !important; } body.predica #actual { font-size: calc(5.6vh * var(--tam)); font-weight: 600; }
   .flex { flex: 1; }
   [hidden] { display: none !important; }
   #cancion { text-align: right; }
@@ -32,6 +33,7 @@
   #siguiente { font-size: calc(4.2vh * var(--tam)); line-height: 1.28; color: #9cc8ff; white-space: pre-line; max-height: 22vh; overflow: hidden; }
   #mensaje { background: #ffd400; color: #111; font-weight: 800; font-size: 6vh; text-align: center; padding: 2vh 3vw; display: none; animation: aviso 1s ease-in-out 3; }
   #mensaje.on { display: block; }
+  #mensaje.importante { background: #ff9d2e; } #mensaje.urgente { background: #e02d3c; color: #fff; }
   @keyframes aviso { 50% { background: #fff; } }
   #ajustes { position: fixed; right: 1vw; bottom: 1vh; display: flex; gap: 6px; opacity: 0; transition: opacity .3s; }
   body:hover #ajustes { opacity: 1; }
@@ -60,6 +62,7 @@
   // Monitor de escenario: para músicos y predicador. Muestra lo que está en pantalla, lo que sigue,
   // el orden de la canción, la hora, la cuenta regresiva, el cronómetro y los mensajes del director.
   let e = {}, panel = {};
+  const vista = new URLSearchParams(location.search).get('vista') === '1';
   const $ = id => document.getElementById(id);
   const lim = t => String(t || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
   const pref = (k, d) => { try { const v = localStorage.getItem('jc-esc-' + k); return v == null ? d : v; } catch { return d; } };
@@ -88,8 +91,10 @@
     $('crono').hidden = !(cr && cr.desde);
     if (cr && cr.desde) {
       const s = ((cr.pausa || Date.now()) - cr.desde) / 1000;
-      $('crono').querySelector('b').textContent = mmss(s) + (cr.meta ? ' / ' + mmss(cr.meta * 60) : '');
-      $('crono').classList.toggle('alerta', !!cr.meta && s > cr.meta * 60);
+      const q = cr.meta * 60 - s; // con meta se ve lo que queda; al pasarse, cuánto lleva de más
+      $('crono').querySelector('b').textContent = !cr.meta ? mmss(s) : q >= 0 ? mmss(Math.ceil(q)) : '+' + mmss(-q);
+      $('crono').querySelector('small').textContent = !cr.meta ? 'Tiempo' : q >= 0 ? `Quedan · van ${mmss(s)} de ${cr.meta} min` : 'Se pasó';
+      $('crono').classList.toggle('alerta', !!cr.meta && q <= 120); $('crono').classList.toggle('medio', !!cr.meta && q > 120 && q <= 600);
     }
   }
   setInterval(reloj, 500); reloj();
@@ -129,9 +134,14 @@
     $('parteSig').hidden = !ps || ps === pa && !(panel.diapos[i + 1] && panel.diapos[i + 1].etiqueta); $('parteSig').textContent = ps;
     pintarMapa();
     // mensaje del director
-    const msg = e.escenario && e.escenario.mensaje;
-    $('mensaje').textContent = msg || ''; $('mensaje').classList.toggle('on', !!msg);
-    if (msg && e.escenario.n !== pintar.ultimoN) { pintar.ultimoN = e.escenario.n; $('mensaje').style.animation = 'none'; void $('mensaje').offsetWidth; $('mensaje').style.animation = ''; }
+    const av = e.escenario, msg = av && av.mensaje && !(av.dura && Date.now() > av.n + av.dura * 1000) ? av.mensaje : '';
+    if (msg && av.dura) setTimeout(pintar, av.n + av.dura * 1000 - Date.now() + 50);
+    $('mensaje').textContent = msg || ''; $('mensaje').className = (msg ? 'on ' : '') + ((av && av.nivel) || '');
+    if (msg && e.escenario.n !== pintar.ultimoN) { pintar.ultimoN = e.escenario.n; $('mensaje').style.animation = 'none'; void $('mensaje').offsetWidth; $('mensaje').style.animation = '';
+      if (!vista) fetch('/api/escenario/visto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: av.n }) }).catch(() => {}); }
+    // Automático: con una canción, lo de los músicos; con la Biblia o la prédica en marcha, lo del predicador
+    const modo = e.escenarioModo || (!(e.texto && e.texto.tipo === 'cancion') && e.cronometro ? 'predicador' : 'musicos');
+    document.body.classList.toggle('predica', modo === 'predicador');
     reloj();
   }
   const es = new EventSource('/api/eventos');

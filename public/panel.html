@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/comun.css">
 <link rel="stylesheet" href="/panel.css">
 <link rel="stylesheet" href="/santuario.css">
+<link rel="stylesheet" href="/tablero.css">
 </head>
 <body>
 <header class="barra">
@@ -18,40 +19,52 @@
     <button type="button" data-v="preparar" title="Arma el servicio sin que nada salga al aire">Preparar</button>
     <button type="button" data-v="vivo" title="Un clic pone las cosas al aire">En vivo</button>
   </nav>
-  <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas de la Biblia, imágenes y diseños (Ctrl + K)"><i class="ic" data-ic="lupa"></i><span>Busca una canción o una cita: ef 2 8</span><kbd>Ctrl K</kbd></button>
+  <button class="buscar-todo" id="btnBuscarTodo" title="Busca canciones, citas de la Biblia, imágenes y diseños (Ctrl + K)"><i class="ic" data-ic="lupa"></i><span>Canción o cita: ef 2 8</span><kbd>Ctrl K</kbd></button>
+  <span class="flex"></span>
   <span class="marca-ig" id="marcaIglesia" title="Mi iglesia (se cambia en Ajustes)" hidden></span>
-  <button type="button" class="btn sutil prox" id="btnProgramar" title="Lo que está programado a una hora exacta"><i class="ic" data-ic="reloj"></i><span id="progProxima"></span></button>
+  <button type="button" class="btn sutil prox" id="btnProgramar" title="Programar algo a una hora exacta"><i class="ic" data-ic="reloj"></i><span id="progProxima"></span></button>
+  <button type="button" class="btn sutil" id="btnAcciones" title="Botones que hacen varias cosas de una vez"><i class="ic" data-ic="jugar"></i><span>Acciones</span></button>
   <div class="reloj" id="reloj"></div>
-  <button type="button" class="estado-vivo" id="estadoVivo" title="Lo que está saliendo en pantalla"><span class="pto"></span><span id="estadoVivoTxt">En vivo</span></button>
-  <button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa"><i class="ic" data-ic="proyectar"></i>Proyectar</button>
-  <div class="menu-mas-caja">
-    <button type="button" class="btn sutil" id="btnMas" aria-haspopup="true" aria-expanded="false">Más<i class="ic" data-ic="mas"></i></button>
-    <div class="menu-mas" id="menuMas" hidden>
-      <div class="mm-tit">Diseño</div>
-      <button type="button" id="btnTemas"><i class="ic" data-ic="tema"></i><span>Temas</span></button>
-      <button type="button" id="btnCrear"><i class="ic" data-ic="crear"></i><span>Crear…</span></button>
-      <button type="button" class="btn-der" data-panel="estilo"><i class="ic" data-ic="estilo"></i><span>Estilo de la letra</span></button>
-      <button type="button" class="btn-der" data-panel="capas"><i class="ic" data-ic="capas"></i><span>Capas</span></button>
-      <div class="mm-tit">Proyección</div>
-      <div id="tabsApp" class="mm-sub">
-      <button type="button" data-t="pantallas"><i class="ic" data-ic="pantallas"></i><span>Pantallas</span></button>
-      </div>
-      <button type="button" id="btnPrueba"><i class="ic" data-ic="prueba"></i><span>Pantalla de prueba</span></button>
-      <button type="button" class="btn-der" data-panel="escenario"><i class="ic" data-ic="escenario"></i><span>Escenario</span></button>
-      <button type="button" class="btn-der" data-panel="celular"><i class="ic" data-ic="celular"></i><span>Celular</span></button>
-      <div class="mm-tit">Servicio</div>
-      <button type="button" id="mmProgramar"><i class="ic" data-ic="reloj"></i><span>Programar a una hora</span></button>
-      <button type="button" class="btn-der" data-panel="musica"><i class="ic" data-ic="musica"></i><span>Música de fondo</span></button>
-      <div class="mm-tit">J.C. Lyrics</div>
-      <button type="button" id="btnPerfil" title="Perfiles: cada uno recuerda tu tema, logo, salidas y atajos"><i class="ic" data-ic="perfil"></i><span><span id="nombrePerfil">Perfil</span></span></button>
-      <button type="button" id="btnConfig"><i class="ic" data-ic="ajustes"></i><span>Ajustes</span></button>
-      <button type="button" id="btnActualizar"><i class="ic" data-ic="actualizar"></i><span>Buscar actualizaciones</span><span class="punto-nuevo" hidden></span></button>
-      <button type="button" id="btnCerrarApp"><i class="ic" data-ic="salir"></i><span>Cerrar J.C. Lyrics</span></button>
-    </div>
-  </div>
+  <button class="btn primario" id="btnProyectar" title="Abre la letra en la otra pantalla (proyector o TV) a pantalla completa"><i class="ic" data-ic="proyectar"></i><span>Proyectar</span></button>
 </header>
 
 <main class="principal">
+
+  <!-- Menú -->
+  <nav class="lado" id="lado" aria-label="Menú">
+    <button type="button" id="navServicio" data-ir="servicio" title="El orden del culto"><i class="ic" data-ic="alservicio"></i><span>Servicio</span></button>
+    <div class="lado-grupo" id="pestanas" aria-label="Biblioteca">
+      <button type="button" data-p="canciones" class="activa" title="Canciones (Ctrl+1)"><i class="ic" data-ic="cancion"></i><span>Canciones</span></button>
+      <button type="button" data-p="biblia" title="Biblia (Ctrl+2)"><i class="ic" data-ic="biblia"></i><span>Biblia</span></button>
+      <button type="button" data-p="medios" title="Imágenes, videos y fondos (Ctrl+3)"><i class="ic" data-ic="medios"></i><span>Multimedia</span></button>
+      <button type="button" data-p="texto" title="Anuncios, textos y diseños (Ctrl+4)"><i class="ic" data-ic="anuncio"></i><span>Anuncios</span></button>
+      <button type="button" data-p="cuenta" title="Cuenta regresiva (Ctrl+5)"><i class="ic" data-ic="cuenta"></i><span>Cuenta regresiva</span></button>
+      <button type="button" data-p="disenos" hidden></button>
+    </div>
+    <button type="button" class="btn-der" data-panel="musica" title="Música de fondo"><i class="ic" data-ic="musica"></i><span>Música</span></button>
+    <div class="lado-tit">Conectar</div>
+    <button type="button" class="btn-der" data-panel="celular"><i class="ic" data-ic="celular"></i><span>Celular y músicos</span></button>
+    <button type="button" class="btn-der" data-panel="escenario" title="Avisos, letra y tiempo para la plataforma"><i class="ic" data-ic="escenario"></i><span>Escenario</span></button>
+    <button type="button" id="navPantallas" data-menu="menuPantallas"><i class="ic" data-ic="pantallas"></i><span>Pantallas</span></button>
+    <span class="lado-sep"></span>
+    <button type="button" id="navApariencia" data-menu="menuApariencia"><i class="ic" data-ic="tema"></i><span>Apariencia</span></button>
+    <button type="button" id="navAjustes" data-menu="menuAjustes"><i class="ic" data-ic="ajustes"></i><span>Ajustes</span></button>
+  </nav>
+  <div class="menu-mas menu-lado" id="menuPantallas" hidden>
+    <div id="tabsApp" class="mm-sub"><button type="button" data-t="pantallas"><i class="ic" data-ic="pantallas"></i><span>Elegir pantallas</span></button></div>
+    <button type="button" id="btnPrueba"><i class="ic" data-ic="prueba"></i><span>Pantalla de prueba</span></button>
+  </div>
+  <div class="menu-mas menu-lado" id="menuApariencia" hidden>
+    <button type="button" id="btnTemas"><i class="ic" data-ic="tema"></i><span>Temas</span></button>
+    <button type="button" id="btnCrear"><i class="ic" data-ic="crear"></i><span>Crear…</span></button>
+    <button type="button" class="btn-der" data-panel="capas"><i class="ic" data-ic="capas"></i><span>Capas y logo</span></button>
+  </div>
+  <div class="menu-mas menu-lado" id="menuAjustes" hidden>
+    <button type="button" id="btnConfig"><i class="ic" data-ic="ajustes"></i><span>Ajustes</span></button>
+    <button type="button" id="btnPerfil" title="Perfiles: cada uno recuerda tu tema, logo, salidas y atajos"><i class="ic" data-ic="perfil"></i><span id="nombrePerfil">Perfil</span></button>
+    <button type="button" id="btnActualizar"><i class="ic" data-ic="actualizar"></i><span>Buscar actualizaciones</span><span class="punto-nuevo" hidden></span></button>
+    <button type="button" id="btnCerrarApp"><i class="ic" data-ic="salir"></i><span>Cerrar J.C. Lyrics</span></button>
+  </div>
 
   <!-- Servicio -->
   <section class="col izq">
@@ -61,166 +74,16 @@
     </div>
     <button type="button" class="serv-hoy" id="servHoy" hidden></button>
     <ol class="servicio" id="listaServicio"></ol>
-  </section>
-  <div class="divisor" data-d="izq" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
-
-  <!-- Diapositivas (solo en «En vivo») -->
-  <section class="col centro">
-    <div class="barra-pres">
-      <div class="bp-textos"><div class="titulo-pres" id="tituloPres">Nada abierto</div><div class="bp-sub" id="presSub"></div></div>
-      <div class="menu-mas-caja">
-        <button type="button" class="btn sutil redondo" id="btnPresMas" title="Más opciones de lo que está abierto" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false"><i class="ic" data-ic="puntos"></i></button>
-        <div class="menu-mas uno" id="menuPres" hidden>
-          <button type="button" id="btnEditarCancion" hidden><i class="ic" data-ic="editar"></i><span>Editar</span></button>
-          <button type="button" id="btnAgregarServicio" disabled><i class="ic" data-ic="alservicio"></i><span>Agregar al servicio</span></button>
-          <button type="button" id="mpTemas"><i class="ic" data-ic="tema"></i><span>Temas</span></button>
-          <label class="carrusel" title="Pasa solas las diapositivas (útil para anuncios)"><input type="checkbox" id="chkCarrusel"> Pasar solas cada
-            <select id="selCarrusel"><option>5</option><option selected>8</option><option>12</option><option>20</option></select> s</label>
-        </div>
-      </div>
-    </div>
-    <div class="centro-cuerpo" id="centroCuerpo">
-    <div class="diapos" id="diapos">
-      <div class="vacio">
-        <h2>¿Cómo se usa?</h2>
-        <ol>
-          <li>Elige algo en la biblioteca de abajo: una canción, una cita de la Biblia, una imagen o un video.</li>
-          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>, o <b>doble clic en la canción</b> para lanzarla de una vez.</li>
-          <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
-          <li>Arma el orden del servicio en la lista de la izquierda antes de empezar. En <b>Servicios</b> preparas los de otros días.</li>
-        </ol>
-        <div class="primeros"><button type="button" class="btn" data-primero="biblia">Importar una Biblia…</button><button type="button" class="btn" data-primero="canciones">Traer canciones de otro programa…</button><button type="button" class="btn" data-primero="celular">Conectar el celular</button></div>
-      </div>
-    </div>
-    <aside class="tira-temas" id="tiraTemas">
-      <div class="tt-cab">
-        <b>Temas</b>
-        <button class="btn mini sutil" id="ttCerrar" title="Esconder la tira de temas">›</button>
-      </div>
-      <div class="tt-para" id="ttPara"></div>
-      <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para el texto</label>
-      <input id="ttBuscar" class="tt-buscar" placeholder="Buscar tema…" autocomplete="off">
-      <span class="pista tt-pista">Clic: ver en el Previo · doble clic: usar</span>
-      <select id="ttFiltro" class="tt-campo"></select>
-      <div class="tt-lista" id="ttLista"></div>
-      <button class="btn mini tt-todas" id="ttTodas" hidden>Usar en todas las canciones</button>
-    </aside>
-    <button class="tt-abrir" id="ttAbrir" hidden></button>
+    <div class="izq-pie">
+      <div class="agregar-rapido"><button type="button" class="btn" data-ir-bib="canciones"><i class="ic" data-ic="agregar"></i>Canción</button><button type="button" class="btn" data-ir-bib="biblia"><i class="ic" data-ic="agregar"></i>Versículo</button><button type="button" class="btn" data-ir-bib="texto"><i class="ic" data-ic="agregar"></i>Anuncio</button><button type="button" class="btn" data-ir-bib="medios"><i class="ic" data-ic="agregar"></i>Multimedia</button></div>
+      <button type="button" class="pie-fila" id="btnAntes"><i class="ic" data-ic="reloj"></i><span><b>Antes del culto</b><small id="antesTxt">Anuncios que salen solos</small></span></button>
+      <button type="button" class="pie-fila" id="btnEquipo"><i class="ic" data-ic="perfil"></i><span><b>Equipo</b><small id="equipoTxt">Quién sirve hoy</small></span></button>
     </div>
   </section>
 
-  <!-- Salida, o Previo en «Preparar» -->
-  <div class="divisor" data-d="der" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
-  <section class="col der">
-    <div class="previo" id="previo" hidden>
-        <div class="vista-encab"><span class="punto-previo"></span> Previo <small id="previoNombre"></small><span class="flex"></span><button class="btn mini sutil" id="previoCerrar" title="Cerrar el previo">✕</button></div>
-        <div class="previo-pantalla" id="previoPantalla"><div id="previoLienzo"></div><span class="previo-eti">PREVIO · no está al aire</span></div>
-        <div class="previo-botones" id="previoBotones"></div>
-      </div>
-    <div class="prep" id="prep">
-      <div class="vista-encab">Previo<small id="prepNum"></small></div>
-      <div class="previo-pantalla" id="prepPantalla"><div id="prepLienzo"></div></div>
-      <div class="prep-nav"><button type="button" class="btn redondo" id="prepAnt" aria-label="Diapositiva anterior"><i class="ic" data-ic="izquierda"></i></button><div class="prep-tit" id="prepTit"></div><button type="button" class="btn redondo" id="prepSig" aria-label="Diapositiva siguiente"><i class="ic" data-ic="derecha"></i></button></div>
-      <div class="prep-acc" id="prepAcc">
-        <button type="button" class="btn primario" id="prepAgregar"><i class="ic" data-ic="alservicio"></i>Agregar al servicio</button>
-        <button type="button" class="btn" id="prepFav"><i class="ic" data-ic="estrella"></i>Agregar a favoritos</button>
-        <button type="button" class="btn" id="prepProg"><i class="ic" data-ic="reloj"></i>Programar a una hora…</button>
-        <button type="button" class="btn" id="prepEditar"><i class="ic" data-ic="editar"></i>Editar</button>
-        <button type="button" class="btn" id="prepTema"><i class="ic" data-ic="tema"></i><span id="prepTemaTxt">Tema</span></button>
-      </div>
-      <div id="prepTira"></div>
-    </div>
-    <div class="vista" id="salidaPanel">
-      <div class="vista-encab">Salida <span class="eti-aire" id="etiSalida" hidden></span><span class="flex"></span>
-        <button class="btn sutil redondo" id="btnAcomodar" title="Acomodar: mueve y cambia el tamaño de la letra y del logo arrastrándolos en la pantalla" aria-label="Acomodar la letra y el logo"><i class="ic" data-ic="mover"></i></button>
-      </div>
-      <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
-      <div class="barra-video" id="barraVideo" hidden>
-        <div class="bv-fila">
-          <button class="btn mini" data-bv="alternar" id="bvPlay" title="Pausa">❚❚</button>
-          <button class="btn mini" data-bv="reiniciar" title="Desde el inicio">⟲</button>
-          <button class="btn mini" data-bv-mover="-10" title="Atrasar 10 segundos">−10</button>
-          <button class="btn mini" data-bv-mover="10" title="Adelantar 10 segundos">+10</button>
-          <button class="btn mini bv-bucle" data-bv="bucle" id="bvBucle" title="Repetir al terminar (encendido/apagado)">🔁</button>
-          <span class="bv-nombre" id="bvNombre"></span>
-        </div>
-        <div class="bv-fila">
-          <span class="bv-t" id="bvT">0:00</span>
-          <input type="range" id="bvPos" min="0" max="1000" value="0" title="Arrastra para ir a otra parte del video">
-          <span class="bv-t" id="bvDur">--:--</span>
-          <input id="bvIr" class="bv-ir" placeholder="Ir a 2:30" title="Escribe el minuto (por ejemplo 2:30) y presiona Enter">
-        </div>
-        <div class="bv-fila">
-          <button class="btn mini" data-bv="silencio" id="bvMudo" title="Silenciar">🔊</button>
-          <input type="range" id="bvVol" min="0" max="100" value="100" title="Volumen del video en el proyector">
-          <span class="bv-audio" id="bvAudio"></span>
-        </div>
-      </div>
-      <div class="barra-cuenta" id="barraCuenta" hidden>
-        <div class="bc-fila"><b id="bcTiempo"></b><button type="button" class="btn mini" data-bc="-60">−1 min</button><button type="button" class="btn mini" data-bc="60">+1 min</button><button type="button" class="btn mini" id="bcPausa">Pausa</button></div>
-        <div class="bc-fila"><span>Color</span><div class="colores-cuenta"></div></div>
-      </div>
-      <button class="btn volver" id="btnVolver" title="Volver a la diapositiva donde estabas (V)" hidden><i class="ic" data-ic="volver"></i><span id="btnVolverTxt">Volver</span><kbd data-acc="volver">V</kbd></button>
-      <div class="sigue-pie"><span>Sigue</span><div id="txtSiguiente">—</div></div>
-      <div class="pos-letra" id="posLetra" role="group" aria-label="Dónde va la letra de las canciones"><span>Letra</span><button type="button" data-pos="" title="Donde la pone el tema o la canción">Del tema</button><button type="button" data-pos="arriba">Arriba</button><button type="button" data-pos="centro">Centro</button><button type="button" data-pos="abajo">Abajo</button></div>
-      <div class="limpiar-rejilla">
-        <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo<kbd data-acc="fondo">F2</kbd></button>
-        <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Texto<kbd data-acc="texto">F3</kbd></button>
-        <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo<kbd data-acc="logo">L</kbd></button>
-        <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro<kbd data-acc="negro">B</kbd></button>
-      </div>
-      <button class="btn limpiar-todo" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo <kbd data-acc="limpiarTodo">Esc</kbd></button>
-    </div>
-    <div class="panel-der" data-p="musica" hidden>
-      <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
-      <div class="mus-fuentes"><button class="btn mini primario" id="musArchivo" title="Música de tu computadora (MP3)">Agregar MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden><span class="pista">Los videos de YouTube están en Imágenes y videos → En línea</span></div>
-      <div id="musLista" class="mus-lista"></div>
-    </div>
-    <div class="panel-der" data-p="escenario" hidden>
-      <div class="capas-encab">Monitor de escenario <span class="pista">para los músicos y el predicador: letra actual, lo que sigue, orden de la canción, hora y mensajes</span></div>
-      <div class="fila esc-fila"><button class="btn mini primario" id="escAbrir">Abrir en otra pantalla</button><button class="btn mini" id="escCopiar">Copiar dirección para tablet</button></div>
-      <div class="esc-sub">Mensaje para el escenario</div>
-      <div class="fila esc-fila"><input id="escMensaje" placeholder="Ej.: Repetir el coro · 5 minutos · Subir tono" maxlength="80"><button class="btn mini primario" id="escEnviar">Enviar</button><button class="btn mini" id="escQuitar">Quitar</button></div>
-      <div class="esc-rapidos" id="escRapidos"></div>
-      <div class="esc-sub">Cronómetro (predicación)</div>
-      <div class="fila esc-fila"><button class="btn mini" id="cronoIniciar">Iniciar</button><button class="btn mini" id="cronoPausa">Pausa</button><button class="btn mini" id="cronoQuitar">Quitar</button><label class="pista">Meta <input id="cronoMeta" type="number" min="0" max="240" value="40" style="width:56px"> min</label></div>
-    </div>
-    <div class="panel-der" data-p="celular" hidden>
-      <div class="capas-encab">Controlar desde el celular</div>
-      <div class="cel-caja"><div id="celQR" class="cel-qr"></div>
-        <div><ol class="cel-pasos"><li>Conecta el teléfono al <b>mismo Wi-Fi</b>.</li><li>Abre la cámara y apunta al código.</li><li>Toca el enlace y escribe el PIN. Para tenerlo como app: <b>Compartir → Agregar a inicio</b>.</li></ol>
-        <div class="cel-url" id="celURL"></div></div></div>
-    </div>
-    <div class="capas-panel panel-der" data-p="capas" hidden>
-      <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
-      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos" title="Centro o esquinas, con o sin el nombre de los pastores">Centro / esquinas…</button></div>
-      <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
-      <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
-      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span></div>
-      <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
-    </div>
-    <div class="estilo-rapido panel-der" data-p="estilo" hidden>
-      <div class="capas-encab">Estilo rápido <span class="pista">manda sobre el tema y la canción</span></div>
-      <div class="er-fila"><span>Tema</span><button class="btn er-btn" id="erTema" title="Ver y editar el tema en uso (colores, letra, fondo y su velocidad)">—</button></div>
-      <div class="er-fila"><span>Fondo</span><button class="btn er-btn" id="erFondo" title="Elegir otro fondo: animados, imágenes o videos">—</button></div>
-      <div class="er-fila"><span>Animación</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
-      <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
-      <div class="er-vel-cab">Velocidad <button type="button" class="btn mini sutil" id="erVelNormal" title="Volver todo a la velocidad normal">Normal</button></div>
-      <label class="er-fila er-v" title="Qué tan rápido se mueve el fondo animado o el video de fondo"><span>Fondo</span><input type="range" id="erVelFondo" min="0" max="5" step="1" value="3"><b id="erVelFondoN">Normal</b></label>
-      <label class="er-fila er-v" title="Qué tan rápido entran las letras"><span>Animación letras</span><input type="range" id="erVelLetras" min="1" max="5" step="1" value="3"><b id="erVelLetrasN">Normal</b></label>
-      <label class="er-fila er-v" title="Qué tan rápido cambia de una diapositiva a otra"><span>Transición</span><input type="range" id="erVelTrans" min="1" max="5" step="1" value="3"><b id="erVelTransN">Normal</b></label>
-    </div>
-    <div class="mus-mini" id="musMini" hidden>
-      <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música (MP3)"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Tu música MP3</small></span></button>
-      <button class="mus-mini-play" id="musMiniPlay" title="Reproducir / pausa" hidden>▶</button>
-    </div>
-    <button type="button" class="btn primario ir-vivo" id="btnIrVivo"><i class="ic" data-ic="jugar"></i>Ir a En vivo</button>
-  </section>
-
-  <!-- Biblioteca: en «En vivo» se abre encima de las columnas; en «Preparar» ocupa el centro -->
+  <!-- Biblioteca: ocupa la misma columna que el servicio -->
   <section class="cajon" id="cajon" aria-label="Biblioteca">
-    <div class="aviso-prep" id="avisoPrep"><i class="ic" data-ic="escudo"></i><span>Modo preparación: nada de lo que toques aquí sale al aire.</span></div>
-    <div class="cajon-barra" id="cajonBarra"><h2 id="cajonTitulo">Biblioteca</h2><span class="flex"></span><button type="button" class="btn sutil redondo" id="cajonCerrar" title="Cerrar (Esc)" aria-label="Cerrar"><i class="ic" data-ic="cerrar"></i></button></div>
+    <div class="cajon-barra" id="cajonBarra"><h2 id="cajonTitulo">Biblioteca</h2><span class="flex"></span><select id="selVersion" title="Versión principal" aria-label="Versión"></select></div>
     <div class="cajon-cuerpo">
 
     <div class="pestana activa" id="p-canciones">
@@ -236,15 +99,12 @@
       <div class="pista" id="pistaCita"></div>
       <div class="selector-biblia" id="selectorBiblia"></div>
       <ul class="lista resultados" id="resultadosBiblia" hidden></ul>
-      <div class="bib-cap" id="bibCap" hidden>
-        <div class="bc-cab"><button type="button" class="btn sutil redondo" id="capAnt" title="Capítulo anterior" aria-label="Capítulo anterior"><i class="ic" data-ic="izquierda"></i></button><button type="button" class="btn sutil" id="capTit" title="Elegir otro capítulo"></button><button type="button" class="btn sutil redondo" id="capSig" title="Capítulo siguiente" aria-label="Capítulo siguiente"><i class="ic" data-ic="derecha"></i></button></div>
-        <ol class="versos" id="bibVersos"></ol>
-      </div>
+      <div class="bc-cab" id="bibCap" hidden><button type="button" class="btn sutil redondo" id="capAnt" title="Capítulo anterior" aria-label="Capítulo anterior"><i class="ic" data-ic="izquierda"></i></button><button type="button" class="btn sutil" id="capTit" title="Elegir otro capítulo"></button><button type="button" class="btn sutil redondo" id="capSig" title="Capítulo siguiente" aria-label="Capítulo siguiente"><i class="ic" data-ic="derecha"></i></button></div>
       <div class="vers-fav" id="versFav" hidden></div>
       <div class="bib-pie">
-        <select id="selVersion" title="Versión principal" aria-label="Versión"></select><select id="selVersion2" title="Mostrar también otra versión debajo" aria-label="Segunda versión"></select>
+        <select id="selVersion2" title="Mostrar también otra versión debajo" aria-label="Segunda versión"></select>
         <button type="button" class="btn" id="btnVersFav" aria-pressed="false" title="Tus versículos guardados. Guarda uno con su estrella"><i class="ic" data-ic="estrella"></i><span id="versFavTxt">Favoritos</span></button>
-        <button type="button" class="btn" id="btnVoz" title="Escucha al que predica y te ofrece el versículo que acaba de decir"><i class="ic" data-ic="microfono"></i><span id="btnVozTxt">Escuchar la prédica</span></button>
+        <button type="button" class="btn" id="btnVoz" title="Escucha al que predica y te ofrece el versículo que acaba de decir"><i class="ic" data-ic="microfono"></i><span id="btnVozTxt">Por voz</span></button>
         <details class="bib-mas"><summary class="btn sutil redondo" title="Importar o quitar versiones" aria-label="Importar o quitar versiones"><i class="ic" data-ic="puntos"></i></summary>
           <div class="bm-caja"><button class="btn" id="btnImportarBiblia"><i class="ic" data-ic="importar"></i>Importar Biblia…</button><input type="file" id="archivoBiblia" multiple hidden><div class="versiones" id="listaVersiones"></div></div></details>
       </div>
@@ -323,10 +183,6 @@
       <input id="refRapida" placeholder="Línea pequeña opcional (ej. Pastor Juan Pérez)">
       <div class="fila tam-letra"><span>Tamaño de la letra</span><button class="btn mini" id="tamTextoMenos" title="Más pequeña">A−</button><input type="range" id="tamTexto" min="40" max="220" step="2"><button class="btn mini" id="tamTextoMas" title="Más grande">A+</button><b id="tamTextoN"></b><button class="btn mini sutil" id="tamTextoTema" title="Usar el tamaño del tema">Del tema</button></div>
       <div class="fila"><button class="btn vivo" id="btnTextoVivo">Al aire</button><button class="btn" id="btnTextoServicio">Agregar al servicio</button></div>
-      <h3 class="sub-tit">Cinta de avisos <span class="pista">corre abajo, encima de todo</span></h3>
-      <textarea id="cintaTexto" rows="2" placeholder="Se busca al dueño del carro placa P-123ABC, sus luces están encendidas"></textarea>
-      <div class="fila"><label class="chk">Velocidad <select id="cintaVel"><option value="1.4">Lenta</option><option value="1" selected>Normal</option><option value="0.7">Rápida</option></select></label>
-        <button class="btn vivo" id="btnCintaVivo">Mostrar cinta</button><button class="btn" id="btnCintaQuitar">Quitar</button></div>
     </div>
 
     <div class="pestana" id="p-cuenta">
@@ -356,24 +212,178 @@
     </div>
     </div>
   </section>
+  <div class="divisor" data-d="izq" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
 
-  <!-- Abajo: lo de siempre a un clic, y la biblioteca -->
-  <footer class="pie-app" id="pieApp">
+  <!-- Previo, En vivo y las diapositivas -->
+  <section class="col centro">
+    <div class="aviso-prep" id="avisoPrep"><i class="ic" data-ic="escudo"></i><span>Modo preparación: nada de lo que toques aquí sale al aire.</span><span class="flex"></span><button type="button" class="btn primario" id="btnIrVivo">Ir a En vivo</button></div>
+    <div class="duales">
+      <div class="dual previa">
+        <div class="vista-encab">Previo <small id="prepNum"></small></div>
+        <div class="dual-caja">
+          <div class="previo-pantalla" id="prepPantalla"><div id="prepLienzo"></div><div class="prep-fin" id="prepFin"></div></div>
+          <div class="previo" id="previo" hidden>
+            <div class="previo-pantalla" id="previoPantalla"><div id="previoLienzo"></div><span class="previo-eti" id="previoNombre"></span><button class="btn mini redondo" id="previoCerrar" title="Cerrar" aria-label="Cerrar"><i class="ic" data-ic="cerrar"></i></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="dual-enviar"><button type="button" class="btn primario" id="btnEnviar" title="Pone el Previo al aire (Enter)" aria-label="Enviar el Previo al aire"><i class="ic" data-ic="derecha"></i></button><b>Enviar</b><kbd>Enter</kbd></div>
+      <div class="dual vista" id="salidaPanel">
+        <div class="vista-encab">En vivo <small id="salidaNom"></small><span class="flex"></span><button type="button" class="eti-aire" id="etiSalida" hidden></button></div>
+        <div class="marco-vista" id="marcoVista"><iframe id="vistaPrevia" src="/salida/horizontal?vista=1" title="Vista previa"></iframe></div>
+      </div>
+    </div>
+    <div class="previo-botones" id="previoBotones"></div>
+      <div class="barra-video" id="barraVideo" hidden>
+        <div class="bv-fila">
+          <button class="btn mini" data-bv="alternar" id="bvPlay" title="Pausa">❚❚</button>
+          <button class="btn mini" data-bv="reiniciar" title="Desde el inicio">⟲</button>
+          <button class="btn mini" data-bv-mover="-10" title="Atrasar 10 segundos">−10</button>
+          <button class="btn mini" data-bv-mover="10" title="Adelantar 10 segundos">+10</button>
+          <button class="btn mini bv-bucle" data-bv="bucle" id="bvBucle" title="Repetir al terminar (encendido/apagado)">🔁</button>
+          <span class="bv-nombre" id="bvNombre"></span>
+        </div>
+        <div class="bv-fila">
+          <span class="bv-t" id="bvT">0:00</span>
+          <input type="range" id="bvPos" min="0" max="1000" value="0" title="Arrastra para ir a otra parte del video">
+          <span class="bv-t" id="bvDur">--:--</span>
+          <input id="bvIr" class="bv-ir" placeholder="Ir a 2:30" title="Escribe el minuto (por ejemplo 2:30) y presiona Enter">
+        </div>
+        <div class="bv-fila">
+          <button class="btn mini" data-bv="silencio" id="bvMudo" title="Silenciar">🔊</button>
+          <input type="range" id="bvVol" min="0" max="100" value="100" title="Volumen del video en el proyector">
+          <span class="bv-audio" id="bvAudio"></span>
+        </div>
+      </div>
+      <div class="barra-cuenta" id="barraCuenta" hidden>
+        <div class="bc-fila"><b id="bcTiempo"></b><button type="button" class="btn mini" data-bc="-60">−1 min</button><button type="button" class="btn mini" data-bc="60">+1 min</button><button type="button" class="btn mini" id="bcPausa">Pausa</button></div>
+        <div class="bc-fila"><span>Color</span><div class="colores-cuenta"></div></div>
+      </div>
+    <div class="limpiar-rejilla">
+      <button class="btn capa" id="btnQuitarFondo" title="Quitar o volver a poner el fondo (F2)">Fondo<kbd data-acc="fondo">F2</kbd></button>
+      <button class="btn capa" id="btnQuitarTexto" title="Quitar la letra o el versículo (F3)">Texto<kbd data-acc="texto">F3</kbd></button>
+      <button class="btn capa" id="btnLogo" title="Mostrar u ocultar el logo (L)">Logo<kbd data-acc="logo">L</kbd></button>
+      <button class="btn capa" id="btnNegro" title="Pantalla negra (B)">Negro<kbd data-acc="negro">B</kbd></button>
+      <button class="btn limpiar-todo" id="btnLimpiar" title="Quitar texto, anuncio y cuenta regresiva (Esc)">Limpiar todo</button>
+    </div>
+    <div class="barra-pres">
+      <div class="titulo-pres" id="tituloPres">Nada abierto</div><div class="bp-sub" id="presSub"></div>
+      <button class="btn volver" id="btnVolver" title="Volver a la diapositiva donde estabas (V)" hidden><i class="ic" data-ic="volver"></i><span id="btnVolverTxt">Volver</span></button>
+      <button type="button" class="btn redondo" id="btnEditarCancion" title="Editar" aria-label="Editar" hidden><i class="ic" data-ic="editar"></i></button>
+      <button type="button" class="btn redondo" id="prepAnt" title="Anterior (flecha izquierda)" aria-label="Anterior"><i class="ic" data-ic="izquierda"></i></button>
+      <button type="button" class="btn primario" id="prepSig" title="Siguiente (flecha derecha)">Siguiente<i class="ic" data-ic="derecha"></i></button>
+      <div class="menu-mas-caja">
+        <button type="button" class="btn sutil redondo" id="btnPresMas" title="Más opciones de lo que está abierto" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false"><i class="ic" data-ic="puntos"></i></button>
+        <div class="menu-mas uno" id="menuPres" hidden>
+          <button type="button" id="prepFav"><i class="ic" data-ic="estrella"></i><span>Agregar a favoritos</span></button>
+          <button type="button" id="prepProg"><i class="ic" data-ic="reloj"></i><span>Programar a una hora…</span></button>
+          <button type="button" id="mpTemas"><i class="ic" data-ic="tema"></i><span>Cambiar el tema</span></button>
+          <label class="carrusel" title="Muestra cada diapositiva con el fondo y la letra de su tema"><input type="checkbox" id="chkDiaposTema"> Ver las diapositivas con su fondo</label>
+          <label class="carrusel" title="Pasa solas las diapositivas (útil para anuncios)"><input type="checkbox" id="chkCarrusel"> Pasar solas cada
+            <select id="selCarrusel"><option>5</option><option selected>8</option><option>12</option><option>20</option></select> s</label>
+        </div>
+      </div>
+    </div>
+    <div class="barra-partes" id="barraPres"><div class="partes" id="partes"></div><span class="flex"></span><button type="button" class="btn" id="btnAgregarServicio" hidden><i class="ic" data-ic="alservicio"></i>Agregar al servicio</button></div>
+    <div class="diapos" id="diapos">
+      <div class="vacio">
+        <h2>¿Cómo se usa?</h2>
+        <ol>
+          <li>Elige algo en el menú de la izquierda: una canción, una cita de la Biblia, una imagen o un video.</li>
+          <li>Haz clic en una diapositiva para ponerla <b>al aire</b>. En el <b>Previo</b> ves lo que sigue: <kbd>Enter</kbd> lo envía.</li>
+          <li>Usa las flechas <kbd>→</kbd> <kbd>←</kbd> o la barra espaciadora para avanzar.</li>
+          <li>Arma el orden del culto en <b>Servicio</b> antes de empezar. En <b>Servicios</b> preparas los de otros días.</li>
+        </ol>
+        <div class="primeros"><button type="button" class="btn" data-primero="biblia">Importar una Biblia…</button><button type="button" class="btn" data-primero="canciones">Traer canciones de otro programa…</button><button type="button" class="btn" data-primero="celular">Conectar el celular</button></div>
+      </div>
+    </div>
     <div class="favoritos" id="favoritos">
       <div class="fav-grupo" id="favGrupoV"><span class="fav-t">Versículos</span><div class="fav-lista" id="favVers"></div></div>
       <div class="fav-grupo" id="favGrupoC"><span class="fav-t">Favoritos</span><div class="fav-lista" id="favLista"></div><span class="fav-vacio" id="favVacio">Suelta aquí para agregar a favoritos</span></div>
     </div>
-    <div class="bib-barra" id="bibBarra"><span class="fav-t">Biblioteca</span>
-      <nav class="pestanas" id="pestanas" aria-label="Biblioteca">
-        <button type="button" data-p="canciones" class="activa" title="Canciones (Ctrl+1)"><i class="ic" data-ic="cancion"></i><span>Canciones</span></button>
-        <button type="button" data-p="biblia" title="Biblia (Ctrl+2)"><i class="ic" data-ic="biblia"></i><span>Biblia</span></button>
-        <button type="button" data-p="medios" title="Imágenes y videos (Ctrl+3)"><i class="ic" data-ic="medios"></i><span>Imágenes y videos</span></button>
-        <button type="button" data-p="disenos" title="Diseños (Ctrl+4)" hidden><i class="ic" data-ic="diseno"></i><span>Diseños</span></button>
-        <button type="button" data-p="texto" title="Anuncios y textos (Ctrl+5)"><i class="ic" data-ic="anuncio"></i><span>Anuncios y textos</span></button>
-        <button type="button" data-p="cuenta" title="Cuenta regresiva (Ctrl+6)"><i class="ic" data-ic="cuenta"></i><span>Cuenta regresiva</span></button>
-      </nav>
+  </section>
+
+  <!-- Estilo, nombres y franja -->
+  <div class="divisor" data-d="der" title="Arrastra para cambiar el ancho (doble clic: como estaba)"></div>
+  <section class="col der">
+    <div class="panel-der" data-p="musica" hidden>
+      <div class="capas-encab">Música de fondo <span class="pista">suena en esta computadora, no en la pantalla</span></div>
+      <div class="mus-fuentes"><button class="btn mini primario" id="musArchivo" title="Música de tu computadora (MP3)">Agregar MP3…</button><input type="file" id="musArchivoIn" accept="audio/*" multiple hidden><span class="pista">Los videos de YouTube están en Multimedia → En línea</span></div>
+      <div id="musLista" class="mus-lista"></div>
     </div>
-  </footer>
+    <div class="capas-panel panel-der" data-p="capas" hidden>
+      <div class="capas-encab">Capas <span class="pista">lo que está al aire, de arriba hacia abajo</span></div>
+      <div class="capa-fila" id="capaLogo"><button class="interruptor" data-capa="logo" title="Encender o apagar (L)"></button><span class="capa-n">Logo</span><span class="capa-d" id="capaLogoD"></span><button class="btn mini" id="btnLogos" title="Centro o esquinas, con o sin el nombre de los pastores">Centro / esquinas…</button></div>
+      <div class="capa-fila" id="capaReloj"><button class="interruptor" data-capa="reloj"></button><span class="capa-n">Reloj</span><span class="capa-d" id="capaRelojD">—</span></div>
+      <div class="capa-fila" id="capaTexto"><button class="interruptor" data-capa="texto" title="Quitar o volver a poner (F3)"></button><span class="capa-n">Texto</span><span class="capa-d" id="capaTextoD">—</span></div>
+      <div class="capa-fila" id="capaMedio"><button class="interruptor" data-capa="medio"></button><span class="capa-n">Imagen/video</span><span class="capa-d" id="capaMedioD">—</span></div>
+      <div class="capa-fila" id="capaFondo"><button class="interruptor" data-capa="fondo" title="Quitar o volver a poner (F2)"></button><span class="capa-n">Fondo</span><span class="capa-d" id="capaFondoD">—</span></div>
+    </div>
+    <div class="der-lado" id="derLado">
+      <div class="seg" id="segDer"><button type="button" data-l="estilo" class="activa">Estilo</button><button type="button" data-l="nombres">Nombres</button><button type="button" data-l="franja">Franja</button></div>
+      <div class="lado-pag" data-l="estilo">
+        <label class="para">Para <select id="estPara"><option value="canciones">Canciones</option><option value="biblia">Biblia</option><option value="todo">Todo</option></select></label>
+        <div class="est-tabs" id="estTabs"><button type="button" data-e="fondo" class="activa"><i class="ic" data-ic="fondo"></i>Fondo</button><button type="button" data-e="letra"><i class="ic" data-ic="editar"></i>Letra</button><button type="button" data-e="posicion"><i class="ic" data-ic="ajustar"></i>Posición</button></div>
+        <div class="est-pag" data-e="fondo">
+          <div class="est-cab"><b>Fondos</b><button type="button" id="fondosTodos">Todos</button></div>
+          <div class="fondos-lado" id="fondosLado"></div>
+          <button type="button" class="btn" id="fondoSubir"><i class="ic" data-ic="subir"></i>Subir imagen o video</button>
+        </div>
+        <div class="est-pag" data-e="letra" hidden>
+          <div class="tira-temas" id="tiraTemas">
+      <div class="tt-para" id="ttPara"></div>
+      <label class="tt-guardar" id="ttGuardarFila" hidden><input type="checkbox" id="ttGuardar"> Guardar tema para el texto</label>
+      <input id="ttBuscar" class="tt-buscar" placeholder="Buscar tema…" autocomplete="off">
+      <span class="pista tt-pista">Clic: ver en el Previo · doble clic: usar</span>
+      <select id="ttFiltro" class="tt-campo"></select>
+      <div class="tt-lista" id="ttLista"></div>
+      <button class="btn mini tt-todas" id="ttTodas" hidden>Usar en todas las canciones</button>
+          </div>
+          <details class="est-mas estilo-rapido"><summary class="btn">Animación y velocidad</summary>
+      <div class="er-fila"><span>Tema</span><button class="btn er-btn" id="erTema" title="Ver y editar el tema en uso (colores, letra, fondo y su velocidad)">—</button></div>
+      <div class="er-fila"><span>Fondo</span><button class="btn er-btn" id="erFondo" title="Elegir otro fondo: animados, imágenes o videos">—</button></div>
+      <div class="er-fila"><span>Animación</span><button class="btn er-btn" id="erAnim" title="Cómo aparecen las letras">Como el tema</button></div>
+      <div class="er-fila"><span>Transición</span><button class="btn er-btn" id="erTrans" title="Cómo cambia de una diapositiva a otra">Como el tema</button></div>
+      <div class="er-vel-cab">Velocidad <button type="button" class="btn mini sutil" id="erVelNormal" title="Volver todo a la velocidad normal">Normal</button></div>
+      <label class="er-fila er-v" title="Qué tan rápido se mueve el fondo animado o el video de fondo"><span>Fondo</span><input type="range" id="erVelFondo" min="0" max="5" step="1" value="3"><b id="erVelFondoN">Normal</b></label>
+      <label class="er-fila er-v" title="Qué tan rápido entran las letras"><span>Animación letras</span><input type="range" id="erVelLetras" min="1" max="5" step="1" value="3"><b id="erVelLetrasN">Normal</b></label>
+      <label class="er-fila er-v" title="Qué tan rápido cambia de una diapositiva a otra"><span>Transición</span><input type="range" id="erVelTrans" min="1" max="5" step="1" value="3"><b id="erVelTransN">Normal</b></label>
+          </details>
+        </div>
+        <div class="est-pag" data-e="posicion" hidden>
+          <div class="est-cab"><b>Dónde va la letra</b></div>
+      <div class="pos-letra" id="posLetra" role="group" aria-label="Dónde va la letra de las canciones"><span>Letra</span><button type="button" data-pos="" title="Donde la pone el tema o la canción">Del tema</button><button type="button" data-pos="arriba">Arriba</button><button type="button" data-pos="centro">Centro</button><button type="button" data-pos="abajo">Abajo</button></div>
+          <p class="pista">Solo cambia las canciones. Los versículos van donde los pone su tema.</p>
+          <button class="btn" id="btnAcomodar" title="Mueve y cambia el tamaño de la letra y del logo arrastrándolos en la pantalla"><i class="ic" data-ic="mover"></i>Acomodar a mano</button>
+          <button class="btn" id="posLogo"><i class="ic" data-ic="imagen"></i>Dónde va el logo</button>
+        </div>
+      </div>
+      <div class="lado-pag" data-l="nombres" hidden>
+        <p class="pista">Muestra quién habla o canta, abajo en la pantalla. Se quita solo a los 8 segundos.</p>
+        <input id="nomNombre" placeholder="Nombre" maxlength="60" aria-label="Nombre"><input id="nomCargo" placeholder="Qué hace (opcional)" maxlength="60" aria-label="Qué hace">
+        <div class="fila"><button type="button" class="btn primario" id="nomMostrar">Mostrar</button><button type="button" class="btn" id="nomGuardar">Guardar</button></div>
+        <ul class="lista nombres" id="nomLista"></ul>
+        <button type="button" class="btn" id="nomQuitar" hidden>Quitar de la pantalla</button>
+      </div>
+      <div class="lado-pag" data-l="franja" hidden>
+        <p class="pista">Un aviso que corre de lado a lado, encima de todo.</p>
+        <textarea id="cintaTexto" rows="4" maxlength="400" placeholder="Se busca al dueño del carro placa P-123ABC, sus luces están encendidas" aria-label="Aviso"></textarea>
+        <div class="er-campo"><span>Lugar</span><div class="seg chico" data-franja="lugar"><button type="button" data-v="abajo" class="activa">Abajo</button><button type="button" data-v="arriba">Arriba</button></div></div>
+        <div class="er-campo"><span>Letra</span><div class="seg chico" data-franja="tam"><button type="button" data-v="0.8">Chica</button><button type="button" data-v="1" class="activa">Normal</button><button type="button" data-v="1.35">Grande</button></div></div>
+        <div class="er-campo"><span>Velocidad</span><select id="cintaVel"><option value="1.4">Lenta</option><option value="1" selected>Normal</option><option value="0.7">Rápida</option></select></div>
+        <div class="er-campo"><span>Color</span><div class="franja-colores" id="franjaColores"></div></div>
+        <div class="fila"><button class="btn primario" id="btnCintaVivo">Mostrar</button><button class="btn" id="btnCintaQuitar">Quitar</button></div>
+      </div>
+    </div>
+    <div class="mus-mini" id="musMini" hidden>
+      <button class="mus-mini-abrir" id="musMiniAbrir" title="Abrir Música (MP3)"><span class="mus-mini-ico">♫</span><span class="mus-mini-txt"><b id="musMiniNombre">Música</b><small id="musMiniSub">Tu música MP3</small></span></button>
+      <button class="mus-mini-play" id="musMiniPlay" title="Reproducir / pausa" hidden>▶</button>
+    </div>
+  </section>
+
+  <!-- Pantallas grandes -->
+  <section class="grande" data-g="escenario" id="gEscenario" hidden></section>
+  <section class="grande" data-g="celular" id="gCelular" hidden></section>
 </main>
 
 <dialog id="dlgCrear" class="ventana" aria-label="Crear">
@@ -444,7 +454,7 @@
       </div>
     </div>
     <div class="ayuda-letra">
-      <b>Cómo escribir la letra:</b> deja una <b>línea en blanco</b> para otra diapositiva · <code>[Coro]</code> o <code>[Verso 2]</code> en su propia línea para nombrar cada parte · <code>*pastor*</code> entre asteriscos para resaltar una palabra · con los botones de arriba, cada parte puede tener su propia letra y animación.
+      <b>Cómo escribir la letra:</b> deja una <b>línea en blanco</b> para otra diapositiva · <code>[Coro]</code> o <code>[Verso 2]</code> en su propia línea para nombrar cada parte · <code>[Re]Santo</code> para poner el acorde encima de la sílaba (solo lo ven los músicos) · <code>*pastor*</code> entre asteriscos para resaltar una palabra · con los botones de arriba, cada parte puede tener su propia letra y animación.
       <span class="fila" style="display:inline-flex;margin-left:8px">Dividir: <button type="button" class="btn mini" data-dividir="2">cada 2 líneas</button><button type="button" class="btn mini" data-dividir="3">cada 3</button><button type="button" class="btn mini" data-dividir="4">cada 4</button></span>
       <button type="button" class="btn mini" id="cDesdeArchivo" title="Traer la letra de un Word, PDF o texto">Desde Word o PDF…</button>
       <span class="pista" id="cConteo"></span>
@@ -605,7 +615,7 @@
         <div class="qr-previa"><canvas id="qrCanvas" width="1080" height="1080"></canvas></div>
         <div class="fila fd-acciones">
           <button type="button" class="btn vivo" id="qrAire">Proyectar</button>
-          <button type="button" class="btn" id="qrGuardar">Guardar en Imágenes y videos</button>
+          <button type="button" class="btn" id="qrGuardar">Guardar en Multimedia</button>
           <button type="button" class="btn" id="qrDescargar">Descargar PNG</button>
           <button type="button" class="btn" id="qrDiseno">Abrir en el editor</button>
         </div>
@@ -622,7 +632,7 @@
     <div class="caja-drive">
       <h3>Con un link</h3>
       <p class="pista">En Drive: clic derecho en la imagen, video o carpeta → <b>Compartir</b> → acceso: <b>Cualquier persona con el enlace</b> → <b>Copiar enlace</b>. Pégalo aquí.</p>
-      <div class="fila"><input id="driveLink" placeholder="https://drive.google.com/…"><button type="button" class="btn primario" id="driveTraer">Traer a Imágenes y videos</button><label class="chk"><input type="checkbox" id="driveAire"> y ponerlo al aire</label></div>
+      <div class="fila"><input id="driveLink" placeholder="https://drive.google.com/…"><button type="button" class="btn primario" id="driveTraer">Traer a Multimedia</button><label class="chk"><input type="checkbox" id="driveAire"> y ponerlo al aire</label></div>
     </div>
     <div class="caja-drive">
       <h3>Tu Drive en esta computadora</h3>
@@ -921,6 +931,11 @@
 <script src="/diseno-a.js"></script>
 <script src="/estudio.js"></script>
 <script src="/voz.js"></script>
+<script src="/lado.js"></script>
+<script src="/orden.js"></script>
+<script src="/acciones.js"></script>
+<script src="/escenario.js"></script>
+<script src="/culto.js"></script>
 <script src="/vistas.js"></script>
 </body>
 </html>

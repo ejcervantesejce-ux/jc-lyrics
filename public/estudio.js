@@ -157,7 +157,7 @@
     try {
       D.medios = (await pedir('/api/medios', { method: 'POST', headers: { 'x-nombre': encodeURIComponent(nombre) }, body: blob })).medios;
       if (window.pintarMedios) pintarMedios();
-      avisar(`Video «${nombre}» guardado en Imágenes y videos`);
+      avisar(`Video «${nombre}» guardado en Multimedia`);
     } catch (e) { avisar('No se pudo guardar el video: ' + e.message, true); }
   };
 
@@ -171,7 +171,7 @@
   $('esCerrar').onclick = () => dlg.close();
   dlg.addEventListener('close', () => { if (parar) parar(); parar = null; miniT++; });
 
-  // ---------- en la pestaña Imágenes y videos
+  // ---------- en la pestaña Multimedia
   function pintarRejillaEstudio() {
     const r = $('rejillaEstudio'); if (!r) return;
     const lista = D.estudio || [];
