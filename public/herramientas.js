@@ -357,7 +357,7 @@ $('iaCrear').onclick = async () => {
     $('fdLienzo').replaceChildren(el('img', { src: '/medios/' + encodeURIComponent(r.nombre), style: 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover' }));
     escalar($('fdPrevia'), $('fdLienzo'));
     $('fdAire').disabled = false;
-    $('fdNota').textContent = `Listo y guardado en Imágenes y videos: «${r.nombre}».`;
+    $('fdNota').textContent = `Listo y guardado en Multimedia: «${r.nombre}».`;
   } catch (e) { avisar(e.message, true); $('fdNota').textContent = e.message; }
   finally { $('fdCargando').hidden = true; $('iaCrear').disabled = false; }
 };
@@ -592,7 +592,7 @@ async function disenoQR() {
   return guardarDiseno({ titulo: 'QR · ' + ($('qrTitulo').value.trim() || nombre.replace(/\.png$/, '')), paginas: [paginaQR(nombre)] });
 }
 $('qrAire').onclick = async () => { try { disenoAlAire(await disenoQR()); avisar('Código QR al aire'); } catch (e) { avisar(e.message, true); } };
-$('qrGuardar').onclick = async () => { try { const n = await guardarQR(); avisar(`Guardado en Imágenes y videos: ${n}`); } catch (e) { avisar(e.message, true); } };
+$('qrGuardar').onclick = async () => { try { const n = await guardarQR(); avisar(`Guardado en Multimedia: ${n}`); } catch (e) { avisar(e.message, true); } };
 $('qrDiseno').onclick = async () => { try { const d = await disenoQR(); $('dlgQR').close(); abrirEditor(d); } catch (e) { avisar(e.message, true); } };
 $('qrDescargar').onclick = async () => {
   if (!(await dibujarQR())) return avisar('Escribe primero el enlace o el texto del QR.', true);
@@ -644,7 +644,7 @@ async function explorarDrive(ruta) {
 }
 function marcaDrive() { $('driveSel').textContent = DR.sel.size ? `${DR.sel.size} seleccionado${DR.sel.size > 1 ? 's' : ''}` : 'Clic en una foto o video para marcarlo'; $('driveImportar').disabled = !DR.sel.size; }
 $('driveImportar').onclick = async () => {
-  try { const r = await postJSON('/api/drive/importar', { rutas: [...DR.sel] }); D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); avisar(`Listo: ${r.nombres.length} en Imágenes y videos`); DR.sel.clear(); explorarDrive(DR.ruta); }
+  try { const r = await postJSON('/api/drive/importar', { rutas: [...DR.sel] }); D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); avisar(`Listo: ${r.nombres.length} en Multimedia`); DR.sel.clear(); explorarDrive(DR.ruta); }
   catch (e) { avisar(e.message, true); }
 };
 $('driveTraer').onclick = async () => {
@@ -653,10 +653,10 @@ $('driveTraer').onclick = async () => {
   try {
     const r = await postJSON('/api/drive/link', { url });
     D.medios = r.medios; pintarMedios(); pintarSelectsFondo(); $('driveLink').value = '';
-    avisar(r.nombres.length > 1 ? `Listo: ${r.nombres.length} archivos en Imágenes y videos` : `Listo: ${r.nombres[0]}`);
+    avisar(r.nombres.length > 1 ? `Listo: ${r.nombres.length} archivos en Multimedia` : `Listo: ${r.nombres[0]}`);
     if ($('driveAire').checked && r.nombres[0]) alAireMedio(r.nombres[0]);
   } catch (e) { avisar(e.message, true); }
-  finally { b.disabled = false; b.textContent = 'Traer a Imágenes y videos'; }
+  finally { b.disabled = false; b.textContent = 'Traer a Multimedia'; }
 };
 $('driveLink').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('driveTraer').click(); } };
 
@@ -828,8 +828,8 @@ function botonVisual(sel, tipo) {
 botonVisual($('eAnimacion'), 'anim'); botonVisual($('eTransicion'), 'trans');
 
 // ------------------------------------------------------------------ cinta de avisos
-$('btnCintaVivo').onclick = () => { const t = $('cintaTexto').value.trim(); if (!t) return avisar('Escribe el aviso de la cinta.', true); enviar({ cinta: { texto: t, velocidad: Number($('cintaVel').value) } }); avisar('Cinta al aire'); };
-$('btnCintaQuitar').onclick = () => { enviar({ cinta: null }); avisar('Cinta quitada'); };
+$('btnCintaVivo').onclick = () => { const t = $('cintaTexto').value.trim(); if (!t) return avisar('Escribe el aviso de la franja.', true); enviar({ cinta: { texto: t, velocidad: Number($('cintaVel').value), ...franjaOpciones() } }); avisar('Franja al aire'); };
+$('btnCintaQuitar').onclick = () => { enviar({ cinta: null }); avisar('Franja quitada'); };
 
 // ------------------------------------------------------------------ buscar todo (Ctrl + K)
 const BR = { res: [], sel: 0 };

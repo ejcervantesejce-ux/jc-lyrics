@@ -8,10 +8,11 @@
   const paneles = Object.fromEntries([...document.querySelectorAll('.panel-der')].map(p => [p.dataset.p, p]));
   let abierto = ''; // empieza cerrado: la columna queda libre para la Salida
   function mostrar(cual) {
+    if (cual === 'escenario' || cual === 'celular') return verGrande(cual);
     abierto = abierto === cual ? '' : cual;
+    document.body.dataset.pder = abierto;
     for (const [k, p] of Object.entries(paneles)) p.hidden = k !== abierto;
     botones.forEach(b => b.classList.toggle('activo', b.dataset.panel === abierto));
-    if (abierto === 'celular') pintarCelular();
     // En pantallas bajas la columna se desplaza: que se vea el panel que se abrió
     if (abierto && paneles[abierto]) requestAnimationFrame(() => paneles[abierto].scrollIntoView({ block: 'nearest' }));
   }
@@ -21,14 +22,6 @@
     if (e.target.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open], .editor-disenos:not([hidden])') || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'c' || e.key === 'C') { mostrar('capas'); e.preventDefault(); }
   });
-
-  // ------------------------------------------------ celular
-  function pintarCelular() {
-    const ips = (D.ips || []);
-    const url = ips.length ? `http://${ips[0]}:${D.puerto || location.port || 4000}/c` : '';
-    $('celQR').replaceChildren(url ? el('img', { src: '/qr.svg?t=' + encodeURIComponent(url), alt: 'Código QR del control para celular' }) : el('p', { class: 'pista', text: 'Esta computadora no está conectada a una red Wi-Fi.' }));
-    $('celURL').replaceChildren(el('div', { class: 'cfg-pin', style: 'margin:0 0 4px' }, 'PIN ', el('b', { text: D.ajustes.pin || '—', style: 'font-size:22px' })), ...(ips.length ? [el('span', { class: 'pista', text: 'O escribe en el navegador del teléfono: ' }), ...ips.map(ip => el('div', {}, el('code', { text: `http://${ip}:${D.puerto || 4000}/c` })))] : []));
-  }
 
   // ------------------------------------------------ música de fondo
   // Cada fuente suena en esta computadora con su propio volumen.
@@ -83,6 +76,11 @@
     if (algo) b.append(el('span', { class: 'pto', title: 'Hay música sonando' }));
   }
 
+  // Lo usan las Acciones: 'bajar' y 'pausar' lo que suena, o 'tocar' la última
+  window.musicaTodo = async que => {
+    if (que === 'tocar') { const a = window.JCMusica && JCMusica.actual; if (a) { if (!a.sonando) a.alternar(); return; } await primeraVez(); const v = Object.values(vivos).find(x => x.audio); if (v) return v.audio.play().catch(() => {}); return avisar('Todavía no hay música. Agrégala en Música.', true); }
+    for (const [id, v] of Object.entries(vivos)) if (v.sonando) { if (que === 'bajar') desvanecer(id, 4); else v.pausa(); }
+  };
   // Desvanecer: baja el volumen poco a poco y pausa
   function desvanecer(id, segundos = 4) {
     const v = vivos[id]; if (!v || !v.ponerVol) return;
@@ -182,7 +180,7 @@
       }
       filas.push(cacheFilas[id]);
     }
-    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Sube tus MP3 (también puedes soltarlos aquí). Los videos de YouTube están en Imágenes y videos → En línea → «Escuchar».' }));
+    if (!filas.length) filas.push(el('p', { class: 'pista', text: 'Sube tus MP3 (también puedes soltarlos aquí). Los videos de YouTube están en Multimedia → En línea → «Escuchar».' }));
     cont.replaceChildren(...filas);
   }
 
@@ -196,7 +194,7 @@
   };
   btnMus.addEventListener('click', primeraVez);
   if (abierto === 'musica') primeraVez();
-  // Desde Imágenes y videos → En línea → «Escuchar»: agrega el video a la música y lo empieza a sonar
+  // Desde Multimedia → En línea → «Escuchar»: agrega el video a la música y lo empieza a sonar
   window.escucharYouTubeMusica = async (url, titulo) => {
     const yt = idYT(url); if (!yt) return avisar('Ese link no es de YouTube.', true);
     let it = lista.find(x => x.fuente === 'yt' && x.ref === yt && !x.lista);
@@ -359,26 +357,3 @@ document.getElementById('btnProyectar').onclick = () => proyectar();
 // Guarda en la computadora los archivos del panel, para que abra rápido y aunque falle la red
 if ('serviceWorker' in navigator && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (hostAparte('vista')) $('vistaPrevia').src = hostAparte('vista') + '/salida/horizontal?vista=1';
-
-/* ---------- Monitor de escenario: mensajes y cronómetro ---------- */
-(() => {
-  const url = () => (D.ips && D.ips[0] ? `http://${D.ips[0]}:${D.puerto || 4000}` : location.origin) + '/predicador';
-  $('escAbrir').onclick = () => window.open((typeof hostAparte === 'function' ? hostAparte('escenario') : '') + '/predicador', 'jc-escenario', 'popup,width=1280,height=720');
-  $('escCopiar').onclick = () => { navigator.clipboard?.writeText(url()); avisar('Copiado: ' + url() + ' (ábrelo en la tablet o TV del escenario, en el mismo Wi-Fi)'); };
-  const enviarMsg = t => { enviar({ escenario: t ? { mensaje: t, n: Date.now() } : null }); avisar(t ? 'Mensaje enviado al escenario' : 'Mensaje quitado'); };
-  $('escEnviar').onclick = () => enviarMsg($('escMensaje').value.trim());
-  $('escMensaje').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); enviarMsg(ev.target.value.trim()); } };
-  $('escQuitar').onclick = () => { $('escMensaje').value = ''; enviarMsg(''); };
-  for (const t of ['Repetir el coro', 'Una vez más', 'Último coro', 'Subir tono', 'Bajar volumen', 'Terminar', '5 minutos', '1 minuto']) {
-    $('escRapidos').append(el('button', { type: 'button', text: t, onclick: () => { $('escMensaje').value = t; enviarMsg(t); } }));
-  }
-  const cr = () => (vivo && vivo.cronometro) || null;
-  $('cronoIniciar').onclick = () => {
-    const c = cr(), meta = Number($('cronoMeta').value) || 0;
-    if (c && c.pausa) enviar({ cronometro: { desde: c.desde + (Date.now() - c.pausa), meta } });   // seguir después de la pausa
-    else enviar({ cronometro: { desde: Date.now(), meta } });
-    avisar('Cronómetro en marcha (se ve en el monitor de escenario)');
-  };
-  $('cronoPausa').onclick = () => { const c = cr(); if (c && !c.pausa) enviar({ cronometro: { ...c, pausa: Date.now() } }); };
-  $('cronoQuitar').onclick = () => enviar({ cronometro: null });
-})();

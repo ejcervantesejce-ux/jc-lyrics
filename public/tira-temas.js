@@ -4,15 +4,8 @@
 // · Las diapositivas del centro se ven con el fondo y la letra del tema, para ver al instante cómo queda.
 (() => {
   const TT = { items: new Map(), obs: null, clave: '' };
-  let visible = true; try { visible = localStorage.getItem('jc:tira-temas2') === '1'; } catch {} // escondida de fábrica: se abre en ⋮ → Temas
-  const mostrar = v => {
-    visible = v; $('tiraTemas').hidden = !v; $('ttAbrir').hidden = v;
-    try { localStorage.setItem('jc:tira-temas2', v ? '1' : '0'); } catch {}
-    if (v) pintarLista();
-  };
-  window.verTiraTemas = v => mostrar(v == null ? !visible : v);
-  $('ttCerrar').onclick = () => mostrar(false);
-  $('ttAbrir').onclick = () => mostrar(true);
+  // Están siempre a la derecha, en Estilo → Letra
+  window.verTiraTemas = () => { verLado('estilo', 'letra'); pintarLista(); };
 
   const temaPorId = id => id && (D.temas || []).find(t => t.id === id);
   const cancionDe = p => p && p.tipo === 'cancion' ? (D.canciones || []).find(c => c.id === p.id) : null;
@@ -100,7 +93,7 @@
   }
   const sinAcentos = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function pintarLista() {
-    if (!visible || !D.temas) return;
+    if (!D.temas) return;
     const busca = sinAcentos($('ttBuscar').value.trim());
     const clave = JSON.stringify([D.temas.map(t => t.id + (t.nombre || '')), $('ttFiltro').value, busca]);
     if (clave !== TT.clave) {
@@ -142,7 +135,7 @@
       } else if (f && /\.(mp4|webm|mov|m4v)$/i.test(f)) {
         // video: se saca un cuadro y luego se vuelve a pintar
         const vid = document.createElement('video'); vid.muted = true; vid.preload = 'auto'; vid.src = '/medios/' + encodeURIComponent(f) + '#t=1';
-        vid.addEventListener('loadeddata', () => { try { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); const r = Math.max(320 / vid.videoWidth, 180 / vid.videoHeight); x.drawImage(vid, (320 - vid.videoWidth * r) / 2, (180 - vid.videoHeight * r) / 2, vid.videoWidth * r, vid.videoHeight * r); fondos.set(clave, `url(${c.toDataURL('image/jpeg', .75)})`); vid.removeAttribute('src'); pintarTemaDiapos(); } catch {} }, { once: true });
+        vid.addEventListener('loadeddata', () => { try { const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); const r = Math.max(320 / vid.videoWidth, 180 / vid.videoHeight); x.drawImage(vid, (320 - vid.videoWidth * r) / 2, (180 - vid.videoHeight * r) / 2, vid.videoWidth * r, vid.videoHeight * r); fondos.set(clave, `url(${c.toDataURL('image/jpeg', .75)})`); vid.removeAttribute('src'); pintarTemaDiapos(); if (window.pintarFondosLado) pintarFondosLado(true); } catch {} }, { once: true });
       } else if (f) v = `url("/medios/${encodeURIComponent(f)}")`;
     } catch {}
     fondos.set(clave, v);
@@ -156,16 +149,20 @@
     else x.fondo = decodeURIComponent(String(f.src || '').replace(/^\/medios\//, ''));
     return x;
   }
-  let ultimoTema = '';
+  window.miniFondo = (f, t) => fondoDe(comoTema(f, t || {}));
+  // Las diapositivas se ven lisas; en ⋮ se puede pedir que salgan con el fondo y la letra del tema
+  let conTema = false; try { conTema = localStorage.getItem('jc-diapos-tema') === '1'; } catch {}
+  $('chkDiaposTema').checked = conTema;
+  $('chkDiaposTema').onchange = e => { conTema = e.target.checked; try { localStorage.setItem('jc-diapos-tema', conTema ? '1' : '0'); } catch {} pintarTemaDiapos(); };
   window.pintarTemaDiapos = () => {
     const cont = $('diapos');
     const pres = presCentro();
-    const textos = pres && ['cancion', 'biblia', 'texto'].includes(pres.tipo);
+    const textos = conTema && pres && ['cancion', 'biblia', 'texto'].includes(pres.tipo);
     cont.classList.toggle('tematica', !!textos);
     if (!textos) return;
     const t = temaDe(pres), est = JC.estiloDe(t, pres.estilo, pres.tipo);
     // Si hay un video o imagen puesto de fondo (o uno solo para canciones), se ve ese, igual que en el proyector
-    const suelto = vivo.sinFondo ? null : (pres.tipo === 'cancion' && vivo.fondoCanciones) || vivo.fondo;
+    const suelto = vivo.sinFondo ? null : (pres.tipo === 'cancion' && vivo.fondoCanciones) || (pres.tipo === 'biblia' && vivo.fondoBiblia) || vivo.fondo;
     const fondo = suelto ? fondoDe(comoTema(suelto, t)) : fondoDe(t);
     const st = cont.style;
     st.setProperty('--fd', fondo);
@@ -175,7 +172,6 @@
     st.setProperty('--ftt', est.mayusculas ? 'uppercase' : 'none');
     st.setProperty('--fw', est.peso || 700);
     st.setProperty('--fo', JC.esClaro(t.colorFondo || '#000') ? '0' : '.15');
-    ultimoTema = t.id;
   };
 
   // Se revisa cada segundo, pero solo se repinta si algo cambió (tema puesto, canción abierta o lista de temas)
@@ -186,9 +182,7 @@
     const k = JSON.stringify([(D.temas || []).length, vivo.tema && vivo.tema.id, vivo.temaCanciones && vivo.temaCanciones.id, vivo.temaBiblia && vivo.temaBiblia.id, vivo.fondoCanciones && vivo.fondoCanciones.src, vivo.fondo && vivo.fondo.src, vivo.sinFondo, pres && pres.tipo, pres && pres.id, c && c.tema, pres && temasTemporales[pres.id]]);
     if (k === ultima) return; ultima = k;
     pintarTemaDiapos();
-    if (!visible) return;
     if ($('ttFiltro').options.length < 2) pintarFiltro();
     pintarLista();
   }, 700);
-  mostrar(visible);
 })();

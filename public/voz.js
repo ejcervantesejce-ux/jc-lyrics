@@ -18,7 +18,7 @@
     try {
       const p = await presDeBiblia(c.cita.replace(/(:\d+)-\d+$/, '$1').replace(/:\d+$/, ''), v, $('selVersion2').value);
       const verso = Number((c.cita.match(/:(\d+)/) || [])[1]) || 1;
-      abrirPres(p); marcarObjetivo(Math.max(0, p.diapos.findIndex(d => d.num === verso)));
+      abrirPres(p); marcarObjetivo(idxVerso(p, verso));
       if (alAireYa) alAire(p, p.objetivo || 0);
     } catch (e) { avisar(e.message, true); }
   }
@@ -60,7 +60,7 @@
     pintar(''); if (aviso) avisar(aviso, true);
   }
   function pintar(texto) {
-    btn.classList.toggle('on', !!escucha); $('btnVozTxt').textContent = escucha ? 'Detener' : 'Escuchar la prédica';
+    btn.classList.toggle('on', !!escucha); $('btnVozTxt').textContent = escucha ? 'Detener' : 'Por voz';
     $('vozNivel').hidden = !escucha;
     $('vozTexto').textContent = texto ? '\u200e' + texto : ''; $('vozTexto').title = texto;
   }

@@ -30,11 +30,11 @@
     if (f.tipo === 'cuenta') { const { seg, ...opciones } = f.cuenta; return iniciarCuenta(t.hora + seg * 1000, opciones); } // termina exacta aunque empiece con un instante de retraso
     if (f.tipo === 'tema') { if (!D.temas.some(x => x.id === f.valor)) throw new Error('Ese tema ya no existe.'); return usarTema(f.valor); }
     if (f.tipo === 'fondo') {
-      if (/^(imagen|video)$/.test(f.fondo.tipo) && !D.medios.some(m => m.src === f.fondo.src)) throw new Error('Ese archivo ya no está en Imágenes y videos.');
+      if (/^(imagen|video)$/.test(f.fondo.tipo) && !D.medios.some(m => m.src === f.fondo.src)) throw new Error('Ese archivo ya no está en Multimedia.');
       return usarFondo(f.fondo, 'todo');
     }
     const p = await presDeItem(f.item);
-    if (!p.diapos.length) throw new Error(f.item.tipo === 'anuncios' ? 'Ese archivo ya no está en Imágenes y videos.' : 'No hay nada que mostrar.');
+    if (!p.diapos.length) throw new Error(f.item.tipo === 'anuncios' ? 'Ese archivo ya no está en Multimedia.' : 'No hay nada que mostrar.');
     abrirPres(p); alAire(p, Math.max(0, p.objetivo || 0));
   }
   window.lanzarProgramada = id => {

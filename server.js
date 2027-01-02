@@ -102,7 +102,15 @@ let estudio = []; // fondos hechos en el Estudio de fondos
 const cacheBiblia = new Map();
 
 const limpiarServicio = s => ({ id: String((s && s.id) || crypto.randomUUID()), titulo: String((s && s.titulo) || 'Servicio').trim().slice(0, 80) || 'Servicio',
-  fecha: /^\d{4}-\d{2}-\d{2}$/.test((s && s.fecha) || '') ? s.fecha : '', items: s && Array.isArray(s.items) ? s.items : [] });
+  fecha: /^\d{4}-\d{2}-\d{2}$/.test((s && s.fecha) || '') ? s.fecha : '', items: s && Array.isArray(s.items) ? s.items : [], ...extrasServicio(s || {}) });
+// «Antes del culto» (anuncios que salen solos) y quién sirve ese día
+function extrasServicio(s) {
+  const hora = v => /^\d{2}:\d{2}$/.test(v || '') ? v : '', out = {}, a = s.antes, e = s.equipo;
+  if (a && typeof a === 'object') out.antes = { activo: !!a.activo, desde: hora(a.desde), hasta: hora(a.hasta), segundos: Math.max(3, Math.min(120, Number(a.segundos) || 10)), fin: ['cuenta', 'fondo', 'nada'].includes(a.fin) ? a.fin : 'nada',
+    elementos: (Array.isArray(a.elementos) ? a.elementos : []).filter(x => x && (x.medio || x.diseno)).slice(0, 60).map(x => x.medio ? { medio: String(x.medio) } : { diseno: String(x.diseno) }) };
+  if (e && typeof e === 'object') out.equipo = Object.fromEntries(Object.entries(e).filter(([, v]) => v).slice(0, 40).map(([k, v]) => [String(k).slice(0, 40), String(v).slice(0, 120)]));
+  return out;
+}
 // Primero la lista de los demás: si algo falla a la mitad, un servicio queda repetido pero nunca perdido
 function guardarServicios() { guardarJSON('servicios.json', servicios); guardarJSON('servicio.json', servicio); }
 
@@ -1083,6 +1091,12 @@ async function api(req, res, url) {
   const p = url.pathname, m = req.method;
 
   // Desde otro aparato (celular), todo lo que cambia algo pide el PIN. En esta computadora no hace falta.
+  // El monitor o el celular del escenario avisa que ya mostró un mensaje. No cambia nada: por eso no pide PIN
+  if (p === '/api/escenario/visto' && m === 'POST') {
+    const b = await cuerpoJSON(req);
+    avisarPaneles('visto', { n: Number(b.n) || 0, como: b.como === 'visto' ? 'visto' : 'pantalla' });
+    return json(res, { ok: true });
+  }
   if (m !== 'GET' && !esLocal(req) && String(req.headers['x-pin'] || '') !== ajustes.pin) {
     return json(res, { error: 'PIN incorrecto', pin: true }, 401);
   }
@@ -1148,7 +1162,7 @@ async function api(req, res, url) {
     for (const s of traidos) if (s.id !== servicio.id && !servicios.some(x => x.id === s.id)) servicios.push(s);
     guardarServicios();
     if (r.ajustes && typeof r.ajustes === 'object') {
-      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'versiculos', 'marco']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
+      for (const k of ['tema', 'temaBiblia', 'temaCanciones', 'perfiles', 'perfil', 'logoCfg', 'atajos', 'salidas', 'ajusteMedios', 'version', 'version2', 'forzar', 'audio', 'iglesia', 'favoritos', 'versiculos', 'marco', 'acciones', 'nombres', 'equipo']) if (k in r.ajustes) ajustes[k] = r.ajustes[k];
       guardarJSON('ajustes.json', ajustes);
     }
     return json(res, { ok: true, canciones: r.canciones.length, nuevas: nc, disenos: nd, temas: nt });
@@ -1194,7 +1208,7 @@ async function api(req, res, url) {
     if (cambio.fondo && !('sinFondo' in cambio)) vivo.sinFondo = false; // elegir un fondo lo vuelve a mostrar
     if ('anuncio' in cambio && !('medioPausa' in cambio)) vivo.medioPausa = false;
     if ('anuncio' in cambio && !('medioCtl' in cambio)) vivo.medioCtl = null; // las órdenes de un video no pasan al siguiente
-    for (const k of ['fondo', 'fondoCanciones', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro']) if (k in cambio) vivo[k] = cambio[k];
+    for (const k of ['fondo', 'fondoCanciones', 'usarFondoTema', 'sinFondo', 'medioPausa', 'medioBucle', 'anuncio', 'texto', 'siguiente', 'cuenta', 'negro', 'diseno', 'medioCtl', 'medioMudo', 'cinta', 'escenario', 'cronometro', 'fondoBiblia', 'nombre', 'escenarioModo']) if (k in cambio) vivo[k] = cambio[k];
     if ('logo' in cambio) { ajustes.logo = !!cambio.logo; guardarJSON('ajustes.json', ajustes); }
     if (cambio.logoCfg) { ajustes.logoCfg = { ...ajustes.logoCfg, ...cambio.logoCfg }; guardarJSON('ajustes.json', ajustes); }
     // Posición y tamaño que acomodaste arrastrando en la pantalla (en % de la pantalla)
@@ -1215,6 +1229,7 @@ async function api(req, res, url) {
     }
     if (cambio.ajusteMedios) { ajustes.ajusteMedios = String(cambio.ajusteMedios); guardarJSON('ajustes.json', ajustes); }
     if (Array.isArray(cambio.favoritos)) { ajustes.favoritos = cambio.favoritos.slice(0, 40); guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
+    { const k = ['acciones', 'nombres', 'equipo'].find(x => cambio[x] && typeof cambio[x] === 'object'); if (k) { ajustes[k] = cambio[k]; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); } }
     if (cambio.atajos && typeof cambio.atajos === 'object') { ajustes.atajos = cambio.atajos; guardarJSON('ajustes.json', ajustes); return json(res, { ok: true }); }
     if ('tema' in cambio && buscarTema(cambio.tema)) { ajustes.tema = cambio.tema; guardarJSON('ajustes.json', ajustes); }
     if ('temaBiblia' in cambio && (!cambio.temaBiblia || buscarTema(cambio.temaBiblia))) { ajustes.temaBiblia = cambio.temaBiblia || ''; guardarJSON('ajustes.json', ajustes); }
@@ -1284,11 +1299,11 @@ async function api(req, res, url) {
     if (b.accion === 'nuevo') {
       const base = b.copiarDe && todos.find(x => x.id === b.copiarDe);
       guardarActual();
-      servicio = limpiarServicio({ titulo: b.titulo, fecha: b.fecha, items: base ? JSON.parse(JSON.stringify(base.items)) : [] });
+      servicio = limpiarServicio({ titulo: b.titulo, fecha: b.fecha, items: base ? JSON.parse(JSON.stringify(base.items)) : [], antes: base && base.antes });
     } else if (b.accion === 'abrir') {
       if (s !== servicio) { guardarActual(); servicios = servicios.filter(x => x !== s); servicio = s; }
     } else if (b.accion === 'editar') {
-      Object.assign(s, limpiarServicio({ ...s, titulo: b.titulo, fecha: b.fecha }));
+      Object.assign(s, limpiarServicio({ ...s, titulo: b.titulo, fecha: b.fecha, ...(b.equipo ? { equipo: b.equipo } : {}) }));
     } else if (b.accion === 'borrar') {
       if (s === servicio) servicio = limpiarServicio({}); else servicios = servicios.filter(x => x !== s);
     } else return json(res, { error: 'No entendí esa orden.' }, 400);
@@ -1676,6 +1691,8 @@ const servidor = http.createServer(async (req, res) => {
     if (p.startsWith('/api/')) return await api(req, res, url);
     if (p === '/' || p === '/panel') return enviarArchivo(req, res, path.join(PUB, 'panel.html'));
     if (p.startsWith('/salida')) return enviarArchivo(req, res, path.join(PUB, 'salida.html'));
+    if (p === '/musicos') return enviarArchivo(req, res, path.join(PUB, 'musicos.html'));
+    if (p === '/pulpito') return enviarArchivo(req, res, path.join(PUB, 'pulpito.html'));
     if (p === '/predicador') return enviarArchivo(req, res, path.join(PUB, 'predicador.html'));
     if (p === '/monitor' || p === '/prueba') return enviarArchivo(req, res, path.join(PUB, 'monitor.html'));
     if (p === '/control' || p === '/c') return enviarArchivo(req, res, path.join(PUB, 'control.html'));

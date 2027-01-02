@@ -189,6 +189,7 @@
   <div class="sigue" id="sigue"></div>
   <button class="btn volver" id="bVolver" hidden></button>
   <div class="favs" id="favs" hidden></div>
+  <div class="favs" id="accs" hidden></div>
 </section>
 
 <main>
@@ -222,7 +223,7 @@
     <div class="chips" id="fondosAnim"></div>
     <h4>Mis fondos del Estudio</h4>
     <div class="chips" id="fondosEstudio"></div>
-    <h4>Imágenes y videos</h4>
+    <h4>Multimedia</h4>
     <div class="galeria" id="galeria"></div>
   </section>
 
@@ -303,7 +304,7 @@
 <div class="pin" id="pin">
   <div class="jc" style="font-size:30px">J<i>.</i>C<i>.</i> Lyrics</div>
   <div class="pin-iglesia" id="pinIglesia"></div>
-  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(en el panel: Más, Celular)</span></div>
+  <div>Escribe el PIN que aparece en la computadora<br><span class="pista">(en el panel: Celular y músicos)</span></div>
   <input id="pinInput" inputmode="numeric" maxlength="8" autocomplete="off">
   <button class="btn primario" id="pinOk" style="min-width:200px">Entrar</button>
 </div>
@@ -388,7 +389,7 @@ $('bVolver').onclick = () => control('volver');
 const temaPara = e => (e.texto && e.texto.tipo === 'biblia' && e.temaBiblia) || (e.texto && e.texto.tipo === 'cancion' && e.temaCanciones) || e.tema || {};
 function fondoComoTema(tema, e) {
   if (e.sinFondo) return { ...tema, fondo: '', estudio: null };
-  const f = (e.fondoCanciones && e.texto && e.texto.tipo === 'cancion') ? e.fondoCanciones : e.fondo;
+  const f = (e.fondoCanciones && e.texto && e.texto.tipo === 'cancion') ? e.fondoCanciones : (e.fondoBiblia && e.texto && e.texto.tipo === 'biblia') ? e.fondoBiblia : e.fondo;
   if (!f) return e.usarFondoTema === false ? { ...tema, fondo: '' } : tema;
   if (f.tipo === 'anim') return { ...tema, fondo: 'anim:' + f.src };
   if (f.tipo === 'estudio') return { ...tema, fondo: 'estudio:x', estudio: f.diseno };
@@ -422,9 +423,11 @@ addEventListener('resize', () => { claveVista = ''; pintarVista(); });
 // ---------- diapositivas y servicio (lo que tienes abierto en la computadora)
 let clavePres = '';
 const ICO_FAV = { cancion: '♪', biblia: '✝', anuncios: '▶', texto: 'T', diseno: '◧', fondo: '▣', tema: '✦' };
-let claveFavs = '';
+let claveFavs = '', claveAccs = '';
 function pintarPanel() {
   $('bVolver').hidden = !panel.volver; if (panel.volver) $('bVolver').textContent = '↩ Volver a ' + panel.volver;
+  const ac = JSON.stringify(panel.acciones || []);
+  if (ac !== claveAccs) { claveAccs = ac; $('accs').hidden = !(panel.acciones || []).length; $('accs').replaceChildren(el('b', { text: 'Acciones', style: 'flex:none;align-self:center;font-size:13px;opacity:.75' }), ...(panel.acciones || []).map(a => el('button', { class: 'btn', text: a.nombre, onclick: () => control('accion', { id: a.id }) }))); }
   const fv = JSON.stringify(panel.favoritos || []);
   if (fv !== claveFavs) { claveFavs = fv; $('favs').hidden = !(panel.favoritos || []).length; $('favs').replaceChildren(...(panel.favoritos || []).map((f, i) => el('button', { class: 'btn', text: (ICO_FAV[f.tipo] || '★') + ' ' + f.nombre, onclick: () => { control('favorito', { i }); toast(f.nombre); } }))); }
   $('avisoPanel').classList.toggle('on', panel.panelAbierto === false);
@@ -539,7 +542,7 @@ function pintarGaleria() {
 // ---------- canciones
 function pintarCanciones() {
   const q = normal($('qCancion').value);
-  const lista = D.canciones.filter(c => !q || normal(c.titulo + ' ' + c.letra).includes(q)).slice(0, 100);
+  const lista = D.canciones.filter(c => !q || normal(c.titulo + ' ' + String(c.letra || '').replace(/\[[^\]]*\]/g, '')).includes(q)).slice(0, 100);
   $('canciones').replaceChildren(...(lista.length ? lista.map(c => el('div', { class: 'item', onclick: () => { control('abrirCancion', { id: c.id }); irA('diapos'); } },
     el('div', { class: 'n' }, el('div', { class: 't', text: c.titulo }), el('div', { class: 's', text: (c.letra || '').replace(/\[[^\]]*\]/g, '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '').trim().split('\n')[0] })),
     el('button', { class: 'play', text: '▶', onclick: e => { e.stopPropagation(); control('abrirCancion', { id: c.id, aire: true }); irA('diapos'); } }))) : [el('div', { class: 'vacio', text: 'Sin canciones' })]));

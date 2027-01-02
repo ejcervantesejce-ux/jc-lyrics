@@ -40,7 +40,7 @@
     try {
       const rango = /-\d+$/.test(v.cita), verso = Number((v.cita.match(/:(\d+)/) || [])[1]) || 1;
       const p = await presDeBiblia(rango ? v.cita : v.cita.replace(/:\d+$/, ''), version, $('selVersion2').value);
-      abrirPres(p); marcarObjetivo(rango ? 0 : p.diapos.findIndex(d => d.num === verso));
+      abrirPres(p); marcarObjetivo(rango ? 0 : idxVerso(p, verso));
       if (aire) alAire(p, p.objetivo || 0);
     } catch (e) { avisar(e.message, true); }
   };
@@ -69,7 +69,7 @@
   window.pintarVersiculos = () => {
     const l = lista(), etiquetas = [...new Set(l.map(v => v.etiqueta).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     if (!etiquetas.includes(filtro)) filtro = '';
-    $('versFavTxt').textContent = 'Favoritos' + (l.length ? ` (${l.length})` : '');
+    $('versFavTxt').textContent = 'Favoritos';
     pintarFavoritos();
     pintarAbierto();
     chips.hidden = !etiquetas.length;

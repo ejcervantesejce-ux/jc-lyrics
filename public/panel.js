@@ -50,34 +50,67 @@ let carrusel = null;
 // En «Preparar» nada de lo que se toque en el panel sale al aire. Lo que viene del celular, de una tarea programada
 // o de «pasar solas» sí sale: pasa por conPermiso.
 let preparando = false, permisoAire = 0;
-const CONTENIDO = ['texto', 'anuncio', 'diseno', 'cuenta', 'negro', 'fondo', 'fondoCanciones', 'sinFondo', 'logo', 'cinta', 'medioCtl'];
+const CONTENIDO = ['texto', 'anuncio', 'diseno', 'cuenta', 'negro', 'fondo', 'fondoCanciones', 'fondoBiblia', 'sinFondo', 'logo', 'cinta', 'nombre', 'medioCtl'];
 const sinAire = () => preparando && !permisoAire;
 let frenado = 0; // cuándo se frenó algo por estar en Preparar: el botón que lo pidió no debe decir después que salió
 const avisarPreparar = () => { const t = Date.now(); if (t - frenado > 2000) { frenado = 0; avisar('Estás en Preparar: nada sale al aire. Pasa a «En vivo» para proyectar.'); } frenado = t; };
 async function conPermiso(fn) { permisoAire++; try { return await fn(); } finally { permisoAire--; } }
 
 // ------------------------------------------------------------------ presentaciones
-// diapositiva = { etiqueta, texto, texto2, ref, medio:{src,tipo} }
+// diapositiva = { etiqueta, texto, texto2, ref, medio:{src,tipo}, tramo, acordes }
+// Los acordes van en la letra antes de la sílaba: «[Re]Santo, [La]santo». No se proyectan: los ven los músicos en su celular.
+const RE_ACORDE = /^(Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?(maj|min|m|M|sus|dim|aug|add|°|\+)?\d{0,2}((sus|add|maj|b|#)\d*)*(\/(Do|Re|Mi|Fa|Sol|La|Si|[A-G])(#|b|♯|♭)?)?$/;
+const sinAcordes = l => l.replace(/\[([^\]]+)\]/g, (m, a) => RE_ACORDE.test(a.trim()) ? '' : m);
 function diaposDeCancion(c) {
   const bloques = String(c.letra || '').replace(/\r/g, '').split(/\n\s*\n/);
   const out = [];
-  let etiqueta = '';
+  let etiqueta = '', tramo = 0;
   for (const b of bloques) {
-    const lineas = b.split('\n').map(l => l.trim());
-    const texto = [];
-    for (const l of lineas) {
-      const m = l.match(/^\[(.+)\]$/);
-      if (m) etiqueta = m[1].trim();
-      else if (l) texto.push(l);
+    const texto = [], conAcordes = [];
+    for (const l of b.split('\n').map(l => l.trim())) {
+      const m = l.match(/^\[([^\]]+)\]$/);
+      if (m) { etiqueta = m[1].trim(); tramo++; continue; }
+      if (!l) continue;
+      const limpia = sinAcordes(l).replace(/ {2,}/g, ' ').trim();
+      if (limpia) texto.push(limpia);
+      conAcordes.push(l);
     }
-    if (texto.length) out.push({ etiqueta, texto: texto.join('\n') });
+    if (!texto.length) continue;
+    const d = { etiqueta, texto: texto.join('\n'), tramo };
+    if (conAcordes.some(l => sinAcordes(l) !== l)) d.acordes = conAcordes.join('\n');
+    out.push(d);
   }
   return out;
+}
+// Las partes distintas de una canción (Verso 1, Coro…), para cantarlas en el orden de cada culto
+function partesDeCancion(c) {
+  const partes = [];
+  for (const d of diaposDeCancion(c)) {
+    const u = partes[partes.length - 1];
+    if (u && u.tramo === d.tramo && d.etiqueta) u.diapos.push(d); // sin etiqueta, cada diapositiva es una parte
+    else partes.push({ tramo: d.tramo, nombre: d.etiqueta || `Parte ${partes.length + 1}`, diapos: [d] });
+  }
+  const textoDe = x => x.diapos.map(d => d.texto).join('\n\n'), out = [];
+  for (const x of partes) {
+    if (out.some(o => o.nombre === x.nombre && textoDe(o) === textoDe(x))) continue; // el coro escrito dos veces es una sola parte
+    const n = out.filter(o => o.nombre === x.nombre).length;
+    out.push({ ...x, clave: n ? `${x.nombre} (${n + 1})` : x.nombre });
+  }
+  return out;
+}
+// orden = [{ parte, n }]. Si alguna parte ya no existe (se editó la letra), se salta
+function diaposEnOrden(c, orden) {
+  const partes = partesDeCancion(c), out = []; let tramo = 0;
+  for (const o of orden) {
+    const x = partes.find(q => q.clave === o.parte); if (!x) continue;
+    for (let k = 0; k < (o.n || 1); k++) { tramo++; x.diapos.forEach(d => out.push({ ...d, etiqueta: x.nombre, tramo })); }
+  }
+  return out.length ? out : diaposDeCancion(c);
 }
 
 // Tema elegido para una canción en esta sesión (tira de temas, como Holyrics); si se marca «Guardar», queda en la canción
 const temasTemporales = {};
-const presCancion = c => ({ tipo: 'cancion', titulo: c.titulo, id: c.id, estilo: c.estilo || null, temaId: temasTemporales[c.id] || c.tema || '', diapos: diaposDeCancion(c) });
+const presCancion = (c, orden) => ({ tipo: 'cancion', titulo: c.titulo, id: c.id, orden: orden && orden.length ? orden : undefined, estilo: c.estilo || null, temaId: temasTemporales[c.id] || c.tema || '', diapos: orden && orden.length ? diaposEnOrden(c, orden) : diaposDeCancion(c) });
 const sinAst = t => String(t || '').replace(/\{[^{}]*\}/g, '').replace(/\*/g, '');
 // Texto con las *palabras resaltadas* en color (para las tarjetas del panel)
 function textoConAcentos(t) {
@@ -99,12 +132,20 @@ function partirLargo(t, max = 240) {
   return [...partirLargo(t.slice(0, mejor + 1).trim(), max), ...partirLargo(t.slice(mejor + 1).trim(), max)];
 }
 
-async function presDeBiblia(cita, version, version2) {
+// Cuántos versículos van en cada diapositiva (1, 2 o 3)
+let porPantalla = 1; try { porPantalla = Number(localStorage.getItem('jc-versos')) || 1; } catch {}
+const idxVerso = (p, n) => Math.max(0, p.diapos.findIndex(d => d.num === n || (d.versos && d.versos.includes(n))));
+async function presDeBiblia(cita, version, version2, grupo = porPantalla) {
   const a = await pedir(`/api/biblia?version=${encodeURIComponent(version)}&cita=${encodeURIComponent(cita)}`);
   let b = null;
   if (version2 && version2 !== version) b = await pedir(`/api/biblia?version=${encodeURIComponent(version2)}&cita=${encodeURIComponent(cita)}`).catch(() => null);
   const diapos = [];
-  for (const v of a.versos) {
+  for (let i = 0; grupo > 1 && i < a.versos.length; i += grupo) {
+    const g = a.versos.slice(i, i + grupo), n1 = g[0].n, n2 = g[g.length - 1].n, rango = n1 === n2 ? n1 : `${n1}-${n2}`;
+    const unir = vs => vs.map(v => `${v.n} ${v.texto}`).join(' ');
+    diapos.push({ etiqueta: `v. ${rango}`, texto: unir(g), ...(b ? { texto2: unir(b.versos.filter(v => v.n >= n1 && v.n <= n2)) } : {}), ref: `${a.libro} ${a.cap}:${rango}  ·  ${version}${b ? ' / ' + version2 : ''}`, num: n1, versos: g.map(v => v.n) });
+  }
+  for (const v of grupo > 1 ? [] : a.versos) {
     const ref = `${a.libro} ${a.cap}:${v.n}  ·  ${version}${b ? ' / ' + version2 : ''}`;
     const v2 = b && b.versos.find(x => x.n === v.n);
     if (v2) diapos.push({ etiqueta: `v. ${v.n}`, texto: v.texto, texto2: v2.texto, ref, num: v.n });
@@ -116,18 +157,18 @@ async function presDeBiblia(cita, version, version2) {
   const primero = a.versos[0].n, ultimo = a.versos[a.versos.length - 1].n;
   const capCompleto = !/[:.]\s*\d|\d\s+\d/.test(String(cita).replace(/^\s*[123]\s*/, ''));
   const titulo = `${a.libro} ${a.cap}${capCompleto ? '' : ':' + primero + (ultimo !== primero ? '-' + ultimo : '')} (${version}${b ? ' + ' + version2 : ''})`;
-  return { tipo: 'biblia', titulo, diapos, cita, version, version2: b ? version2 : '' };
+  return { tipo: 'biblia', titulo, diapos, cita, version, version2: b ? version2 : '', grupo: grupo > 1 ? grupo : undefined };
 }
 
 async function presDeItem(it) {
   if (it.tipo === 'cancion') {
     const c = D.canciones.find(x => x.id === it.id);
     if (!c) throw new Error(`La canción «${it.titulo}» ya no existe.`);
-    return presCancion(c);
+    return presCancion(c, it.orden);
   }
   if (it.tipo === 'biblia') {
-    const p = await presDeBiblia(it.cita, it.version, it.version2);
-    if (it.verso) { p.objetivo = Math.max(0, p.diapos.findIndex(d => d.num === it.verso)); p.verso = it.verso; }
+    const p = await presDeBiblia(it.cita, it.version, it.version2, it.grupo || 1);
+    if (it.verso) { p.objetivo = idxVerso(p, it.verso); p.verso = it.verso; }
     return p;
   }
   if (it.tipo === 'anuncios') return { tipo: 'anuncios', titulo: it.titulo, medios: it.medios, diapos: it.medios.map(n => diapoMedio(n)).filter(Boolean) };
@@ -146,22 +187,18 @@ function diapoMedio(nombre) {
 }
 
 function itemDePres(p) {
-  if (p.tipo === 'cancion') return { tipo: 'cancion', id: p.id, titulo: p.titulo };
-  if (p.tipo === 'biblia') return { tipo: 'biblia', cita: p.cita, version: p.version, version2: p.version2, titulo: p.titulo + (p.verso && !/:/.test(p.cita) ? ` · v. ${p.verso}` : ''), verso: p.verso || undefined };
+  if (p.tipo === 'cancion') return { tipo: 'cancion', id: p.id, titulo: p.titulo, orden: p.orden };
+  if (p.tipo === 'biblia') return { tipo: 'biblia', cita: p.cita, version: p.version, version2: p.version2, titulo: p.titulo + (p.verso && !/:/.test(p.cita) ? ` · v. ${p.verso}` : ''), verso: p.verso || undefined, grupo: p.grupo };
   if (p.tipo === 'anuncios') return { tipo: 'anuncios', medios: p.medios, titulo: p.titulo };
   if (p.tipo === 'texto') return { tipo: 'texto', texto: p.texto, ref: p.ref, titulo: p.titulo };
   if (p.tipo === 'diseno') return { tipo: 'diseno', id: p.id, titulo: p.titulo };
 }
 
-// Con la Biblia abierta al lado, el centro conserva la canción: así se lee un versículo y se sigue cantando donde iba
-let presFija = null;
-const bibliaAlLado = () => document.body.dataset.bib === 'biblia' && !preparando;
-const presCentro = () => (pres && pres.tipo === 'biblia' && bibliaAlLado() && presFija) ? presFija.p : pres;
+const presCentro = () => pres;
 
 function abrirPres(p, idxServicio = -1) {
   pres = p;
   idxServicioSel = idxServicio;
-  if (p && p.tipo !== 'biblia') presFija = { p, idx: idxServicio };
   pintarPres();
   pintarServicio();
   if (window.alAbrirPres) alAbrirPres(p);
@@ -197,10 +234,9 @@ function volver() {
   if (!volverA) return avisar('Todavía no hay a dónde volver');
   let { p, i } = volverA;
   // Si la canción se editó mientras tanto, se usa como está ahora
-  if (p.tipo === 'cancion') { const c = D.canciones.find(x => x.id === p.id); if (c) p = presCancion(c); }
+  if (p.tipo === 'cancion') { const c = D.canciones.find(x => x.id === p.id); if (c) p = presCancion(c, p.orden); }
   i = Math.min(i, p.diapos.length - 1);
   volverA = null;
-  if (window.cerrarBiblioteca) cerrarBiblioteca();
   abrirPres(p, D.servicio.items.findIndex(it => mismoItem(it, itemDePres(p))));
   alAire(p, i); pintarCanciones();
   // El cursor sale de las casillas de texto, para que las flechas pasen las diapositivas de una vez
@@ -209,14 +245,15 @@ function volver() {
 }
 function pintarVolver() {
   $('btnVolver').hidden = !volverA;
-  if (volverA) $('btnVolverTxt').textContent = 'Volver a ' + (volverA.p.titulo || 'lo anterior');
+  if (volverA) { $('btnVolverTxt').textContent = volverA.p.tipo === 'cancion' ? 'Volver a la canción' : 'Volver'; $('btnVolver').title = `Volver a ${volverA.p.titulo || 'lo anterior'} (V)`; }
 }
 
 function alAire(p, i) {
   if (!p || i < 0 || i >= p.diapos.length) return;
   if (sinAire()) return avisarPreparar();
   recordarVuelta(p); ultimoVivo = { p, i }; pintarVolver();
-  presVivo = p; idxVivo = i;
+  presVivo = p; idxVivo = i; p.objetivo = i; if (p.diapos[i].num) p.verso = p.diapos[i].num;
+  if (pres && pres !== p && mismoItem(itemDePres(pres), itemDePres(p))) pres.objetivo = i;
   const d = p.diapos[i];
   const sig = p.diapos[i + 1];
   const cambio = { negro: false, siguiente: sig ? textoDiapo(sig) : '' };
@@ -229,7 +266,7 @@ function alAire(p, i) {
   else {
     const est = p.estilo || null;
     const tx = { texto: d.texto, texto2: d.texto2 || '', ref: d.ref || '', etiqueta: d.etiqueta || '', tipo: p.tipo === 'biblia' ? 'biblia' : p.tipo === 'cancion' ? 'cancion' : 'texto' };
-    if (d.num) tx.num = d.num;
+    if (d.num && !d.versos) tx.num = d.num;
     if (est) tx.estilo = est;
     // Tema guardado para esta canción (tira de temas → «Guardar tema para esta canción»)
     if (p.tipo === 'cancion' && p.temaId) { const tp = (D.temas || []).find(t => t.id === p.temaId); if (tp) tx.tema = tp; }
@@ -266,7 +303,7 @@ async function avanzar(paso) {
     } else avisar('Fin de esta presentación');
   }
 }
-const claveItem = x => JSON.stringify([x.tipo, x.id, x.cita, x.version, x.version2, x.texto, x.medios]);
+const claveItem = x => JSON.stringify([x.tipo, x.id, x.cita, x.version, x.version2, x.texto, x.medios, x.orden, x.grupo]);
 const mismoItem = (a, b) => !!(a && b && claveItem(a) === claveItem(b));
 
 function reiniciarCarrusel() {
@@ -279,7 +316,6 @@ function marcarVivo() {
     const i = Number(d.dataset.i);
     const c = presCentro(), esta = c && presVivo && (c === presVivo || mismoItem(itemDePres(c), itemDePres(presVivo)));
     d.classList.toggle('vivo', !!esta && i === idxVivo);
-    d.classList.toggle('siguiente', !!esta && i === idxVivo + 1);
   });
   const vivoEl = document.querySelector('.diapo.vivo');
   if (vivoEl) vivoEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -294,8 +330,9 @@ function pintarPres() {
   const cont = $('diapos');
   cont.innerHTML = '';
   $('btnEditarCancion').hidden = !(pres && (pres.tipo === 'cancion' || pres.tipo === 'diseno'));
-  $('btnAgregarServicio').disabled = !pres;
-  $('tituloPres').textContent = pres ? pres.titulo : 'Nada abierto';
+  $('tituloPres').textContent = pres ? pres.titulo.replace(/ \([^)]*\)$/, m => pres.tipo === 'biblia' ? '' : m) : 'Nada abierto';
+  cont.dataset.tipo = pres ? pres.tipo : '';
+  if (window.pintarPartes) pintarPartes();
   if (!pres) return cont.append(ayudaInicio);
   if (!pres.diapos.length) {
     cont.append(el('div', { class: 'vacio' }, el('h2', { text: 'Sin diapositivas' }),
@@ -303,15 +340,16 @@ function pintarPres() {
     return;
   }
   pres.diapos.forEach((d, i) => {
-    const claseEti = normal(d.etiqueta).replace(/[^a-z]/g, '').replace(/\d/g, '');
+    const claseEti = normal(d.etiqueta || '').replace(/[^a-z]/g, '').replace(/\d/g, '');
     const tipoEti = ['coro', 'verso', 'puente', 'precoro'].find(k => claseEti.startsWith(k)) || '';
-    const tarjeta = el('div', { class: 'diapo' + (pres.objetivo === i ? ' objetivo' : '') + (d.pagina || d.medio ? ' con-medio' : ''), 'data-i': i, title: 'Clic para ponerla al aire', onclick: () => alAire(pres, i) },
-      d.etiqueta ? el('span', { class: 'eti ' + tipoEti, text: d.etiqueta }) : null,
+    const biblia = pres.tipo === 'biblia';
+    const tarjeta = el('div', { class: 'diapo' + (d.pagina || d.medio ? ' con-medio' : ''), 'data-i': i, title: preparando ? 'Clic para verla en el Previo' : 'Clic para ponerla al aire', onclick: () => tocarDiapo(i) },
+      el('div', { class: 'd-cab' }, biblia ? el('b', { text: d.versos && d.versos.length > 1 ? `${d.versos[0]}-${d.versos[d.versos.length - 1]}` : d.num || '…' }) : el('span', { class: 'num', text: i + 1 }),
+        !biblia && d.etiqueta ? el('span', { class: 'eti ' + tipoEti, text: d.etiqueta }) : null,
+        biblia && d.num && window.estrellaVersiculo ? estrellaVersiculo(pres, d) : null),
       d.pagina ? miniatura(d.pagina) :
       d.medio ? (d.medio.tipo === 'video' ? el('video', { src: d.medio.src, muted: true, preload: 'metadata' }) : el('img', { src: d.medio.tipo === 'youtube' ? d.medio.miniatura : d.medio.src, loading: 'lazy' }))
-        : el('div', {}, el('div', { class: 'tx' }, textoConAcentos(d.texto)), d.texto2 ? el('div', { class: 'tx2', text: d.texto2 }) : null),
-      el('span', { class: 'num', text: i + 1 }),
-      pres.tipo === 'biblia' && d.num && window.estrellaVersiculo ? estrellaVersiculo(pres, d) : null);
+        : el('div', { class: 'tx' }, textoConAcentos(d.texto), d.texto2 ? el('div', { class: 'tx2', text: d.texto2 }) : null));
     arrastrable(tarjeta, () => {
       const it = itemDePres(pres); if (!it) return null;
       if (pres.tipo === 'biblia' && d.num) { it.verso = d.num; if (!/:/.test(pres.cita)) it.titulo = pres.titulo + ` · v. ${d.num}`; }
@@ -320,7 +358,14 @@ function pintarPres() {
     cont.append(tarjeta);
   });
   marcarVivo();
-  if (window.pintarTemaDiapos) pintarTemaDiapos();
+}
+// Un clic en una diapositiva: en vivo sale al aire; en Preparar se ve en el Previo
+function tocarDiapo(i) {
+  if (!pres) return;
+  marcarObjetivo(i);
+  const d = pres.diapos[i], c = pres.tipo === 'biblia' && leerCita(pres.cita);
+  if (c && c.libro && d.num) { $('citaBiblia').value = `${libros()[c.libro - 1]} ${c.cap}:${d.num}`; $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); }
+  if (!preparando) alAire(pres, i);
 }
 
 // ------------------------------------------------------------------ servicio
@@ -335,6 +380,13 @@ function guardarServicioYa() { clearTimeout(guardarServicioT); return postJSON('
 const ICO_TIPO = { cancion: 'cancion', biblia: 'biblia', anuncios: 'medios', texto: 'anuncio', diseno: 'diseno' };
 const ICONOS = { cancion: 'Canción', biblia: 'Biblia', anuncios: 'Anuncios', texto: 'Texto', diseno: 'Diseño' };
 let arrastre = -1;
+function detalleItem(it) {
+  const n = k => k === 1 ? '1 parte' : `${k} partes`;
+  if (it.tipo === 'cancion') { const c = D.canciones.find(x => x.id === it.id); return !c ? 'Canción' : 'Canción · ' + (it.orden ? 'con su orden' : n(partesDeCancion(c).length)); }
+  if (it.tipo === 'biblia') return 'Biblia · ' + it.version;
+  if (it.tipo === 'anuncios' && it.medios.length === 1) { const m = D.medios.find(x => x.nombre === it.medios[0]); return m && m.tipo !== 'imagen' ? 'Video' : 'Imagen'; }
+  return ICONOS[it.tipo] || it.tipo;
+}
 // ---------- Arrastrar y clic derecho (agregar al servicio desde cualquier lista) ----------
 const TIPO_ARRASTRE = 'application/x-jc-item';
 function agregarAlServicio(it, pos = D.servicio.items.length, abrir = false) {
@@ -478,7 +530,7 @@ function pintarServicio() {
       },
     },
     el('span', { class: 'ico' }, icono(ICO_TIPO[it.tipo] || 'cancion')),
-    el('span', { class: 'n' }, el('b', { text: it.titulo }), el('small', { text: ICONOS[it.tipo] || it.tipo })),
+    el('span', { class: 'n' }, el('b', { text: it.titulo }), el('small', { text: detalleItem(it) })),
     mismoItem(it, itemVivo) ? el('span', { class: 'eti-aire', text: 'Al aire' }) : i === sigue ? el('span', { class: 'eti-sigue', text: 'Sigue' }) : null,
     el('button', { class: 'x', title: 'Quitar del servicio', 'aria-label': 'Quitar del servicio', onclick: e => { e.stopPropagation(); quitar(i); } }, icono('cerrar')));
     ol.append(li);
@@ -490,7 +542,7 @@ arrastrable($('tituloPres'), () => presCentro() ? itemDePres(presCentro()) : nul
 $('tituloPres').title = 'Arrastra este título al servicio para agregarlo';
 $('btnAgregarServicio').onclick = () => {
   const p = presCentro(); if (!p) return;
-  agregarAlServicio(itemDePres(p), D.servicio.items.length, true);
+  agregarAlServicio(itemDePres(p), D.servicio.items.length, true); pintarPartes();
 };
 $('tituloServicio').onchange = e => { D.servicio.titulo = e.target.value.trim() || 'Servicio'; guardarServicio(); };
 
@@ -499,7 +551,7 @@ function pintarCanciones() {
   const q = normal($('buscarCancion').value).trim();
   const ul = $('listaCanciones');
   ul.innerHTML = '';
-  const lista = D.canciones.filter(c => !q || normal(c.titulo + ' ' + c.autor + ' ' + c.letra).includes(q));
+  const lista = D.canciones.filter(c => !q || normal(c.titulo + ' ' + c.autor + ' ' + sinAcordes(c.letra || '')).includes(q));
   if (!lista.length) ul.append(el('li', { class: 'vacia', text: q ? 'No hay canciones con esa búsqueda.' : 'Todavía no hay canciones. Pulsa «+ Nueva» o «Subir…».' }));
   for (const c of lista) {
     const primera = sinAst((diaposDeCancion(c)[0] || {}).texto || '');
@@ -508,7 +560,7 @@ function pintarCanciones() {
       onclick: () => { abrirPres(presCancion(c)); pintarCanciones(); },
       ondblclick: () => { const p = presCancion(c); abrirPres(p); alAire(p, 0); } },
       el('div', { class: 't', text: c.titulo }), el('div', { class: 'sub', text: c.autor ? `${c.autor} · ${primera.split('\n')[0]}` : primera.split('\n')[0] }),
-      el('div', { class: 'acc' }, preparando ? null : el('button', { type: 'button', class: 'btn mini vivo', title: 'Poner al aire', 'aria-label': 'Poner al aire ' + c.titulo, onclick: e => { e.stopPropagation(); const p = presCancion(c); abrirPres(p); alAire(p, 0); } }, icono('jugar')), el('button', { type: 'button', class: 'btn mini', title: 'Editar', 'aria-label': 'Editar ' + c.titulo, onclick: e => { e.stopPropagation(); abrirEditorCancion(c); } }, icono('editar'))));
+      el('div', { class: 'acc' }, preparando ? null : el('button', { type: 'button', class: 'btn mini vivo', title: 'Poner al aire', 'aria-label': 'Poner al aire ' + c.titulo, onclick: e => { e.stopPropagation(); const p = presCancion(c); abrirPres(p); alAire(p, 0); } }, icono('jugar')), el('button', { type: 'button', class: 'btn mini', title: 'Agregar al servicio', 'aria-label': 'Agregar al servicio ' + c.titulo, onclick: e => { e.stopPropagation(); agregarAlServicio({ tipo: 'cancion', id: c.id, titulo: c.titulo }); } }, icono('agregar')), el('button', { type: 'button', class: 'btn mini', title: 'Editar', 'aria-label': 'Editar ' + c.titulo, onclick: e => { e.stopPropagation(); abrirEditorCancion(c); } }, icono('editar'))));
     arrastrable(li, () => ({ tipo: 'cancion', id: c.id, titulo: c.titulo }), { opciones: () => [['✎', 'Editar canción', () => abrirEditorCancion(c)]] });
     ul.append(li);
   }
@@ -562,11 +614,11 @@ $('cGuardar').onclick = async () => {
     if (i >= 0) D.canciones[i] = c; else D.canciones.push(c);
     D.canciones.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     D.servicio.items.forEach(it => { if (it.tipo === 'cancion' && it.id === c.id) it.titulo = c.titulo; });
-    $('dlgCancion').close();
-    const nueva = presCancion(c);
+    $('dlgCancion').close(); pintarServicio();
+    const nueva = presCancion(c, pres && pres.id === c.id ? pres.orden : undefined);
     abrirPres(nueva, idxServicioSel);
     // si esta canción está al aire, se actualiza en pantalla con el estilo nuevo (y las flechas usan la versión nueva)
-    if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) alAire(nueva, Math.min(idxVivo, nueva.diapos.length - 1));
+    if (presVivo && presVivo.tipo === 'cancion' && presVivo.id === c.id) { const nv = JSON.stringify(presVivo.orden) === JSON.stringify(nueva.orden) ? nueva : presCancion(c, presVivo.orden); alAire(nv, Math.min(idxVivo, nv.diapos.length - 1)); }
     pintarCanciones();
     avisar('Canción guardada');
   } catch (e) { avisar(e.message, true); }
@@ -688,7 +740,7 @@ $('archivoFuente').onchange = async e => {
 };
 
 // ------------------------------------------------------------------ multimedia: YouTube y fondos animados
-// YouTube (Imágenes y videos → En línea): «Guardar y proyectar» o «Solo guardar», con nombre opcional
+// YouTube (Multimedia → En línea): «Guardar y proyectar» o «Solo guardar», con nombre opcional
 async function guardarYouTube(proyectar) {
   const url = $('linkYouTube').value.trim();
   if (!url) return avisar('Pega primero el link del video.', true);
@@ -698,8 +750,8 @@ async function guardarYouTube(proyectar) {
     if ($('dlgLinea').open) $('dlgLinea').close();
     pintarMedios();
     const m = D.medios.find(x => x.nombre === r.nombre);
-    if (proyectarMedio && proyectar) { proyectarMedio(r.nombre, m ? m.titulo : 'YouTube'); avisar(`En pantalla y guardado en Imágenes y videos → En línea: ${m ? m.titulo : 'video de YouTube'}`); }
-    else avisar(`Guardado en Imágenes y videos → En línea: ${m ? m.titulo : 'video de YouTube'}`);
+    if (proyectarMedio && proyectar) { proyectarMedio(r.nombre, m ? m.titulo : 'YouTube'); avisar(`En pantalla y guardado en Multimedia → En línea: ${m ? m.titulo : 'video de YouTube'}`); }
+    else avisar(`Guardado en Multimedia → En línea: ${m ? m.titulo : 'video de YouTube'}`);
   } catch (e) { avisar(e.message, true); }
 }
 $('btnYouTube').onclick = () => guardarYouTube(true);
@@ -865,10 +917,8 @@ function pintarSelector() {
   const escrito = (comp ? inp.value.slice(0, inp.selectionStart) : inp.value).trim();
   if (escrito && (!c || (!c.libro && !comp))) { candidatos = []; return buscarPalabras(escrito); } // no es un libro: se buscan las palabras
   if (!c || !c.txt) { // sin nada escrito: todos los libros
-    const grupo = (ini, fin, titulo) => el('div', { class: 'grupo-libros' }, el('div', { class: 'tit', text: titulo }),
-      el('div', { class: 'rejilla-libros' }, ...ABREV.slice(ini, fin).map((a, i) => el('button', { type: 'button', title: L[ini + i], text: a, onclick: () => ponerCita(L[ini + i] + ' ') }))));
     areaBiblia('selector');
-    return cont.replaceChildren(grupo(0, 39, 'Antiguo Testamento'), grupo(39, 66, 'Nuevo Testamento'));
+    return pintarLibros();
   }
   if (comp || (!c.exacto && c.cap == null && !c.espacio)) { // escribiendo el libro: opciones
     candidatos = librosQueEmpiezan(c.txt).slice(0, 8);
@@ -886,12 +936,17 @@ function pintarSelector() {
   }
   // libro y capítulo: la lista de versículos (la llena abrirLoEscrito al abrir el capítulo)
   if (!D.biblias.length || (estructura.libros[c.libro] && !versosDe(c.libro, c.cap))) { areaBiblia('selector'); return cont.replaceChildren(el('p', { class: 'pista', text: D.biblias.length ? 'Ese capítulo no está en esta versión.' : 'Importa una Biblia para ver los versículos.' })); }
-  areaBiblia('cap');
+  areaBiblia('cap'); pintarLibros(c.libro);
+}
+function pintarLibros(abierto = 0) {
+  const L = libros(), grupo = (ini, fin, titulo) => el('div', { class: 'grupo-libros' }, el('div', { class: 'tit', text: titulo }),
+    el('div', { class: 'rejilla-libros' }, ...ABREV.slice(ini, fin).map((a, i) => el('button', { type: 'button', class: ini + i + 1 === abierto ? 'activo' : '', title: L[ini + i], text: a, onclick: () => ponerCita(L[ini + i] + ' ') }))));
+  $('selectorBiblia').replaceChildren(grupo(0, 39, 'Antiguo Testamento'), grupo(39, 66, 'Nuevo Testamento'));
 }
 
 // ---------- lo que se ve debajo de la casilla: libros, resultados, el capítulo o los favoritos
 function areaBiblia(cual) {
-  $('selectorBiblia').hidden = cual !== 'selector'; $('resultadosBiblia').hidden = cual !== 'resultados';
+  $('selectorBiblia').hidden = cual !== 'selector' && cual !== 'cap'; $('resultadosBiblia').hidden = cual !== 'resultados';
   $('bibCap').hidden = cual !== 'cap'; $('versFav').hidden = cual !== 'favs';
   if (cual !== 'favs' && window.versFavCerrado) versFavCerrado();
 }
@@ -926,48 +981,22 @@ async function usarPalabra(r) {
   await abrirCita(r.cita);
   if (!preparando && pres && pres.tipo === 'biblia') { alAire(pres, pres.objetivo || 0); marcarCitaProyectada(true); }
 }
-// ---------- el capítulo abierto: un clic en un versículo lo pone al aire
+// ---------- el capítulo abierto se lee en el centro; aquí se cambia de capítulo
 let capAbierto = null;
 window.alAbrirCapitulo = p => {
-  capAbierto = p; const i = $('citaBiblia');
-  if (document.activeElement !== i || !i.value || citaProyectada) { if (document.activeElement !== i) { i.value = p.cita + (p.verso && !/:/.test(p.cita) ? ':' + p.verso : ''); $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); } areaBiblia('cap'); }
-  pintarVersos();
-};
-function pintarVersos() {
-  const p = capAbierto; if (!p) return;
-  const c = leerCita(p.cita);
-  $('capTit').textContent = p.titulo.replace(/ \([^)]*\)$/, '');
+  capAbierto = p; const i = $('citaBiblia'), c = leerCita(p.cita);
+  if (document.activeElement !== i) { i.value = p.cita + (p.verso && !/:/.test(p.cita) ? ':' + p.verso : ''); $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); areaBiblia('cap'); pintarLibros(c && c.libro); }
+  else if (!i.value || citaProyectada) { areaBiblia('cap'); pintarLibros(c && c.libro); }
+  $('capTit').textContent = p.titulo.replace(/ \([^)]*\)$/, '').replace(/:.*$/, '');
   $('capAnt').disabled = !c || !c.libro || (c.libro === 1 && c.cap === 1); $('capSig').disabled = !c || !c.libro || (c.libro === 66 && c.cap >= capsDe(66));
-  $('bibVersos').replaceChildren(...p.diapos.map((d, i) => {
-    const li = el('li', { 'data-i': i, title: preparando ? 'Clic para verlo en el Previo' : 'Clic para ponerlo al aire', onclick: () => tocarVerso(i) },
-      el('b', { text: d.num || '' }), el('div', {}, el('span', { text: sinAst(d.texto) }), d.texto2 ? el('small', { text: sinAst(d.texto2) }) : null, el('div', { class: 'v-acc' })),
-      d.num && window.estrellaVersiculo ? estrellaVersiculo(p, d) : el('span'));
-    arrastrable(li, () => itemVerso(p, d));
-    return li;
-  }));
-  marcarVersos(true);
-}
-function itemVerso(p, d) { const it = itemDePres({ ...p, verso: d.num || p.verso }); return it; }
-function tocarVerso(i) {
-  const p = capAbierto; if (!p) return;
-  if (pres !== p) abrirPres(p);
-  marcarObjetivo(i);
-  const d = p.diapos[i], c = leerCita(p.cita);
-  if (d.num && c && c.libro) { $('citaBiblia').value = `${libros()[c.libro - 1]} ${c.cap}:${d.num}`; $('campoCita').classList.remove('vacia'); marcarCitaProyectada(true); }
-  if (!preparando) alAire(p, i);
-}
-window.marcarVersos = saltar => {
-  const p = capAbierto; if (!p || $('bibCap').hidden) return;
-  const enAire = presVivo && (presVivo === p || mismoItem({ ...itemDePres(p), verso: 0 }, { ...itemDePres(presVivo), verso: 0 })) ? idxVivo : -1;
-  for (const li of $('bibVersos').children) {
-    const i = Number(li.dataset.i), obj = pres === p && i === (p.objetivo ?? -1), aire = i === enAire, antes = li.className;
-    li.className = (obj ? 'objetivo ' : '') + (aire ? 'vivo' : '');
-    if (li.className === antes && !saltar) continue;
-    li.querySelector('.v-acc').replaceChildren(...(aire ? [el('span', { class: 'eti-aire', text: 'Al aire' })] : obj && !preparando ? [el('button', { type: 'button', class: 'btn mini vivo', text: 'Poner al aire' })] : []),
-      ...(obj || aire ? [el('button', { type: 'button', class: 'btn mini', text: 'Agregar al servicio', onclick: e => { e.stopPropagation(); agregarAlServicio(itemVerso(p, p.diapos[i])); } })] : []));
-    if (obj || (aire && pres !== p)) li.scrollIntoView({ block: 'nearest', behavior: saltar ? 'auto' : 'smooth' });
-  }
 };
+// Cambiar cuántos versículos van juntos: se queda en el mismo versículo
+async function ponerPorPantalla(n) {
+  porPantalla = n; try { localStorage.setItem('jc-versos', n); } catch {}
+  if (!pres || pres.tipo !== 'biblia') return;
+  const verso = pres.verso || (pres.diapos[pres.objetivo || 0] || {}).num;
+  try { const p = await presDeBiblia(pres.cita, pres.version, pres.version2); p.verso = pres.verso; p.objetivo = idxVerso(p, verso); vistaClave = ''; abrirPres(p); } catch (e) { avisar(e.message, true); }
+}
 function pasarCapitulo(d) {
   const c = capAbierto && leerCita(capAbierto.cita); if (!c || !c.libro) return;
   let l = c.libro, n = c.cap + d;
@@ -1019,7 +1048,7 @@ async function abrirLoEscrito(forzar) {
     vistaClave = clave;
     p.verso = c.v1 || undefined; abrirPres(p);
   }
-  marcarObjetivo(rango ? 0 : Math.max(0, pres.diapos.findIndex(d => d.num === (c.v1 || 1))));
+  marcarObjetivo(rango ? 0 : idxVerso(pres, c.v1 || 1));
   return pres;
 }
 function marcarObjetivo(i) {
@@ -1027,10 +1056,7 @@ function marcarObjetivo(i) {
   pres.objetivo = Math.max(0, Math.min(i, pres.diapos.length - 1));
   const d = pres.diapos[pres.objetivo];
   if (d && d.num) pres.verso = d.num;
-  if (presCentro() === pres) {
-    document.querySelectorAll('.diapo').forEach(x => x.classList.toggle('objetivo', Number(x.dataset.i) === pres.objetivo));
-    const t = document.querySelector('.diapo.objetivo'); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
+  const t = document.querySelector(`.diapo[data-i="${pres.objetivo}"]`); if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   if (window.marcarVistas) marcarVistas();
 }
 async function alAireCita() {
@@ -1352,8 +1378,9 @@ const limpiarTodo = () => {
   if (vivo.texto || vivo.diseno) memoria.texto = { texto: vivo.texto, diseno: vivo.diseno, siguiente: vivo.siguiente };
   if (vivo.anuncio) memoria.anuncio = vivo.anuncio;
   revelados = null;
-  enviar({ texto: null, anuncio: null, diseno: null, cuenta: null, siguiente: '' });
+  const listo = enviar({ texto: null, anuncio: null, diseno: null, cuenta: null, nombre: null, siguiente: '' });
   idxVivo = -1; presVivo = null; clearInterval(carrusel); marcarVivo();
+  return listo;
 };
 document.querySelectorAll('[data-primero]').forEach(b => b.onclick = () => ({ biblia: () => abrirConfig('biblias'), canciones: () => abrirConfig('respaldo'), celular: () => document.querySelector('.btn-der[data-panel=celular]').click() })[b.dataset.primero]());
 $('btnVolver').onclick = () => volver();
@@ -1376,7 +1403,6 @@ function pintarBotonesCapas() {
   $('btnLogo').classList.toggle('on', !!vivo.logo);
   const hayFondo = !vivo.sinFondo && !!(vivo.fondo || vivo.usarFondoTema !== false);
   $('btnQuitarFondo').classList.toggle('on', hayFondo);
-  $('txtSiguiente').textContent = vivo.siguiente ? vivo.siguiente.replace(/\n/g, ' / ') : '—';
   // filas de capas
   const corto = t => String(t || '').replace(/\n/g, ' / ');
   $('capaTexto').classList.toggle('on', !!(vivo.texto || vivo.diseno));
@@ -1456,7 +1482,7 @@ async function usarTema(id, alcance = 'todo') {
   }
   const cambio = alcance === 'canciones' ? { temaCanciones: id } : alcance === 'biblia' ? { temaBiblia: id } : alcance === 'general' ? { tema: id } : { tema: id, temaCanciones: '', temaBiblia: '' };
   // El tema trae su propio fondo: si había un video o imagen puesto de fondo, se quita (si no, cambiaría la letra y no el fondo)
-  if (id) { Object.assign(cambio, { fondo: null, usarFondoTema: true }, alcance === 'biblia' || alcance === 'general' ? {} : { fondoCanciones: null }); fondoPropio = false; }
+  if (id) { Object.assign(cambio, { fondo: null, usarFondoTema: true }, alcance === 'biblia' || alcance === 'general' ? {} : { fondoCanciones: null }, alcance === 'canciones' || alcance === 'general' ? {} : { fondoBiblia: null }); fondoPropio = false; }
   await enviar(cambio);
   if (alcance === 'biblia' || alcance === 'general') return '';
   // Las canciones que tenían un tema solo por hoy vuelven al de todas; las que lo tienen guardado se quedan con el suyo
@@ -1643,6 +1669,7 @@ function enUso(t, salvoAccion, salvoPropio) {
   if (!t) return null;
   const a = ACCIONES.find(x => x.id !== salvoAccion && teclaDe(x.id) === t); if (a) return a.nombre;
   const p = atajos.propios.find(x => x !== salvoPropio && x.tecla === t); if (p) return describirPropio(p);
+  const c = (D.ajustes.acciones || []).find(x => x !== salvoPropio && x.tecla === t); if (c) return 'Acción: ' + c.nombre;
   return null;
 }
 function capturarTecla() {
@@ -1721,11 +1748,14 @@ document.addEventListener('keydown', e => {
     else if (ACCIONES.some(a => teclaDe(a.id) === t) || atajos.propios.some(a => a.tecla === t)) { e.preventDefault(); if (t !== 'Escape') avisarPreparar(); }
     return;
   }
+  const accion = (D.ajustes.acciones || []).find(a => a.tecla === t);
+  if (accion) { e.preventDefault(); return ejecutarAccion(accion); }
   const propio = atajos.propios.find(a => a.tecla === t);
   if (propio) { e.preventDefault(); return ejecutarPropio(propio); }
   const acc = ACCIONES.find(a => teclaDe(a.id) === t);
   if (acc) { e.preventDefault(); return acc.fn(); }
   const k = e.key;
+  if (k === 'Enter') { if (/^(BUTTON|SUMMARY|A)$/.test(document.activeElement.tagName)) return; e.preventDefault(); return enviarPrevio(); }
   if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown') { e.preventDefault(); avanzar(1); }
   else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') { e.preventDefault(); avanzar(-1); }
   else if (/^[1-9]$/.test(t) && presCentro()) alAire(presCentro(), Number(t) - 1);
@@ -1733,6 +1763,8 @@ document.addEventListener('keydown', e => {
 
 // ------------------------------------------------------------------ control desde el celular
 let publicarT = null;
+// Lo que tocan los músicos: la canción al aire o, si ahora hay otra cosa, la que está abierta o la última que salió
+const ultimaCancion = () => presVivo && presVivo.tipo === 'cancion' ? { p: presVivo } : pres && pres.tipo === 'cancion' ? { p: pres } : ultimoVivo && ultimoVivo.p.tipo === 'cancion' ? ultimoVivo : null;
 function publicarPanel() {
   clearTimeout(publicarT);
   publicarT = setTimeout(() => {
@@ -1744,6 +1776,8 @@ function publicarPanel() {
       servicio: D.servicio.items.map(it => ({ titulo: it.titulo, tipo: it.tipo })), idxServicio: idxServicioSel,
       musica: window.JCMusica && JCMusica.actual ? { nombre: JCMusica.actual.nombre, fuente: JCMusica.actual.fuente, sonando: !!JCMusica.actual.sonando } : null,
       estudio: (D.estudio || []).map(f => ({ id: f.id, nombre: f.nombre })),
+      musicos: (q => q ? { titulo: q.p.titulo, idx: presVivo === q.p ? idxVivo : -1, diapos: q.p.diapos.map(d => ({ etiqueta: d.etiqueta || '', tramo: d.tramo, texto: sinAst(d.texto), acordes: d.acordes ? sinAst(d.acordes) : '' })) } : null)(ultimaCancion()),
+      acciones: (D.ajustes.acciones || []).map(a => ({ id: a.id, nombre: a.nombre })),
       volver: volverA ? volverA.p.titulo || 'lo anterior' : '', favoritos: (D.ajustes.favoritos || []).map(f => ({ nombre: f.nombre, tipo: f.tipo === 'item' ? f.item.tipo : f.tipo })),
     }).catch(() => {});
   }, 120);
@@ -1793,6 +1827,8 @@ async function hacerControl(o) {
         return;
       }
       case 'volver': return volver();
+      case 'accion': return ejecutarAccion((D.ajustes.acciones || []).find(a => a.id === o.id));
+      case 'avisoCabina': return avisoDeCabina(String(o.texto || '').slice(0, 80));
       case 'favorito': return usarFavorito((D.ajustes.favoritos || [])[Number(o.i)]);
       case 'versiculo': return usarVersiculo(o, true);
       case 'agregarServicio': return $('btnAgregarServicio').click();
@@ -1822,10 +1858,11 @@ async function iniciar() {
   pintarSelectsEstilo(); pintarSelectsFondo();
   if (typeof pintarDisenos === 'function') pintarDisenos();
   $('selAjuste').value = D.ajustes.ajusteMedios || 'difuminado';
-  pintarAtajos(); pintarIglesia(); pintarFavoritos(); pintarVersiculos(); avisoServicioDeHoy();
+  pintarAtajos(); pintarIglesia(); pintarFavoritos(); pintarVersiculos(); avisoServicioDeHoy(); iniciarLado(); iniciarAcciones(); pintarPieServicio();
   if (!(D.ajustes.iglesia && D.ajustes.iglesia.lista)) abrirIglesia(true); // iglesia nueva: bienvenida
   const es = new EventSource('/api/eventos?rol=panel');
   es.onmessage = ev => { vivo = JSON.parse(ev.data); if (window.pintarRapidos) pintarRapidos(); if (window.JC && JC.velocidades) JC.velocidades(vivo.forzar, vivo.tema); pintarBotonesCapas(); if (window.alCambiarVivoGaleria) alCambiarVivoGaleria(); marcarFavoritos(); };
+  es.addEventListener('visto', ev => avisoVisto(JSON.parse(ev.data)));
   es.addEventListener('control', ev => manejarControl(JSON.parse(ev.data)));
   es.addEventListener('programadas', ev => recibirProgramadas(JSON.parse(ev.data)));
   es.addEventListener('lanzar', ev => lanzarProgramada(JSON.parse(ev.data).id));
@@ -1953,7 +1990,8 @@ async function temaDesdeMedio(m) {
 // Fondo para todo, o solo para las letras de las canciones
 function usarFondo(f, alcance) {
   if (alcance === 'canciones') { enviar({ fondoCanciones: f, sinFondo: false }); return avisar('Fondo de las canciones: ' + nombreMedioCorto(f)); }
-  enviar({ fondo: f, fondoCanciones: null, usarFondoTema: true, sinFondo: false }); fondoPropio = false;
+  if (alcance === 'biblia') { enviar({ fondoBiblia: f, sinFondo: false }); return avisar('Fondo de la Biblia: ' + nombreMedioCorto(f)); }
+  enviar({ fondo: f, fondoCanciones: null, fondoBiblia: null, usarFondoTema: true, sinFondo: false }); fondoPropio = false;
   avisar('Fondo: ' + nombreMedioCorto(f));
 }
 window.usarFondo = usarFondo;
